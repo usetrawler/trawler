@@ -38,11 +38,13 @@ test("provider model ids map onto OpenRouter's price list", () => {
   expect(priceKey("openrouter", "deepseek/deepseek-v4.1-flash")).toBe("deepseek/deepseek-v4.1-flash");
   expect(priceKey("custom", "llama")).toBeNull();
   const prices = parseOpenRouterPrices({ data: [
+    { id: "a/tiered", pricing: { prompt: "0.0000001", completion: "0.0000005", overrides: [{ min_prompt_tokens: 100000, prompt: "0.0000005", completion: "0.0000025" }] } },
     { id: "a/x", pricing: { prompt: "0.0000001", completion: "0.0000004", overrides: [{ prompt: "0.0000002", completion: "0.0000008" }] } },
     { id: "a/free", pricing: { prompt: "-1", completion: "-1" } },
     { id: "a/empty", pricing: { prompt: "", completion: null } },
   ] });
   expect(prices.get("a/x")).toEqual({ promptUsdPerMtok: expect.closeTo(0.2, 9), completionUsdPerMtok: expect.closeTo(0.8, 9) });
+  expect(prices.get("a/tiered")).toEqual({ promptUsdPerMtok: expect.closeTo(0.1, 9), completionUsdPerMtok: expect.closeTo(0.5, 9) });
   expect(prices.has("a/free")).toBe(false);
   expect(prices.has("a/empty")).toBe(false);
 });
