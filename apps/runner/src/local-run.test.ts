@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { tool } from "ai";
 import { z } from "zod";
 import { ProjectConfigSchema, type RunEventInput } from "@usetrawler/protocol";
-import { scriptedModel, text, toolCall } from "../../../packages/core/src/testing.ts";
+import { declines, scriptedModel, text, toolCall } from "../../../packages/core/src/testing.ts";
 import { localRun, type OpenBrowser } from "./local-run.ts";
 import { renderReport, RunDir } from "./run-dir.ts";
 
@@ -459,18 +459,33 @@ test("the lead is told what the first round reported, its plan is masked before 
   expect(events.filter((e) => e.jobId === "plan:second-round")).toMatchObject([{ type: "job_started", kind: "setup" }, { type: "job_finished", stoppedBy: "error", error: "the lead could not plan a second round: the model gave no usable plan (2 tries)" }]);
 });
 
-test("after a team plan's turn ended in an error nobody goes on to a second round", async () => {
-  const team = ProjectConfigSchema.parse({ ...shop, goals: [...shop.goals, { id: "again", instruction: "The plant is ordered again.", personaId: "ana" }] });
+test("a turn that ends in an error takes only the turns that need it, and the others still go on to a second round", async () => {
+  const team = ProjectConfigSchema.parse({ ...shop, goals: [...shop.goals, { id: "again", instruction: "The plant is ordered again.", personaId: "ana" }, { id: "thanks", instruction: "Ana's order is seen.", personaId: "lee" }] });
   let opened = 0;
   const summary = await localRun({
-    project: team, agentModel: scriptedModel([toolCall("browser_snapshot", {}), ...reached("order")]), agentModelId: "a", judgeModel: scriptedModel([]), judgeModelId: "j", budgetUsd: 5, maxSteps: 10, replaySteps: 10, emit: () => {}, secondRound: true,
+    project: team, agentModel: scriptedModel([
+      toolCall("browser_snapshot", {}), ...reached("order"), ...reached("again"),
+      text(JSON.stringify({ passedBy: [], goals: [{ id: "more", instruction: "Search in any letter case.", personaId: "ana" }] })), ...reached("more"),
+    ]), agentModelId: "a", judgeModel: scriptedModel([]), judgeModelId: "j", budgetUsd: 5, maxSteps: 10, replaySteps: 10, emit: () => {}, secondRound: true,
     openBrowser: async (o) => {
       if (++opened === 2) throw new Error("the browser would not start");
       return shopBrowser(o);
     },
   });
-  expect(summary.jobs.map((j) => j.jobId)).toEqual(["role:ana#1", "role:lee#2"]);
-  expect(summary.secondRound).toEqual({ goals: [], passedBy: [], sessions: [], error: "the turn of Lee (role:lee#2) ended in an error, so nobody went on to a second round" });
+  expect(summary.jobs.map((j) => j.jobId)).toEqual(["role:ana#1", "role:lee#2", "role:ana#3", "plan:second-round", "role:ana#second-round"]);
+  expect(summary.roles.find((r) => r.persona === "lee")!.goals.at(-1)).toMatchObject({ goal: "thanks", status: "not_attempted", note: expect.stringContaining("not started: the turn of Lee (role:lee#2) ended in an error") });
+});
+
+test("when the model declines to play someone, its stand-in plays that person alone and the report says so", async () => {
+  const agent = scriptedModel([declines, ...reached("browse")], 0.001, "strict");
+  const standIn = scriptedModel(reached("order"), 0.001, "calm");
+  const summary = await localRun({
+    project: shop, agentModel: agent, agentModelId: "strict", agentStandIn: standIn, judgeModel: scriptedModel([]), judgeModelId: "j",
+    budgetUsd: 5, maxSteps: 10, replaySteps: 10, emit: () => {}, openBrowser: shopBrowser,
+  });
+  expect(summary.jobs.map((j) => [j.jobId, j.model])).toEqual([["role:ana", "calm"], ["role:lee", "strict"]]);
+  expect(summary.roles.every((r) => r.goals.every((g) => g.status === "reached"))).toBe(true);
+  expect(renderReport(summary)).toContain("strict declined part of role:ana, so calm took over there.");
 });
 
 test("without --second-round nobody is asked for more goals", async () => {

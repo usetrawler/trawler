@@ -1,4 +1,4 @@
-export { Budget, createModel, fetchWithin, stepCost, tallyStep } from "./llm.ts";
+export { Budget, createModel, fetchWithin, modelWithStandIn, stepCost, tallyStep, withStandIn } from "./llm.ts";
 export { pruneMessages } from "./context.ts";
 export { MIN_SECRET_LENGTH, scrubConsole, SecretScrubber } from "./secrets.ts";
 export { newSessionState, sessionTools, STANDBY, teamTools, type FieldKind, type FillField, type SessionState, type SessionTools, type TeamChannel } from "./session-tools.ts";

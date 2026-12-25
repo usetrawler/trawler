@@ -614,3 +614,21 @@ test("a first call on Trawler that the runner hung up on, or whose answer broke 
   expect(breaking.status).toBe(502);
   expect(await ended("org-broke-off", brokeOff.run.id, brokeOff.job.jobId)).toBe("1");
 });
+
+test("when the run's model declines a person, the proxy lets its stand-in play them and the job names it", async () => {
+  const config = ProjectConfigSchema.parse({ name: "Acme", targetUrl: "https://app.acme.test/", personas: [{ id: "ana", name: "Ana", brief: "b" }], goals: [{ id: "g", instruction: "Save an invoice." }] });
+  const project = await withOrg(t.db, "org-a", (tx) => createProject(tx, "org-a", config, keys));
+  const run = await withOrg(t.db, "org-a", (tx) => startRun(tx, "org-a", project, keys, { budgetUsd: 1, agentModel: "anthropic/claude-sonnet-5.6", judgeModel: "m/judge", maxSteps: 10, replaySteps: 10, createdBy: "u" }));
+  replies = [
+    { ...textReply(""), choices: [{ index: 0, finish_reason: "content_filter", message: { role: "assistant", content: "" } }] },
+    toolReply("goal_status", { goal: "g", status: "reached", note: "saved" }),
+    toolReply("finish", { summary: "done" }),
+  ];
+  seen.length = 0;
+  expect(await workOnce(worker())).toBe("done");
+  expect(seen.map((c) => c.body.model)).toEqual(["anthropic/claude-sonnet-5.6", "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5"]);
+  const summary = await withOrg(t.db, "org-a", (tx) => runSummary(tx, "org-a", run.id));
+  expect(summary!.goals).toEqual([expect.objectContaining({ goal: "g", status: "reached" })]);
+  const { rows } = await sql<{ model: string }>`select usage->>'model' as model from jobs where run_id = ${run.id}`.execute(t.db);
+  expect(rows).toEqual([{ model: "anthropic/claude-sonnet-5" }]);
+});

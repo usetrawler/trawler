@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { FindingSchema, goalsFor, MAX_STORY_CHARS, parseAccountsFile, ProjectConfigSchema, RunEventSchema, StartRunRequestSchema, trimStory, turnsOf } from "./index.ts";
+import { FindingSchema, goalsFor, MAX_STORY_CHARS, parseAccountsFile, ProjectConfigSchema, RunEventSchema, StartRunRequestSchema, trimStory, turnsBuiltOn, turnsOf } from "./index.ts";
 
 const project = {
   name: "Acme",
@@ -218,4 +218,19 @@ describe("accounts from the CI job", () => {
     expect(StartRunRequestSchema.parse({ project: "0b3a1f0e-6c43-4a53-9a2e-5d6d8c1f7a10", execution: "own", accounts: ["Daniel"] }).accounts).toEqual(["Daniel"]);
     expect(() => StartRunRequestSchema.parse({ project: "0b3a1f0e-6c43-4a53-9a2e-5d6d8c1f7a10", accounts: [""] })).toThrow();
   });
+});
+
+test("only the turns that need what a lost turn did are lost with it", () => {
+  const personas = [{ id: "ana", name: "Ana" }, { id: "wes", name: "Wes" }, { id: "otto", name: "Otto" }];
+  const goals = [
+    { id: "make", personaId: "ana", instruction: "The page is published." },
+    { id: "try", personaId: "otto", instruction: "You know whether you can change it." },
+    { id: "read", personaId: "wes", instruction: "Ana's page is read." },
+    { id: "banana", personaId: "ana", instruction: "The lottoe page is gone." },
+    { id: "check", personaId: "wes", instruction: "What OTTO's attempt left behind is gone." },
+    { id: "last", personaId: "ana", instruction: "You see what Wes cleaned up." },
+  ];
+  expect(turnsBuiltOn({ personas, goals }, 1)).toEqual([4, 5]);
+  expect(turnsBuiltOn({ personas, goals }, 0)).toEqual([2, 3, 4, 5]);
+  expect(turnsBuiltOn({ personas, goals }, 5)).toEqual([]);
 });

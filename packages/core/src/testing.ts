@@ -22,12 +22,17 @@ export function reasoning(t: string) {
   return { type: "reasoning" as const, text: t, providerMetadata: { openrouter: { reasoning_details: [{ type: "reasoning.text", text: t }] } } };
 }
 
+export const declines = { type: "declines" as const };
+
 type Part = ReturnType<typeof toolCall> | ReturnType<typeof text> | ReturnType<typeof reasoning>;
 
-export function scriptedModel(responses: Array<Part | Part[] | Error>, costPerStep = 0.001) {
+export function scriptedModel(responses: Array<Part | Part[] | Error | typeof declines>, costPerStep = 0.001, modelId?: string) {
   let callNo = 0;
   const results = responses.map((response) => {
     if (response instanceof Error) return response;
+    if (!Array.isArray(response) && response.type === "declines") {
+      return { content: [], finishReason: { unified: "content-filter" as const, raw: "refusal" }, usage, providerMetadata: { openrouter: { usage: { cost: costPerStep } } }, warnings: [] };
+    }
     const parts = Array.isArray(response) ? response : [response];
     return {
       content: parts.map((part) => (part.type === "tool-call" ? { ...part, toolCallId: `call-${++callNo}` } : part)),
@@ -39,6 +44,7 @@ export function scriptedModel(responses: Array<Part | Part[] | Error>, costPerSt
   });
   let next = 0;
   return new MockLanguageModelV4({
+    ...(modelId === undefined ? {} : { modelId }),
     doGenerate: async () => {
       const result = results[next++];
       if (!result) throw new Error(`scriptedModel has only ${results.length} responses; call ${next} has none`);

@@ -23,7 +23,11 @@ export function mergeEarlier(had: Trail | null, got: Trail, before: number): Tra
   return { turns: had.turns, entries: [...got.entries.filter((e) => e.id < before), ...had.entries], olderThan: got.olderThan };
 }
 
-export function turnEnd(t: TrailTurn): string {
+const tookOver = (t: TrailTurn) => (t.tookOver ? ` ${t.tookOver.from} declined part of this turn, so ${t.tookOver.to} took over.` : "");
+
+export const turnEnd = (t: TrailTurn): string => `${howItEnded(t)}${tookOver(t)}`;
+
+function howItEnded(t: TrailTurn): string {
   if (t.status === "failed") return `Could not finish: ${t.error ?? "no reason was recorded"}`;
   if (t.status === "queued") return "Waiting for this turn.";
   if (t.status === "leased") return "Working on it now.";

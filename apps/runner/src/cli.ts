@@ -5,8 +5,8 @@ import { parseArgs } from "node:util";
 import type { LanguageModel } from "ai";
 import YAML from "yaml";
 import { z } from "zod";
-import { Budget, createModel, fetchWithin, openBrowser, proposeProject, SecretScrubber } from "@usetrawler/core";
-import { parseAccountsFile, ProjectConfigSchema, type RunEventInput } from "@usetrawler/protocol";
+import { Budget, createModel, fetchWithin, modelWithStandIn, openBrowser, proposeProject, SecretScrubber } from "@usetrawler/core";
+import { parseAccountsFile, ProjectConfigSchema, standInFor, type RunEventInput } from "@usetrawler/protocol";
 import { localRun, type OpenBrowser } from "./local-run.ts";
 import { RunDir, renderReport } from "./run-dir.ts";
 import { FatalClaim, workLoop, workOnce, type WorkerDeps } from "./worker.ts";
@@ -142,7 +142,7 @@ async function setup(args: string[], deps: CliDeps, apiKey: () => string): Promi
   const file = values.out ?? "project.yaml";
   if (!values.force && existsSync(file)) throw new UsageError(`${file} already exists; pass --out <file> or --force`);
   const { project, usage } = await proposeProject({
-    model: deps.model(modelId, apiKey()), modelId, url, docsUrl: values.docs, focus: values.focus, budget: new Budget(SETUP_BUDGET_USD), fetchText: deps.fetchText,
+    model: modelWithStandIn(modelId, (id) => deps.model(id, apiKey())), modelId, url, docsUrl: values.docs, focus: values.focus, budget: new Budget(SETUP_BUDGET_USD), fetchText: deps.fetchText,
   });
   writeFileSync(file, YAML.stringify(project), { mode: 0o600 });
   chmodSync(file, 0o600);
@@ -290,6 +290,10 @@ async function run(args: string[], deps: CliDeps, apiKey: () => string): Promise
   const key = apiKey();
   const agentModelId = values.model ?? DEFAULT_MODEL;
   const judgeModelId = values["judge-model"] ?? agentModelId;
+  const standIn = (modelId: string) => {
+    const other = standInFor(modelId);
+    return other === undefined ? undefined : deps.model(other, key);
+  };
   const runDir = new RunDir(join(deps.runsRoot, new Date().toISOString().replace(/[:.]/g, "-")));
   deps.err(`run ${runDir.root}: ${project.personas.length} personas, budget $${budgetUsd.toFixed(2)}`);
   let summary;
@@ -297,6 +301,7 @@ async function run(args: string[], deps: CliDeps, apiKey: () => string): Promise
   try {
     summary = await localRun({
     project, agentModel: deps.model(agentModelId, key), agentModelId, judgeModel: deps.model(judgeModelId, key), judgeModelId,
+    agentStandIn: standIn(agentModelId), judgeStandIn: standIn(judgeModelId),
     budgetUsd, maxSteps, replaySteps, look: look(project.targetUrl), secondRound: values["second-round"] === true,
     emit: (e) => {
       runDir.emit(e);
