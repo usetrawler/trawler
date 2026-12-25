@@ -89,7 +89,7 @@ test("a project whose run is going, or still holds a runner, is not deleted", as
   const run = await start("org-b", id);
   await expect(remove("org-b", id)).rejects.toMatchObject({ run: { number: run.number }, live: true });
   await claimJob(t.db, keys);
-  await withOrg(t.db, "org-b", (tx) => cancelRun(tx, "org-b", run.id));
+  await withOrg(t.db, "org-b", (tx) => cancelRun(tx, "org-b", run.id, "stopped"));
   const err = await remove("org-b", id).catch((e: unknown) => e);
   expect(err).toBeInstanceOf(ProjectBusy);
   expect(err).toMatchObject({ live: false });
