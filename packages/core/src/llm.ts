@@ -116,9 +116,10 @@ const cachedUpTo = (m: ModelMessage): ModelMessage => (m.role === "tool" ? { ...
 
 export function cachedTurn(model: LanguageModel, turn: { fixed: string; changing: string; messages: ModelMessage[]; settled: number }): { instructions: string | SystemModelMessage; messages: ModelMessage[] } {
   if (!needsCacheMarks(model)) return { instructions: turn.fixed + turn.changing, messages: turn.messages };
+  const last = turn.messages.slice(0, turn.settled).findLastIndex((m) => m.role !== "assistant");
   return {
     instructions: { role: "system", content: turn.fixed, providerOptions: CACHED },
-    messages: [...turn.messages.map((m, i) => (i === turn.settled - 1 ? cachedUpTo(m) : m)), { role: "user", content: turn.changing.trim() }],
+    messages: [...turn.messages.map((m, i) => (i === last ? cachedUpTo(m) : m)), { role: "user", content: turn.changing.trim() }],
   };
 }
 

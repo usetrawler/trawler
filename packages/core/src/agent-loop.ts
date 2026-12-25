@@ -109,7 +109,7 @@ export async function runAgentLoop(opts: {
         prepareStep: async ({ responseMessages }) => {
           completed = responseMessages;
           const largeResultChars = opts.largeResultChars ?? 1500;
-          const shown = opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures([...started, ...responseMessages]), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars }));
+          const shown = pruneMessages(dropOldReasoning(opts.scrubber.scrub(showUnreadPictures([...started, ...responseMessages])), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars });
           return {
             ...cachedTurn(opts.model, {
               fixed: opts.scrubber.scrub(opts.instructions), changing: opts.scrubber.scrub(opts.status()),
