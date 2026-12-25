@@ -9,7 +9,7 @@ const cost = (r: RunLine) => r.tokenCap !== null ? `${(r.tokensUsed / 1_000_000)
 
 export function resultTone(r: RunLine): string {
   if (r.status === "failed") return "text-bad";
-  if (r.status === "running") return "text-info";
+  if (r.status === "running") return "text-ink";
   if (r.confirmed > 0 && !r.unchecked) return "font-medium text-ink";
   if (r.status === "stopped_budget") return "text-warn";
   return "text-muted";

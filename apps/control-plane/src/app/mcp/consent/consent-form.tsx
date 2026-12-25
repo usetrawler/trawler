@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "../../auth-client.ts";
-import { field, primaryButton, secondaryButton } from "../../../components/controls.ts";
+import { field, infoNote, primaryButton, secondaryButton } from "../../../components/controls.ts";
 import { DEFAULT_SPEND_LIMIT, SPEND_LIMIT_BOUNDS, spendLimitFrom } from "../../../mcp/limits.ts";
 
 export interface ConsentFormProps {
@@ -88,7 +88,7 @@ export function ConsentForm({ query, requestedScopes, account, workspace, contro
           </span>
         </label>
       )}
-      {controlNote && <p className="border-l-2 border-line pl-3 text-sm text-muted">{controlNote}</p>}
+      {controlNote && <p className={infoNote}>{controlNote}</p>}
     </fieldset>
     {access === "control" && (
       <fieldset className="flex flex-col gap-3">

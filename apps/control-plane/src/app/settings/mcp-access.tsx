@@ -1,4 +1,5 @@
 "use client";
+import { infoNote } from "../../components/controls.ts";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
@@ -77,7 +78,7 @@ function McpAccessForm({ orgId, connectionsAllowed, runControlAllowed }: { orgId
         <span><strong>Allow assistants to start and stop runs.</strong> <span className="text-muted">Turning this off removes that right from existing connections; turning it on again does not bring it back, so each person has to connect again and agree.</span></span>
       </label>
       {disconnecting && <p className={alert}>Saving disconnects every AI assistant connection of this workspace, for everyone, at once. They have to connect again and agree again once you allow it.</p>}
-      {takingControl && <p className="border-l-2 border-line pl-3 text-sm">Saving removes the right to start and stop runs from every existing connection. Turning it on again later does not bring it back.</p>}
+      {takingControl && <p className={infoNote}>Saving removes the right to start and stop runs from every existing connection. Turning it on again later does not bring it back.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={pending || undefined} className={button}>{pending ? "Saving…" : disconnecting ? "Disconnect everyone and save" : "Save"}</button>
         <span role="status" className="text-sm text-ok">{said}</span>

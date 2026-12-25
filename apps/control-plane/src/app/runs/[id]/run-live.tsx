@@ -1,15 +1,15 @@
 "use client";
+import { Severity } from "../../../components/severity.tsx";
+import { Cursor } from "../../../components/person.tsx";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
-import { area, dangerButton, secondaryButton, tab, tabCount, tabRow } from "../../../components/controls.ts";
+import { area, dangerButton, pageTitle, rowTitle, secondaryButton, sectionTitle, tab, tabCount, tabRow, warnNote } from "../../../components/controls.ts";
 import { Icon } from "../../../components/icon.tsx";
-import { pageTitle } from "../../../components/page-head.tsx";
 import type { runView, StageState, PersonaState } from "../../../runs/report.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
 import { workedLine } from "../../../runs/coverage.ts";
 import type { GoalBlocker } from "@usetrawler/protocol";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
-import { SEVERITY_TONE } from "../../../runs/severity.ts";
 import { webLink } from "../../../lib/web-link.ts";
 import { UNCLAIMED_RUN_MINUTES } from "../../../runs/run-clock.ts";
 import { NOTHING_TO_TEST, runPath, runStatusLabel, runStatusTone, runTitle } from "../../../runs/status.ts";
@@ -23,7 +23,7 @@ import { FindingScreenshots } from "./finding-screenshots.tsx";
 import { ConversationChat } from "./conversation-chat.tsx";
 import { Story, type StoryFilter } from "./story.tsx";
 import { findingNumbers, TimelineLanes } from "./timeline-lanes.tsx";
-import { letterOf, toneOf } from "./person-tones.ts";
+import { toneOf } from "./person-tones.ts";
 import { RunAgainButton, RunAgainError, useRunAgain } from "./run-again-button.tsx";
 import { findingMarkdown } from "../../../runs/finding-markdown.ts";
 
@@ -43,7 +43,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 const STAGE_LABEL: Record<StageState, string> = { waiting: "Waiting", active: "In progress", done: "Done", skipped: "Skipped" };
 const PERSONA_LABEL: Record<PersonaState, [string, string]> = {
-  waiting: ["Waiting", "text-muted"], exploring: ["Exploring", "text-info"], standby: ["On standby", "text-muted"], reached: ["Goal reached", "text-ok"], missed: ["Goal not reached", "text-warn"],
+  waiting: ["Waiting", "text-muted"], exploring: ["Exploring", "text-ink"], standby: ["On standby", "text-muted"], reached: ["Goal reached", "text-ok"], missed: ["Goal not reached", "text-warn"],
   finished: ["Finished", "text-ink"], failed: ["Could not finish", "text-bad"], cancelled: ["Stopped", "text-muted"],
 };
 const label = "text-xs";
@@ -93,7 +93,7 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
   if (plan.goals.length === 0) {
     return (
       <section id="pr-plan" aria-labelledby="pr-plan-heading" className="mb-10 flex max-w-3xl flex-col gap-1">
-        <h2 id="pr-plan-heading" className="font-medium">{heading}</h2>
+        <h2 id="pr-plan-heading" className={sectionTitle}>{heading}</h2>
         <p className="text-sm text-muted">{plan.note ?? (live ? `Trawler is reading ${pr} to choose who tries what.` : plan.mode === "both" ? `No goals were written for ${pr}, so the project's plan ran as it is.` : `The run ended before Trawler chose goals for ${pr}.`)}</p>
       </section>
     );
@@ -104,11 +104,11 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
   return (
     <section id="pr-plan" aria-labelledby="pr-plan-heading" className="mb-10 flex max-w-3xl flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="pr-plan-heading" className="font-medium">{heading}</h2>
+        <h2 id="pr-plan-heading" className={sectionTitle}>{heading}</h2>
         <p className="text-sm text-muted">{plan.mode === "both" ? `Goals Trawler wrote for ${pr}, added to the project's plan, which runs as it is.` : `Goals Trawler wrote for ${pr} from its title, description and changed files. Only these run; the project's own plan does not.`}</p>
       </div>
       {plan.brief && (
-        <figure className="flex flex-col gap-1 border-l-2 border-line pl-4">
+        <figure className="flex flex-col gap-1 pl-4">
           <blockquote className="break-words whitespace-pre-line">{plan.brief}</blockquote>
           <figcaption className="text-sm text-muted">From {pr}, written by Trawler for the people</figcaption>
         </figure>
@@ -116,9 +116,9 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
       <ul aria-label="People and their goals" className="divide-y divide-line border-y border-line">
         {people.map((p) => (
           <li key={p.id} className="flex gap-3 py-3">
-            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: p.tone.bar, color: p.tone.onBar }}>{letterOf(p.name)}</span>
+            <Cursor tone={p.tone} className="mt-1 size-[18px]" />
             <div className="min-w-0 flex-1">
-              <h3 className="font-medium">{p.name}</h3>
+              <h3 className={rowTitle}>{p.name}</h3>
               <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-sm marker:text-muted">
                 {p.goals.map((g) => <li key={g.id} className="break-words">{g.instruction}</li>)}
               </ol>
@@ -127,7 +127,7 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
         ))}
         {unassigned.length > 0 && (
           <li className="py-3 pl-10">
-            <h3 className="font-medium">Anyone</h3>
+            <h3 className={rowTitle}>Anyone</h3>
             <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-sm marker:text-muted">
               {unassigned.map((g) => <li key={g.id} className="break-words">{g.instruction}</li>)}
             </ol>
@@ -161,7 +161,7 @@ export function CancelButton({ runId, onDone }: { runId: string; onDone: () => v
       <button type="button" disabled={pending} onClick={() => { setFailed(null); start(async () => { setFailed(await stop()); onDone(); }); }} className={dangerButton}>
         {pending ? "Stopping…" : "Stop"}
       </button>
-      <button type="button" onClick={() => setAsking(false)} className="h-10 px-2 text-muted">Keep running</button>
+      <button type="button" onClick={() => setAsking(false)} className="min-h-11 px-2 text-muted">Keep running</button>
       {failed && <span role="alert" className="text-bad">{failed}</span>}
     </div>
   );
@@ -235,7 +235,7 @@ export function NotABugButton({ runId, findingKey, title, working, onDone, onRef
       <p id={hint} className="text-muted">The people in later runs of this project are told, with your reason, and asked not to report it again.</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={pending || undefined} className={secondaryButton}>{pending ? "Saving…" : "Mark as not a bug"}</button>
-        <button type="button" onClick={() => { cancelled.current = true; setAsking(false); setError(null); }} className="h-10 px-2 text-muted hover:text-ink">Cancel</button>
+        <button type="button" onClick={() => { cancelled.current = true; setAsking(false); setError(null); }} className="min-h-11 px-2 text-muted hover:text-ink">Cancel</button>
         {error && <span id={problem} role="alert" className="text-bad">{error.error}</span>}
       </div>
     </form>
@@ -372,7 +372,7 @@ export function FindingRow({ f, n, mark, tag, note, detail, action, dismiss, cop
     <li id={anchor}>
       <details ref={details} onToggle={keepInAddress} className="group">
         <summary ref={summary} className="grid cursor-pointer list-none grid-cols-[84px_minmax(0,1fr)_auto_16px] items-start gap-4 py-4 hover:bg-soft max-md:grid-cols-1 max-md:gap-2 [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex w-max items-center gap-2 pt-1 text-sm text-muted capitalize"><span aria-hidden className={`size-2 rounded-full ${SEVERITY_TONE[f.severity] ?? "bg-soft"}`} />{f.severity}<span className="sr-only"> severity</span></span>
+          <span className="pt-0.5"><Severity severity={f.severity} /></span>
           <span className="min-w-0">
             <strong className="block text-base leading-snug font-medium break-words">{f.title}</strong>
             <small className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm break-words text-muted">
@@ -384,7 +384,7 @@ export function FindingRow({ f, n, mark, tag, note, detail, action, dismiss, cop
           <span className="pt-1 text-sm text-ok max-md:empty:hidden">{mark}</span>
           <span aria-hidden className="pt-1.5 text-muted transition-transform group-open:rotate-180 max-md:hidden"><Icon name="chevron" /></span>
         </summary>
-        <div className="flex flex-col gap-4 pt-1 pb-5 text-[15px] wrap-anywhere md:pl-[100px]">
+        <div className="flex flex-col gap-4 pt-1 pb-5 text-sm wrap-anywhere md:pl-[100px]">
           {(copy || dismiss) && <div className="flex flex-wrap items-start gap-3">{copy}{dismiss && <div className="min-w-0 has-[form]:basis-full">{dismiss}</div>}</div>}
           <p className="text-sm">{f.sameReports.length > 0 ? <><strong>{f.personaName}</strong><span className="text-muted">, while trying to: </span></> : <span className="text-muted">While trying to: </span>}{f.goalText}</p>
           {f.replayedAsDefect && <p className="text-sm text-muted">{f.personaName} filed this as friction on a goal they did not reach, so Trawler replayed it too.</p>}
@@ -394,11 +394,11 @@ export function FindingRow({ f, n, mark, tag, note, detail, action, dismiss, cop
             <p className="mb-1 font-medium">Steps</p>
             <ol className="list-decimal pl-5 break-words">{f.reproduction.map((step, i) => <li key={i}>{step}</li>)}</ol>
           </div>
-          {f.page && f.page !== "/" && <p className="break-words"><span className="text-muted">Page: </span><span className="font-mono text-[13px]">{f.page}</span></p>}
+          {f.page && f.page !== "/" && <p className="break-words"><span className="text-muted">Page: </span><span className="font-mono text-xs">{f.page}</span></p>}
           <FindingScreenshots title={f.title} screenshots={f.screenshots} onOpen={address} />
           {replay?.observed && <p><span className="text-muted">What the replay saw: </span>{replay.observed}</p>}
           {f.quote && (
-            <figure className="flex flex-col gap-1 border-l-2 border-line pl-3">
+            <figure className="flex flex-col gap-1 pl-3">
               <figcaption className={`${label} text-muted`}>In {f.personaName}&apos;s words</figcaption>
               <blockquote className="break-words italic">“{f.quote}”</blockquote>
             </figure>
@@ -410,7 +410,7 @@ export function FindingRow({ f, n, mark, tag, note, detail, action, dismiss, cop
                 <div key={other.key} className="flex flex-col gap-1">
                   <p><strong>{other.personaName}</strong><span className="text-muted">, while trying to: </span>{other.goalText}</p>
                   <p className="break-words"><span className="text-muted">Reported as: </span>{other.title}</p>
-                  {other.page && other.page !== "/" && <p className="break-words"><span className="text-muted">Page: </span><span className="font-mono text-[13px]">{other.page}</span></p>}
+                  {other.page && other.page !== "/" && <p className="break-words"><span className="text-muted">Page: </span><span className="font-mono text-xs">{other.page}</span></p>}
                   <p className="break-words"><span className="text-muted">What they saw: </span>{other.observed}</p>
                   {other.quote && <p className="break-words italic"><span className="not-italic text-muted">In {other.personaName}&apos;s words: </span>“{other.quote}”</p>}
                   <p className="text-muted">Steps</p>
@@ -438,7 +438,7 @@ function Group({ title, hint, parts, empty, issueStatus, runNumber, numbers, ope
   return (
     <section aria-labelledby={id} className="flex flex-col">
       <div className="pb-3">
-        <h2 id={id} className="flex items-baseline gap-2 font-medium">{title} <span className="text-sm font-normal text-muted tabular-nums">{count}</span></h2>
+        <h2 id={id} className={`flex items-baseline gap-2 ${sectionTitle}`}>{title} <span className="text-sm font-normal text-muted tabular-nums">{count}</span></h2>
         {count > 0 && <p className="mt-1 text-sm text-muted">{hint}</p>}
       </div>
       {count === 0 ? <p className="text-sm text-muted">{empty}</p> : (
@@ -473,8 +473,8 @@ function readablePath(path: string): string {
 function BotProtectionNotice({ met }: { met: NonNullable<RunSummary["botProtection"]> }) {
   const where = URL.canParse(met.url) ? readablePath(new URL(met.url).pathname) : null;
   return (
-    <section aria-labelledby="bot-protection" className="mt-6 flex max-w-[760px] flex-col gap-2 border border-line border-l-4 border-l-warn bg-panel p-4">
-      <h2 id="bot-protection" className="font-medium">{met.kind === "captcha" ? "A captcha stopped a replay" : "Bot protection stopped Trawler"}</h2>
+    <section aria-labelledby="bot-protection" className={`mt-6 flex max-w-[760px] flex-col gap-2 ${warnNote}`}>
+      <h2 id="bot-protection" className={sectionTitle}>{met.kind === "captcha" ? "A captcha stopped a replay" : "Bot protection stopped Trawler"}</h2>
       {met.kind === "captcha" ? (
         <>
           <p className="text-sm">{met.vendor} guards a form{where && <> at <span className="font-mono break-all">{where}</span></>}. Trawler&apos;s browser does not load captchas, so a replay that sent the form could not check its report, and that report is not confirmed.</p>
@@ -493,8 +493,8 @@ function BotProtectionNotice({ met }: { met: NonNullable<RunSummary["botProtecti
 
 function BrowserFailuresNotice({ failures }: { failures: RunSummary["browserFailures"] }) {
   return (
-    <section aria-labelledby="browser-failures" className="mt-6 flex max-w-[760px] flex-col gap-2 border border-line border-l-4 border-l-warn bg-panel p-4">
-      <h2 id="browser-failures" className="font-medium">The browser could not load parts of the product</h2>
+    <section aria-labelledby="browser-failures" className={`mt-6 flex max-w-[760px] flex-col gap-2 ${warnNote}`}>
+      <h2 id="browser-failures" className={sectionTitle}>The browser could not load parts of the product</h2>
       <p className="text-sm">Trawler&apos;s browser itself failed or blocked requests to these addresses, so parts of the product may not have worked in this run. Errors like these often come from where the product runs rather than from the product itself, so check findings about missing or broken parts against them before acting on them.</p>
       <ul className="flex flex-col gap-1 text-sm">
         {failures.map((f) => <li key={`${f.origin} ${f.cause}`} className="break-all"><span className="font-mono">{f.origin}</span> <span className="text-muted">·</span> <span className="font-mono">{f.cause}</span></li>)}
@@ -610,7 +610,7 @@ function PeopleColumn({ view, steps, onShow, title = view.live ? "Right now" : "
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col">
-      <h2 id={id} className="font-medium">{title}</h2>
+      <h2 id={id} className={sectionTitle}>{title}</h2>
       {intro && <p className="mb-1 text-sm text-muted">{intro}</p>}
       {!view.live && <p className="text-sm text-muted">{outcome(view).people} {outcome(view).goals}</p>}
       <ul aria-label="People" className="mt-3">
@@ -621,15 +621,12 @@ function PeopleColumn({ view, steps, onShow, title = view.live ? "Right now" : "
           return (
             <li key={p.id} className="border-t border-line py-4 first:border-t-0 first:pt-1">
               <div className="flex items-center gap-2.5">
-                <span aria-hidden className="relative grid size-[30px] shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: colour.bar, color: colour.onBar }}>
-                  {p.state === "exploring" && <span className="absolute -inset-1 rounded-full border-2 border-t-transparent motion-safe:animate-spin [animation-duration:1.6s]" style={{ borderColor: colour.bar, borderTopColor: "transparent" }} />}
-                  {letterOf(p.name)}
-                </span>
+                <Cursor tone={colour} className={`size-[18px] ${p.state === "exploring" ? "motion-safe:animate-pulse" : ""}`} />
                 <strong className="min-w-0 font-medium break-words">{p.name}</strong>
                 <span className={`text-sm ${tone}`}>{state}</span>
                 <span className="ml-auto shrink-0 text-sm text-muted tabular-nums">{reached} of {plural(p.goals.length, "goal", "goals")}</span>
               </div>
-              <div className="mt-1.5 pl-10 text-sm text-muted">
+              <div className="mt-1.5 pl-7 text-sm text-muted">
                 <p className="break-words">{personLine(p)}</p>
                 <ul aria-label={`Goals of ${p.name}`} className="mt-2 flex flex-col gap-1.5">
                   {p.goals.map((g) => (
@@ -814,7 +811,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
         </div>
       </header>
       {!view.live && again.error && <div className="mt-3 flex wide:justify-end"><RunAgainError again={again} /></div>}
-      {!view.live && closedBeta && run.execution !== "own" && <p className="mt-3 max-w-md self-end border-l-2 border-warn pl-3 text-sm max-wide:self-start">{closedBeta}</p>}
+      {!view.live && closedBeta && run.execution !== "own" && <p className={`mt-3 max-w-md self-end max-wide:self-start ${warnNote}`}>{closedBeta}</p>}
       {run.status === "queued" && <p className="mt-2 text-sm text-muted">Most runs start within a minute. If no runner picks this one up within {UNCLAIMED_RUN_MINUTES} minutes, Trawler stops it and says so here.</p>}
       {view.live && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -873,7 +870,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
             <PeopleColumn view={view} steps={stepsOf(run)} onShow={showPerson} />
             {view.live && run.activity.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h2 className="font-medium">Latest activity</h2>
+                <h2 className={sectionTitle}>Latest activity</h2>
                 <ul className="grid gap-1 text-sm">
                   {run.activity.map((a) => (
                     <li key={a.id} className="wrap-anywhere"><span className="text-muted">{run.personas.find((p) => p.id === a.personaKey)?.name ?? (a.kind === "judge" ? "Judge" : "Replay")}: </span>{a.text}</li>

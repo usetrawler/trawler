@@ -1,5 +1,5 @@
 "use client";
-import { area, errorNote, field, formTitle, infoNote, keyField, primaryButton, secondaryButton, sectionTitle } from "../../components/controls.ts";
+import { area, errorNote, field, sectionTitle, infoNote, keyField, primaryButton, secondaryButton } from "../../components/controls.ts";
 import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ProductSummary, SignUp } from "@usetrawler/core/setup";
@@ -113,13 +113,13 @@ export function featuresFrom(summary: ProductSummary, chosenBefore: string[] = [
 function Working() {
   return (
     <span aria-hidden className="relative grid h-24 w-24 place-items-center self-center">
-      <span className="absolute inset-0 rounded-full border border-action/40" />
+      <span className="absolute inset-0 rounded-full border border-line" />
       <span className="absolute inset-4 rounded-full border border-line" />
       <span className="absolute inset-0 motion-safe:animate-spin [animation-duration:2.4s]">
-        <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-action" />
+        <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-ink" />
       </span>
-      <span className="absolute h-5 w-5 rounded-full bg-action/40 motion-safe:animate-ping" />
-      <span className="h-5 w-5 rounded-full bg-action" />
+      <span className="absolute h-5 w-5 rounded-full bg-ink/30 motion-safe:animate-ping" />
+      <span className="h-5 w-5 rounded-full bg-ink" />
     </span>
   );
 }
@@ -138,7 +138,7 @@ export function Progress({ step, host, checking = false, byHand = false }: { ste
       <Working />
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted">Building your test plan</p>
-        <h2 className={`${formTitle} break-words`}>Understanding {host}</h2>
+        <h2 className={`${sectionTitle} break-words`}>Understanding {host}</h2>
         <p className="max-w-xl text-muted">{byHand ? "Trawler chooses people with different roles and goals from your description." : "Trawler reads the product's page, works out what it does, and then chooses people with different roles and goals."}{` This usually takes ${minutes} minutes; keep this page open.`}</p>
         {checking && <p className="max-w-xl text-sm text-muted">Trawler did not answer. Checking whether setup finished…</p>}
       </div>
@@ -284,7 +284,7 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
       <form noValidate className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); describeByHand(); }}>
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">{typed.host} is on a private network</p>
-          <h2 className={`${formTitle} break-words`}>Describe it yourself.</h2>
+          <h2 className={`${sectionTitle} break-words`}>Describe it yourself.</h2>
           <p className="max-w-xl text-muted">Trawler cannot read a page that only your network or a CI job can reach, so tell it what the product is. The people still use it at {typed.host}, through a runner that can reach it.</p>
         </div>
         <label className="flex flex-col gap-2">
@@ -297,7 +297,7 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
         </label>
         {error && <p role="alert" className={errorNote}>{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-          <button type="button" onClick={() => { setError(null); setStage({ kind: "address" }); }} className="-ml-2 h-10 px-2 text-sm text-muted hover:text-ink">← Back</button>
+          <button type="button" onClick={() => { setError(null); setStage({ kind: "address" }); }} className="-ml-2 min-h-11 px-2 text-sm text-muted hover:text-ink">← Back</button>
           <button type="submit" disabled={pending} className={primaryButton}>
             Choose the features
           </button>
@@ -344,7 +344,7 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted">{stage.byHand || blank ? "Your description" : "Trawler understood the product"}</p>
-        <h2 className={`${formTitle} break-words`}>Confirm the context.</h2>
+        <h2 className={`${sectionTitle} break-words`}>Confirm the context.</h2>
         <p className="max-w-xl text-muted">{stage.byHand || blank ? "We use this only to choose the people and their goals." : "We use this only to choose the people and their goals. Edit it if we misunderstood anything."}</p>
       </div>
       {blank && (
@@ -396,7 +396,7 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
       {projectId && <p className="text-sm text-muted">{newPlanName !== undefined ? `This creates the plan ${planName.trim()} with these people and goals. Your other plans stay as they are.` : "Proposing replaces the people and goals on the plan. Test accounts stay; check who signs in with them afterwards."}</p>}
       {error && <p role="alert" className={errorNote}>{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-        <button type="button" onClick={() => { setError(null); setStage({ kind: "address" }); }} className="-ml-2 h-10 px-2 text-sm text-muted hover:text-ink">← Back</button>
+        <button type="button" onClick={() => { setError(null); setStage({ kind: "address" }); }} className="-ml-2 min-h-11 px-2 text-sm text-muted hover:text-ink">← Back</button>
         <span className="text-sm text-muted">{chosen.length === 0 ? "Choose or add at least one feature" : chosen.length === 1 ? "1 feature selected" : `${chosen.length} features selected`}</span>
         <button type="button" onClick={propose} disabled={pending || chosen.length === 0} className={primaryButton}>
           Meet the test users

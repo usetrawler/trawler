@@ -37,18 +37,18 @@ test("a visitor who is not signed in, or no longer belongs to any workspace, is 
 test("the new project page is marked as the one the person is on, with the nav of the signed-in workspace", async () => {
   const html = renderToStaticMarkup(await NewProjectPage());
   expect(html).toContain(">Acme workspace</span>");
-  expect(html).toMatch(/<a href="\/new" aria-current="page"[^>]*>(?:(?!<\/a>).)*New project<\/span><\/span><\/a>/);
+  expect(html).toMatch(/<a href="\/new" aria-current="page"[^>]*>(?:(?!<\/a>).)*Add a project<\/span><\/span><\/a>/);
   expect(state.shells).toEqual(["org-1"]);
-  expect(html).toMatch(/<main[^>]*>.*>Acme workspace<\/div>.*<h1[^>]*>New project<\/h1>/);
+  expect(html).toMatch(/<main[^>]*>.*<h1[^>]*>Add a project<\/h1>/);
   expect(html).not.toContain('aria-label="Progress"');
 });
 
-test("Sign out sits in the account menu: at the top on a phone and under the nav on wider screens, once each", async () => {
+test("Sign out sits in the Menu on a phone and in the account menu under the nav on wider screens, once each", async () => {
   const html = renderToStaticMarkup(await NewProjectPage());
   const [phone, wide] = html.match(/<details class="[^"]*">.*?<\/details>/g) ?? [];
-  expect(phone).toMatch(/^<details class="[^"]*\blg:hidden\b/);
-  expect(wide).toMatch(/^<details class="[^"]*\bhidden\b[^"]*\blg:block\b/);
-  expect(html.indexOf(wide!)).toBeGreaterThan(html.indexOf("</nav>"));
+  expect(phone).toContain(">Menu</summary>");
+  expect(wide).toContain('aria-label="Account: ');
+  expect(html.indexOf(wide!)).toBeGreaterThan(html.lastIndexOf("</nav>"));
   for (const menu of [phone!, wide!]) expect(menu.match(/>Sign out</g)).toHaveLength(1);
   expect(html.match(/>Sign out</g)).toHaveLength(2);
 });

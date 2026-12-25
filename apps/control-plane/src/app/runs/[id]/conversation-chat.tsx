@@ -1,9 +1,11 @@
 "use client";
+import { Cursor } from "../../../components/person.tsx";
+import { sectionTitle } from "../../../components/controls.ts";
 import { useEffect, useState } from "react";
 import { ClockTime } from "../../../components/local-time.tsx";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
-import { letterOf, toneOf, type PersonTone } from "./person-tones.ts";
+import { toneOf, type PersonTone } from "./person-tones.ts";
 import { handoffs, turnsOfPeople } from "./timeline-lanes.tsx";
 
 const SHOWN = 8;
@@ -44,11 +46,11 @@ export function withMentions(text: string, people: Person[], speaker: string | n
 }
 
 function Avatar({ person }: { person: Person | undefined }) {
-  return <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: person?.tone.bar ?? "var(--soft)", color: person?.tone.onBar ?? "var(--muted)" }}>{letterOf(person?.name ?? "?")}</span>;
+  return <Cursor tone={person?.tone} className="mt-1 size-4" />;
 }
 
 function EventLine({ children }: { children: React.ReactNode }) {
-  return <li className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[42px] text-sm text-muted before:h-px before:w-5 before:bg-line">{children}</li>;
+  return <li className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-7 text-sm text-muted before:h-px before:w-5 before:bg-line">{children}</li>;
 }
 
 export function ConversationChat({ run, live, now }: { run: RunSummary; live: boolean; now: number }) {
@@ -79,27 +81,26 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
     <section aria-labelledby="conversation" className="flex min-w-0 flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 id="conversation" className="font-medium">Conversation</h2>
+          <h2 id="conversation" className={sectionTitle}>Conversation</h2>
           <p className="text-sm text-muted">
             {messages.length === 0 ? "No one has said anything yet." : `${messages.length} ${messages.length === 1 ? "message" : "messages"}${minutes ? ` in ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}${live ? " so far · new ones appear as they are said" : ""}`}
           </p>
         </div>
-        <span aria-hidden className="flex">{people.map((p) => <span key={p.id} className="-ml-1.5 grid size-[26px] place-items-center rounded-full text-xs font-semibold ring-2 ring-panel" style={{ background: p.tone.bar, color: p.tone.onBar }}>{letterOf(p.name)}</span>)}</span>
       </div>
       {(items.length > 0 || working) && (
         <ol className="flex flex-col gap-3.5" aria-live={live ? "polite" : undefined}>
           {!all && firstShown > 0 && (
-            <li className="pl-[42px]"><button type="button" onClick={() => setAll(true)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Show the earlier {messages.length - SHOWN} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
+            <li className="pl-7"><button type="button" onClick={() => setAll(true)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Show the earlier {messages.length - SHOWN} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
           )}
           {shown.map((item) => {
             if (item.kind === "message") {
               const who = person(item.personaKey);
               return (
-                <li key={item.id} id={`message-${item.id}`} className="grid scroll-mt-24 grid-cols-[30px_minmax(0,1fr)] items-start gap-3">
+                <li key={item.id} id={`message-${item.id}`} className="grid scroll-mt-24 grid-cols-[18px_minmax(0,1fr)] items-start gap-2.5">
                   <Avatar person={who} />
                   <div className="min-w-0 max-w-[36rem]">
-                    <p className="flex items-baseline gap-2 text-[13px] text-muted"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name ?? "Someone"}</b><ClockTime iso={new Date(item.at).toISOString()} /></p>
-                    <p className="mt-1 rounded-[4px_16px_16px_16px] px-3.5 py-2.5 break-words" style={{ background: who?.tone.tint ?? "var(--soft)" }}>{withMentions(item.text, people, item.personaKey)}</p>
+                    <p className="flex items-baseline gap-2 text-xs text-muted"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name ?? "Someone"}</b><ClockTime iso={new Date(item.at).toISOString()} /></p>
+                    <p className="mt-1 rounded-[4px_12px_12px_12px] px-3.5 py-2.5 break-words" style={{ background: who?.tone.tint ?? "var(--soft)" }}>{withMentions(item.text, people, item.personaKey)}</p>
                   </div>
                 </li>
               );
@@ -131,11 +132,11 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
           {working && (() => {
             const who = person(working.persona_key);
             return (
-              <li aria-live="off" className="grid grid-cols-[30px_minmax(0,1fr)] items-start gap-3">
+              <li aria-live="off" className="grid grid-cols-[18px_minmax(0,1fr)] items-start gap-2.5">
                 <Avatar person={who} />
                 <div>
-                  <p className="text-[13px]"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name}</b> <span className="text-ok">is working · step {working.steps}</span></p>
-                  <span aria-hidden className="mt-1 inline-flex gap-1 rounded-[4px_16px_16px_16px] px-3.5 py-3" style={{ background: who?.tone.tint }}>
+                  <p className="text-xs"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name}</b> <span className="text-ok">is working · step {working.steps}</span></p>
+                  <span aria-hidden className="mt-1 inline-flex gap-1 rounded-[4px_12px_12px_12px] px-3.5 py-3" style={{ background: who?.tone.tint }}>
                     {[0, 1, 2].map((i) => <i key={i} className="size-1.5 rounded-full motion-safe:animate-pulse" style={{ background: who?.tone.bar, animationDelay: `${i * 160}ms` }} />)}
                   </span>
                 </div>

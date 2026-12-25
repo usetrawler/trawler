@@ -74,7 +74,7 @@ test("a refused key points the key field at the reason; a base URL problem point
   const refusal = (field?: "key" | "baseUrl") => ({ from: "replace" as const, error: "E", ...(field ? { field } : {}) });
   const refused = render(createElement(ReplaceForm, { saved, action: nothing, pending: false, refusal: refusal("key"), onSent: nothing, onKeep: nothing }));
   expect(refused.match(/<input [^>]*name="apiKey"[^>]*>/)?.[0]).toMatch(/aria-invalid="true" aria-describedby="key-error"/);
-  expect(refused).toContain('<p id="key-error" role="alert" class="border-l-2 border-bad pl-3 text-sm text-bad">E</p>');
+  expect(refused).toContain('<p id="key-error" role="alert" class="notice notice-bad text-sm">E</p>');
   const unreachable = render(createElement(ReplaceForm, { saved, action: nothing, pending: false, refusal: refusal(), onSent: nothing, onKeep: nothing }));
   expect(unreachable.match(/<input [^>]*name="apiKey"[^>]*>/)?.[0]).not.toContain("aria-invalid");
   expect(unreachable).toContain('role="alert"');
@@ -101,7 +101,7 @@ test("a saved or removed key is reported, with any runs it stopped, and a key no
 });
 
 test("the key's status line sits under its heading, is always there for screen readers, and takes no room while empty", () => {
-  expect(render(createElement(ModelKey, { saved, addedBy: null, canManage: true }))).toMatch(/^<section aria-labelledby="key-heading" [^>]*><h2 id="key-heading" tabindex="-1" class="text-lg font-medium">Model key<\/h2><p role="status" class="text-sm text-ok empty:-mt-4"><\/p>/);
+  expect(render(createElement(ModelKey, { saved, addedBy: null, canManage: true }))).toMatch(/^<section aria-labelledby="key-heading" [^>]*><h2 id="key-heading" tabindex="-1" class="[^"]*">Model key<\/h2><p role="status" class="text-sm text-ok empty:-mt-4"><\/p>/);
 });
 
 test("an owner or admin edits the workspace name; a member reads it as text, with nothing to submit", () => {

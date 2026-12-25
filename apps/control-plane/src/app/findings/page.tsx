@@ -11,7 +11,7 @@ import { shellFor } from "../../server/shell.ts";
 import { FindingsView } from "./findings-view.tsx";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Findings" };
+export const metadata: Metadata = { title: "Open defects" };
 
 export default async function FindingsPage() {
   const member = await signedInMember(await headers());
@@ -22,7 +22,7 @@ export default async function FindingsPage() {
   const [findings, going] = await withOrg(getDb(), orgId, (tx) => Promise.all([openFindings(tx, orgId), workspaceRuns(tx, orgId, { active: true, size: 10 })]));
   return (
     <AppShell shell={shell} current="findings">
-      <FindingsView workspace={shell.workspace.name} projects={shell.workspace.projects} findings={findings} going={going.runs} />
+      <FindingsView projects={shell.workspace.projects} findings={findings} going={going.runs} />
     </AppShell>
   );
 }

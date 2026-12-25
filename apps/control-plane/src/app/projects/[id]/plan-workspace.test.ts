@@ -20,8 +20,8 @@ describe("PlanWorkspace", () => {
     const html = render([kwame, { ...ama, signsIn: true }], accounts);
     const rows = [...html.matchAll(/<button type="button" aria-expanded="(true|false)" aria-controls="person-(\w+)"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => [m[2], m[1], m[3]!.replace(/<[^>]+>/g, "")]);
     expect(rows).toEqual([
-      ["kwame", "false", "KKwame1 goal · signs in as kwame@acme.test"],
-      ["ama", "true", "AAma1 goal · needs a test account"],
+      ["kwame", "false", "Kwame1 goal · signs in as kwame@acme.test"],
+      ["ama", "true", "Ama1 goal · needs a test account"],
     ]);
     expect(html).toMatch(/<div id="person-kwame" hidden=""/);
     expect(html).toMatch(/<div id="person-ama" class=/);
@@ -120,7 +120,7 @@ describe("the beta list", () => {
   it("passes the refusal of an account outside it to the Start panel", () => {
     const message = "Hosted runs are in private beta. Write to contact@usetrawler.com to get access.";
     const html = renderToStaticMarkup(createElement(PlanWorkspace, { projectId: "p1", planId: "pl1", initialPersonas: [{ id: "ana", name: "Ana", brief: "b", signsIn: false }], initialGoals: [{ id: "g", instruction: "Get in.", personaId: "ana" }], initialAccounts: [], closedBeta: message }));
-    expect(html).toContain(`<p id="start-blocked" class="border-l-2 border-warn pl-3 text-sm">${message}</p>`);
+    expect(html).toContain(`<p id="start-blocked" class="notice notice-warn text-sm">${message}</p>`);
   });
 
   it("leaves it out on a private network, where runs start from the CI job and not on Trawler", () => {

@@ -154,7 +154,7 @@ test("a project's runs are the same history narrowed to that project, with the p
 
 test("the navigation lists the workspace's projects by name, so they keep their place when a run starts, and marks those with a run queued or live", async () => {
   expect(await withOrg(t.db, "org-a", (tx) => workspaceNav(tx, "org-a"))).toEqual({
-    projects: [{ id: acme, name: "Acme", address: "app.acme.test", live: true }, { id: beta, name: "Beta", address: "beta.acme.test", live: true }, { id: empty, name: "Empty", address: "empty.acme.test" }, { id: fresh, name: "Fresh", address: "fresh.acme.test" }],
+    projects: [{ id: acme, name: "Acme", address: "app.acme.test", going: { number: live.number, live: true } }, { id: beta, name: "Beta", address: "beta.acme.test", going: { number: waiting.number, live: false } }, { id: empty, name: "Empty", address: "empty.acme.test" }, { id: fresh, name: "Fresh", address: "fresh.acme.test" }],
   });
 });
 

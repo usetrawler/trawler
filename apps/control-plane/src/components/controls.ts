@@ -1,30 +1,42 @@
 const fieldShape = "min-w-0 rounded-md border bg-panel text-ink outline-none transition-colors placeholder:text-muted";
-const fieldBase = `${fieldShape} border-line hover:border-muted focus:border-ink focus:ring-2 focus:ring-ink/10`;
+const fieldBase = `${fieldShape} border-edge hover:border-ink focus:border-ink focus:ring-2 focus:ring-ink/10`;
 
-export const field = `h-10 px-3 text-base sm:text-sm ${fieldBase}`;
-export const invalidField = `h-10 px-3 text-base sm:text-sm ${fieldShape} border-bad focus-visible:ring-2 focus-visible:ring-bad/30`;
+export const field = `h-11 px-3.5 text-base sm:text-sm ${fieldBase}`;
+export const invalidField = `h-11 px-3.5 text-base sm:text-sm ${fieldShape} border-bad focus-visible:ring-2 focus-visible:ring-bad/30`;
 export const keyField = `${field} font-mono`;
-export const area = `px-3 py-2 text-base sm:text-sm ${fieldBase}`;
+export const area = `px-3.5 py-2.5 text-base sm:text-sm ${fieldBase}`;
 
-const buttonBase = "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium disabled:opacity-60 aria-disabled:opacity-60";
+const button = (size: string) => `inline-flex ${size} shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition motion-safe:active:scale-[0.98]`;
+const buttonSize = button("min-h-11 px-[18px] text-sm");
+const bigSize = button("min-h-13 px-6 text-lg");
+const off = "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-soft disabled:text-muted disabled:filter-none disabled:active:scale-100 aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-soft aria-disabled:text-muted aria-disabled:filter-none aria-disabled:active:scale-100";
+const primary = `bg-action text-on-action hover:brightness-105 ${off}`;
+const secondary = `border border-edge hover:border-ink ${off}`;
 
-export const primaryButton = `${buttonBase} bg-action text-[#171717] transition-[filter] hover:brightness-105 disabled:bg-soft disabled:text-muted disabled:opacity-100 disabled:hover:brightness-100 aria-disabled:bg-soft aria-disabled:text-muted aria-disabled:opacity-100 aria-disabled:hover:brightness-100`;
-export const secondaryButton = `${buttonBase} border border-line bg-panel transition-colors hover:border-muted aria-disabled:hover:border-line`;
-export const dangerButton = `${buttonBase} border border-bad text-bad transition-colors hover:bg-bad/10`;
+export const primaryButton = `${buttonSize} ${primary}`;
+export const bigPrimaryButton = `${bigSize} ${primary}`;
+export const secondaryButton = `${buttonSize} ${secondary}`;
+export const bigSecondaryButton = `${bigSize} ${secondary}`;
+export const dangerButton = `${buttonSize} border border-bad text-bad hover:bg-bad/10 ${off}`;
 export const textButton = "text-sm text-muted underline underline-offset-4 hover:text-ink";
 
-export const chip = "inline-flex h-8 max-sm:h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors";
+export const chip = "inline-flex h-9 max-sm:h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors";
 export const chipOn = `${chip} border-ink bg-ink text-paper`;
-export const chipOff = `${chip} border-line text-muted hover:border-muted hover:text-ink`;
+export const chipOff = `${chip} border-edge text-muted hover:border-ink hover:text-ink`;
 
-export const sectionTitle = "text-[15px] leading-6 font-medium";
-export const formTitle = "text-lg font-medium";
+export const display = "text-5xl font-semibold text-balance wrap-anywhere max-md:text-4xl";
+export const pageTitle = "text-3xl font-semibold text-balance wrap-anywhere max-md:text-2xl max-md:leading-[30px]";
+export const stageTitle = "text-2xl font-semibold text-balance wrap-anywhere";
+export const sectionTitle = "text-xl font-semibold text-balance wrap-anywhere";
+export const rowTitle = "text-lg font-medium wrap-anywhere";
+export const lead = "max-w-[62ch] text-lg font-normal text-pretty text-muted max-md:text-base";
 
-export const errorNote = "border-l-2 border-bad pl-3 text-sm text-bad";
-export const warnNote = "border-l-2 border-warn pl-3 text-sm text-ink";
-export const infoNote = "border-l-2 border-line pl-3 text-sm text-muted";
+export const errorNote = "notice notice-bad text-sm";
+export const warnNote = "notice notice-warn text-sm";
+export const okNote = "notice notice-ok text-sm";
+export const infoNote = "notice text-sm";
 
-export const tabRow = "flex gap-x-5 border-b border-line sm:gap-x-6";
-export const tab = (on: boolean) => `-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 text-[15px] font-medium ${on ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`;
+export const tabRow = "flex gap-x-[22px] border-b border-line sm:gap-x-7";
+export const tab = (on: boolean) => `-mb-px flex min-h-[46px] shrink-0 items-center gap-1.5 border-b-2 text-sm font-medium whitespace-nowrap ${on ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`;
 export const tabCount = "text-sm font-normal text-muted tabular-nums";
 export const phoneEdgeFade = "max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]";

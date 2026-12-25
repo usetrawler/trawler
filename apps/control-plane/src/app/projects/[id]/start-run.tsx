@@ -2,7 +2,7 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { KeyHint } from "../../../credentials/credentials.ts";
-import { field } from "../../../components/controls.ts";
+import { bigPrimaryButton, errorNote, field, warnNote } from "../../../components/controls.ts";
 import { KeyFields } from "../../../components/key-fields.tsx";
 import { updatedSinceOpened } from "../../../components/updated-since-opened.ts";
 import { detectProvider, PROVIDER_LABEL, type Provider } from "../../../llm/provider-kinds.ts";
@@ -73,7 +73,7 @@ function OpenRun({ run }: { run?: { id: string; number: number } }) {
 export function Submit({ blocked, pending, noticed, checksKey }: { blocked?: string; pending: boolean; noticed: boolean; checksKey: boolean }) {
   const describedBy = [blocked ? "start-blocked" : null, noticed ? "start-notice" : null].filter(Boolean).join(" ");
   return (
-    <button type="submit" disabled={pending || Boolean(blocked)} aria-describedby={describedBy || undefined} className="flex h-10 items-center justify-center gap-2 rounded-md bg-action px-4 text-sm font-medium text-[#171717] transition-[filter] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50">
+    <button type="submit" disabled={pending || Boolean(blocked)} aria-describedby={describedBy || undefined} className={bigPrimaryButton}>
       {pending ? (checksKey ? "Checking the key…" : "Starting…") : "Start run"}
      
     </button>
@@ -86,7 +86,7 @@ export function OnUs({ range, goalsPerTurn, personas }: { range: PriceRange | nu
   return (
     <>
       <input type="hidden" name="onUs" value="1" />
-      <div className="flex flex-col gap-1 border-l-2 border-action pl-3">
+      <div className="flex flex-col gap-1">
         <p className="text-lg font-medium">Free: your first run is on Trawler.</p>
         <p className="text-sm text-muted">Trawler pays for the model: {FIRST_RUN_ON_US.modelName}, up to {usd(FIRST_RUN_ON_US.budgetUsd)}, for up to {FIRST_RUN_ON_US.maxPeople} people. No key needed. After this run, runs are paid with your own model key.</p>
       </div>
@@ -201,7 +201,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
     return (
       <form id="start" onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-5 border-t border-line pt-6">
         <p className="text-xs text-muted">Start · <span className="text-ink">{projectName}</span>{planLabel && <> · <span className="text-ink">{planLabel}</span></>}</p>
-        <p id="start-blocked" className="border-l-2 border-warn pl-3 text-sm">{closedBeta}</p>
+        <p id="start-blocked" className={warnNote}>{closedBeta}</p>
         <div className="flex justify-end">
           <Submit blocked={closedBeta} pending={false} noticed={false} checksKey={false} />
         </div>
@@ -222,7 +222,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="planId" value={planId} />
       <p className="text-xs text-muted">Start · <span className="text-ink">{projectName}</span>{planLabel && <> · <span className="text-ink">{planLabel}</span></>}</p>
-      {notice && <p id="start-notice" className="border-l-2 border-warn pl-3 text-sm">{notice.message}<OpenRun run={notice.activeRun} /></p>}
+      {notice && <p id="start-notice" className={warnNote}>{notice.message}<OpenRun run={notice.activeRun} /></p>}
 
       {onUs ? (
         <>
@@ -297,7 +297,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
         </label>
       )}
       <LegalLinks lead="Hosted runs follow" />
-      {shownError && <p role="alert" id="start-error" className="border-l-2 border-bad pl-3 text-sm text-bad">{shownError}<OpenRun run={state.activeRun} /></p>}
+      {shownError && <p role="alert" id="start-error" className={errorNote}>{shownError}<OpenRun run={state.activeRun} /></p>}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {(blocked ?? noKey ?? going) && <p id="start-blocked" className="text-sm text-muted">{blocked ?? noKey ?? going}</p>}
         <Submit blocked={blocked ?? noKey ?? going} pending={pending} noticed={Boolean(notice)} checksKey={!onUs} />

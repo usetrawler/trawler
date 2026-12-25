@@ -36,7 +36,7 @@ test("Saved. shows after a rename, and goes once the name is edited again", () =
 test("a refused name is shown with its field marked, and hidden while the next save runs so a repeat is announced again", () => {
   react.result = { error: RULE };
   const refused = render();
-  expect(refused).toContain(`<p id="workspace-error" role="alert" class="border-l-2 border-bad pl-3 text-sm text-bad">${RULE}</p>`);
+  expect(refused).toContain(`<p id="workspace-error" role="alert" class="notice notice-bad text-sm">${RULE}</p>`);
   expect(refused.match(/<input [^>]*name="name"[^>]*>/)?.[0]).toMatch(/aria-invalid="true" aria-describedby="workspace-error"/);
   react.pending = true;
   const saving = render();

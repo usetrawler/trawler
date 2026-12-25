@@ -47,7 +47,7 @@ test("the error page's root element lets the script's theme attribute differ fro
 
 test("an error in the browser is reported and offers to try again", () => {
   const reset = vi.fn();
-  expect(text(renderToStaticMarkup(createElement(GlobalError, { error: new Error("boom"), reset })))).toBe("Something went wrong. Try again, or come back in a minute. Try again");
+  expect(text(renderToStaticMarkup(createElement(GlobalError, { error: new Error("boom"), reset })))).toBe("Something went wrong. This page could not be shown. Runs that are going keep going. Try again Open the overview");
   report();
   expect(sentry.captureException).toHaveBeenCalledOnce();
   press(new Error("boom"), reset);

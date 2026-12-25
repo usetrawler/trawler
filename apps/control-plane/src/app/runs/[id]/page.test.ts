@@ -52,7 +52,8 @@ test("a run's page marks its project in the nav as the section it belongs to, in
   state.access = { signedIn: true, member, run: { id: ID, projectId: "p1", number: 17 } };
   const html = renderToStaticMarkup(await open());
   const marked = html.match(/<a [^>]*aria-current="[^"]*"[^>]*>/g) ?? [];
-  expect(marked).toEqual([expect.stringMatching(/^<a href="\/projects\/p1\/overview" aria-current="true"/)]);
+  expect(marked).toHaveLength(2);
+  for (const link of marked) expect(link).toMatch(/^<a href="\/projects\/p1\/overview" aria-current="true"/);
   expect(state.shells).toEqual([member]);
   expect(html).toContain(">Acme workspace</span>");
   expect(html).toContain(">Ana Lopez</span>");
@@ -69,7 +70,7 @@ test("a run's page leads back to its project and the project's runs, without the
 test("a run's page takes the shell's full content width, like every other page", async () => {
   state.access = { signedIn: true, member, run: { id: ID, projectId: "p1", number: 17 } };
   const html = renderToStaticMarkup(await open());
-  expect(html).toMatch(/<div class="mx-auto w-full max-w-\[1100px\]"><nav aria-label="Breadcrumb"/);
+  expect(html).toMatch(/<div class="w-full max-w-\[1240px\]"><nav aria-label="Breadcrumb"/);
 });
 
 test("a run asked for by its id or by its number without the padding moves for good to its padded number, and a number the workspace does not have is not found", async () => {

@@ -1,4 +1,5 @@
 "use client";
+import { Cursor } from "../../../components/person.tsx";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MAX_GOALS_PER_PERSONA, MAX_PERSONAS, turnsOf, type Goal, type Persona } from "@usetrawler/protocol";
@@ -8,7 +9,7 @@ import { addAccountAction, removeAccountAction, savePlanAction, type AccountView
 import { peopleLimitMessage, type WorkspacePlan } from "../../../runs/plan-limits.ts";
 import { Icon } from "../../../components/icon.tsx";
 import { area, errorNote, field as controlField, invalidField, primaryButton, secondaryButton, sectionTitle, warnNote } from "../../../components/controls.ts";
-import { letterOf, toneOf } from "../../runs/[id]/person-tones.ts";
+import { toneOf } from "../../runs/[id]/person-tones.ts";
 
 function nextKey(prefix: string, taken: Set<string>): string {
   let n = taken.size + 1;
@@ -21,7 +22,7 @@ function AddButton({ onClick, children }: { onClick: () => void; children: React
 }
 
 function RemoveButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
-  return <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="h-9 shrink-0 px-1 text-sm text-muted underline-offset-4 hover:text-bad hover:underline disabled:opacity-40">Remove</button>;
+  return <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="h-11 shrink-0 px-1 text-sm text-muted underline-offset-4 hover:text-bad hover:underline disabled:opacity-40">Remove</button>;
 }
 
 const outdated = (then: string) => (err: unknown) => {
@@ -94,7 +95,7 @@ export function SignIn({ projectId, planId, person, accounts, onPick, onAccounts
           <p className="text-sm text-muted">Encrypted, never shown again, typed without the model seeing it. Anyone on the plan can use it. A password shorter than 8 characters cannot be masked if your product shows it on a page.</p>
           <div className="flex gap-2">
             <button type="submit" disabled={pending} className={secondaryButton}>{pending ? "Saving…" : "Add account"}</button>
-            <button type="button" onClick={() => { setAdding(false); setError(null); }} className="h-10 px-3 text-sm text-muted hover:text-ink">Cancel</button>
+            <button type="button" onClick={() => { setAdding(false); setError(null); }} className="min-h-11 px-3 text-sm text-muted hover:text-ink">Cancel</button>
           </div>
         </form>
       ) : (
@@ -178,7 +179,7 @@ function StartLink({ href, ciOnly, blocked, held, closedBeta }: { href: string; 
     <section id="start" aria-labelledby="start-heading" className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1" aria-live="polite">
         <h2 id="start-heading" className="sr-only">{ciOnly ? "Run from CI" : "Start run"}</h2>
-        {closedBeta ? <p id="start-blocked" className="border-l-2 border-warn pl-3 text-sm">{closedBeta}</p>
+        {closedBeta ? <p id="start-blocked" className={warnNote}>{closedBeta}</p>
           : blocked ? <p id="start-blocked" className={warnNote}>{blocked}</p>
           : <p className="text-sm text-muted">{ciOnly ? "This product is on a private network, so its runs start from your CI job." : "Choose the model and the cap, then start this plan."}</p>}
       </div>
@@ -325,7 +326,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
                 <li key={p.id}>
                   <h3>
                     <button type="button" aria-expanded={isOpen} aria-controls={`person-${p.id}`} onClick={() => setOpen(isOpen ? null : p.id)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left hover:bg-soft">
-                      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: toneOf(i).bar, color: toneOf(i).onBar }}>{letterOf(shown)}</span>
+                      <Cursor tone={toneOf(i)} className="size-[18px]" />
                       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
                         <span className="font-medium break-words">{shown}</span>
                         <span className="text-sm text-muted">

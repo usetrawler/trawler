@@ -1,7 +1,7 @@
 "use client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { field, keyField } from "../../components/controls.ts";
+import { field, keyField, okNote } from "../../components/controls.ts";
 import { LocalTime } from "../../components/local-time.tsx";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { createApiTokenAction, revokeApiTokenAction, type ApiTokenState } from "./actions.ts";
@@ -78,7 +78,7 @@ function TokenManager({ tokens, projects }: { tokens: TokenView[]; projects: Arr
   return (
     <div className="flex flex-col gap-4">
       {shown && (
-        <div role="status" className="flex flex-col gap-2 border-l-2 border-ok pl-3">
+        <div role="status" className={`flex flex-col gap-2 ${okNote}`}>
           <p className="text-sm"><strong className="font-semibold">{shown.name}</strong> was created. Copy the token now: it is not shown again.</p>
           <div className="flex flex-wrap gap-2">
             <input ref={tokenBox} readOnly aria-label={`Token ${shown.name}`} value={shown.token} className={`${keyField} flex-1`} onFocus={(e) => e.currentTarget.select()} />

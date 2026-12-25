@@ -1,3 +1,5 @@
+import { Cursor } from "../../../../components/person.tsx";
+import { rowTitle, sectionTitle } from "../../../../components/controls.ts";
 import { goalsFor } from "@usetrawler/protocol";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -14,7 +16,7 @@ import { getDb } from "../../../../server/db.ts";
 import { runFor } from "../../../../server/runs.ts";
 import { shellFor } from "../../../../server/shell.ts";
 import { parseRunsQuery } from "../../runs-view.tsx";
-import { letterOf, toneOf } from "../person-tones.ts";
+import { toneOf } from "../person-tones.ts";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Plan used in run" };
@@ -48,16 +50,16 @@ export default async function RunPlanPage({ params, searchParams }: { params: Pr
       <PageHead title={planName} subtitle={<>Used in <a href={report} className="text-ink underline underline-offset-4">{runTitle(run.number)}</a>{people.length ? ` · ${people.length} ${people.length === 1 ? "person" : "people"} · ${goalCount} ${goalCount === 1 ? "goal" : "goals"}` : ""}</>} />
       <div className="flex max-w-3xl flex-col gap-10">
         <section aria-label="Test scope" className="flex flex-col gap-2">
-          <h2 className="font-medium">People and goals</h2>
+          <h2 className={sectionTitle}>People and goals</h2>
           {people.length ? (
             <ul className="divide-y divide-line border-y border-line">
               {people.map((person) => {
                 const tone = toneOf(run.personas.findIndex((p) => p.id === person.id));
                 return (
                   <li key={person.id} className="flex gap-3 py-4">
-                    <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ background: tone.bar, color: tone.onBar }}>{letterOf(person.name)}</span>
+                    <Cursor tone={tone} className="mt-1 size-[18px]" />
                     <section className="min-w-0 flex-1">
-                      <h3 className="font-medium">{person.name}</h3>
+                      <h3 className={rowTitle}>{person.name}</h3>
                       <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-sm marker:text-muted">
                         {person.goals.map((goal) => <li key={goal.id} className="wrap-anywhere">{goal.instruction}</li>)}
                       </ol>

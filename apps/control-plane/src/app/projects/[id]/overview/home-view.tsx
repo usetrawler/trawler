@@ -1,3 +1,4 @@
+import { sectionTitle } from "../../../../components/controls.ts";
 import { FindingRows, GoingRuns } from "../../../../components/findings-list.tsx";
 import { LocalTime } from "../../../../components/local-time.tsx";
 import { homeHeadline } from "../../../../projects/home-headline.ts";
@@ -16,7 +17,7 @@ function Findings({ findings }: { findings: OpenFinding[] }) {
   if (findings.length === 0) return null;
   return (
     <section aria-labelledby="open-findings" className="flex flex-col gap-2">
-      <h2 id="open-findings" className="flex items-baseline gap-2 font-medium">Findings <span className="text-sm font-normal text-muted tabular-nums">{findings.length}</span></h2>
+      <h2 id="open-findings" className={`flex items-baseline gap-2 ${sectionTitle}`}>Findings <span className="text-sm font-normal text-muted tabular-nums">{findings.length}</span></h2>
       <FindingRows findings={findings} />
     </section>
   );
@@ -27,7 +28,7 @@ function PullRequests({ projectId, lines, total }: { projectId: string; lines: P
   return (
     <section aria-labelledby="home-pull-requests" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="home-pull-requests" className="font-medium">Pull requests</h2>
+        <h2 id="home-pull-requests" className={sectionTitle}>Pull requests</h2>
         {total > lines.length && <a href={`/projects/${projectId}/pull-requests`} className="text-sm underline underline-offset-4">All {total}<span className="sr-only"> pull requests</span></a>}
       </div>
       <ul className="divide-y divide-line">
