@@ -76,7 +76,7 @@ export function SignIn({ projectId, planId, person, accounts, onPick, onAccounts
       >
         {missing && <option value="">Choose a test account</option>}
         {accounts.map((a) => <option key={a.ref} value={a.ref}>Signs in as {a.username}</option>)}
-        <option value={SIGNS_UP}>Signs up as a new user</option>
+        <option value={SIGNS_UP}>No account, signs up if the product lets them</option>
       </select>
       {missing && <p id={noteId} className="text-sm text-bad">{who} needs a test account to sign in.</p>}
       {!person.accountRef && !person.signsIn && <p className="text-sm text-muted">Signs up the way a new user would, if your product lets them, with an example.com address and a password Trawler makes up. Cannot receive email yet.</p>}
@@ -204,7 +204,7 @@ function personIssue(person: PlanPerson, own: Goal[], accounts: AccountView[]): 
 
 function signInText(person: PlanPerson, accounts: AccountView[]): string {
   const chosen = accounts.find((a) => a.ref === person.accountRef);
-  return chosen ? `signs in as ${chosen.username}` : "signs up as a new user";
+  return chosen ? `signs in as ${chosen.username}` : "no account, signs up if the product lets them";
 }
 
 export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals, initialAccounts, closedBeta, workspacePlan, ciOnly = false }: {

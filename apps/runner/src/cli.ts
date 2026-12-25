@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import type { LanguageModel } from "ai";
 import YAML from "yaml";
 import { z } from "zod";
-import { Budget, createModel, openBrowser, proposeProject, SecretScrubber } from "@usetrawler/core";
+import { Budget, createModel, fetchWithin, openBrowser, proposeProject, SecretScrubber } from "@usetrawler/core";
 import { parseAccountsFile, ProjectConfigSchema, type RunEventInput } from "@usetrawler/protocol";
 import { localRun, type OpenBrowser } from "./local-run.ts";
 import { RunDir, renderReport } from "./run-dir.ts";
@@ -18,6 +18,7 @@ import { cleanBrowserUser } from "./browser-user.ts";
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash";
 const SETUP_BUDGET_USD = 0.25;
 const FETCH_TIMEOUT_MS = 20_000;
+const MODEL_TIMEOUT_MS = 5 * 60_000;
 const MAX_PAGE_BYTES = 2_000_000;
 const EGRESS_DOWN = "stopped: the egress proxy is not answering, so no browser can be started safely";
 
@@ -72,7 +73,7 @@ export const defaultDeps: CliDeps = {
   env: process.env,
   out: (line) => console.log(line),
   err: (line) => console.error(line),
-  model: (modelId, apiKey, baseURL) => createModel({ modelId, apiKey, baseURL }),
+  model: (modelId, apiKey, baseURL) => createModel({ modelId, apiKey, baseURL, fetch: fetchWithin(MODEL_TIMEOUT_MS) }),
   fetchText: fetchPage,
   openBrowser: ({ project, outputDir, headless, onBlocked, scrubber, survivesSignals, proxy, executablePath, downloadsPath }) =>
     openBrowser({

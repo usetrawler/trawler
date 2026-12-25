@@ -34,7 +34,7 @@ export default async function NewProjectPage() {
     <AppShell shell={shell} current="new">
       <div className="max-w-3xl">
         <SetupWizard
-          intro={<PageHead flush eyebrow={shell.workspace.name} title="New project" subtitle="Paste a real product that runs in a browser: production, staging or a preview. We read the public page, tell you what we think the product does, and propose people to try the features you choose." />}
+          intro={<PageHead flush eyebrow={shell.workspace.name} title="New project" subtitle="Paste the address of a product that runs in a browser: staging, a preview or a test copy, not production with real people's data. We read the public page, tell you what we think the product does, and propose people to try the features you choose." />}
         />
       </div>
     </AppShell>

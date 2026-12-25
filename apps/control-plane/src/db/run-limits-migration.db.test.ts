@@ -1,20 +1,15 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 import pg from "pg";
 import { expect, test } from "vitest";
+import { migrateTestDb } from "./migrate-test-db.ts";
 import { databaseUrl, onServer } from "./test-db.ts";
-
-const root = join(import.meta.dirname, "../../../..");
-const migrate = (name: string, target?: string) =>
-  execFileSync("docker", ["compose", "run", "--rm", "-e", `FLYWAY_URL=jdbc:postgresql://postgres:5432/${name}`, "flyway", "migrate", "-q", ...(target ? [`-target=${target}`] : [])], { cwd: root, stdio: "pipe" });
 
 test("the run-limits migration keeps the oldest queued or running run of a project, cancels the others with what they still had waiting, and then refuses a second one", async () => {
   const name = `trawler_v19_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
   await onServer((c) => c.query(`CREATE DATABASE ${name}`));
   const client = new pg.Client({ connectionString: databaseUrl(name) });
   try {
-    migrate(name, "18");
+    await migrateTestDb(name, "18");
     await client.connect();
     await client.query(`
       insert into organization (id, name, slug, "createdAt") values ('o', 'o', 'o', now());
@@ -29,7 +24,7 @@ test("the run-limits migration keeps the oldest queued or running run of a proje
         ('o', 'a0000000-0000-4000-8000-000000000001', 'role_session', 1, 'y', 'queued'),
         ('o', 'a0000000-0000-4000-8000-000000000002', 'role_session', 0, 'x', 'queued');
     `);
-    migrate(name);
+    await migrateTestDb(name);
     const runs = await client.query("select number, status, cancel_reason from runs order by number");
     expect(runs.rows).toEqual([
       { number: 1, status: "running", cancel_reason: null },
