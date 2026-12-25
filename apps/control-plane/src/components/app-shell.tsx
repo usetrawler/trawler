@@ -14,7 +14,7 @@ export type ShellPage = "overview" | "findings" | "runs" | "new" | "settings" | 
 const same = (current: ShellPage | undefined, page: ShellPage) =>
   typeof page === "string" ? current === page : typeof current === "object" && current.project === page.project;
 
-const menuItem = "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink hover:bg-soft";
+const menuItem = "flex h-9 max-lg:h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink hover:bg-soft";
 
 function NavItem({ href, icon, label, detail, live, active, parent }: { href: string; icon?: IconName; label: string; detail?: string | null; live?: boolean; active: boolean; parent: boolean }) {
   const title = detail ? `${label} · ${detail}` : label;
@@ -23,7 +23,7 @@ function NavItem({ href, icon, label, detail, live, active, parent }: { href: st
       <a
         href={href}
         aria-current={active ? (parent ? "true" : "page") : undefined}
-        className={`relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm -outline-offset-2 ${active ? "bg-panel font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:bg-soft hover:text-ink"}`}
+        className={`relative flex min-h-9 max-lg:min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm -outline-offset-2 ${active ? "bg-panel font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:bg-soft hover:text-ink"}`}
       >
         {icon && <Icon name={icon} />}
         <span className="min-w-0" title={title}>

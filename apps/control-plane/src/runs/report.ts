@@ -180,14 +180,23 @@ function headline(s: RunSummary, confirmed: number, defects: number, replaysAllF
   if (status === "cancelled" && cancelReason === "nothing_to_test") return "Nothing to test in the UI.";
   if (status === "cancelled" && cancelReason === "stopped_over_mcp" && s.stoppedVia) return `Stopped by ${s.stoppedVia.client} for ${s.stoppedVia.person} over MCP.`;
   if (status === "cancelled") return STOPPED_BECAUSE[cancelReason ?? "stopped"];
-  if (status === "failed") return "This run could not finish.";
+  if (status === "failed") return failedHeadline(s);
   const prefix = status === "stopped_budget" ? "Stopped at the cap. " : "";
   if (confirmed > 0) return `${prefix}${confirmed} ${confirmed === 1 ? "defect" : "defects"} confirmed by replay.`;
   if (replaysAllFailed) return `${prefix}None of the reported defects could be checked: every replay failed.`;
   if (defects > 0) return `${prefix}None of the reported defects was confirmed.`;
   if (defectsDismissed) return `${prefix}Every reported defect was marked not a bug.`;
   if (thinCoverage(coverage.checked, coverage.total)) return `${prefix}No defects found, but only ${coverage.checked} of ${coverage.total} ${coverage.total === 1 ? "goal was" : "goals were"} checked (not checked: ${notCheckedParts(coverage).join(", ")}), so this run cannot say the change works.`;
-  return `${prefix}No defects found.`;
+  if (coverage.checked === 0) return `${prefix}No defects found.`;
+  return `${prefix}No defects in the ${coverage.checked} ${coverage.checked === 1 ? "goal" : "goals"} checked.`;
+}
+
+const LONGEST_CAUSE = 110;
+
+function failedHeadline(s: RunSummary): string {
+  const causes = new Set(s.jobs.flatMap((j) => (j.kind === "role_session" && j.status === "failed" && j.error ? [j.error.trim().replace(/[.\s]+$/, "")] : [])));
+  const [cause] = causes;
+  return causes.size === 1 && cause && cause.length <= LONGEST_CAUSE && !cause.includes("\n") ? `This run could not finish: ${cause}.` : "This run could not finish.";
 }
 
 function readable(address: string): string {

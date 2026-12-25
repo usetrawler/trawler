@@ -13,7 +13,7 @@ export const secondaryButton = `${buttonBase} border border-line bg-panel transi
 export const dangerButton = `${buttonBase} border border-bad text-bad transition-colors hover:bg-bad/10`;
 export const textButton = "text-sm text-muted underline underline-offset-4 hover:text-ink";
 
-export const chip = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors";
+export const chip = "inline-flex h-8 max-sm:h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors";
 export const chipOn = `${chip} border-ink bg-ink text-paper`;
 export const chipOff = `${chip} border-line text-muted hover:border-muted hover:text-ink`;
 

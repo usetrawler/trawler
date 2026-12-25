@@ -25,6 +25,7 @@ const run = {
     mark("4", 5, "devon", { kind: "goal", status: "failed", goal: "You see the owner first" }),
     mark("5", 7.5, null, { kind: "verdict", findingKey: "devon:f1", verdict: "confirmed" }, "judge"),
   ],
+  findings: [{ key: "devon:f1", personaKey: "devon", goal: "g2", kind: "defect", verdict: "confirmed", title: "The owner is not first", severity: "high", sameAs: null, dismissal: null }],
   conversation: true,
   conversationMessages: [{ id: "2", at: T(1.5), personaKey: "maya", text: "Devon, the invite is on its way." }, { id: "6", at: T(4.5), personaKey: "devon", text: "@maya I'm listed above you." }],
 } as unknown as RunSummary;

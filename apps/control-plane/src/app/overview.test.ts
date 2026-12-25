@@ -22,16 +22,24 @@ describe("Overview", () => {
     const html = render([acme, fresh], [], [finding("p1")]);
     expect(html).toContain(">acme-org</div>");
     expect(html).toContain(">1 confirmed defect is open, in Acme Invoices.</h1>");
-    expect(html).toMatch(/<a href="\/findings"[^>]*>Open Findings<\/a>/);
+    expect(html).toMatch(/<a href="\/findings"[^>]*>See all findings<\/a>/);
     expect(html).toContain('<ul aria-label="Projects"');
     expect(html).toContain('href="/projects/p1/overview"');
     expect(html).toContain('href="/projects/p2/overview"');
     expect(html).toContain('href="/runs/new"');
     expect(html).toContain(">app.acme.test</span>");
     expect(html).toContain('href="/runs/0009"');
-    expect(html).toContain(">2 confirmed</span>");
+    expect(html).toContain(">1 open defect</span>");
+    expect(html).toMatch(/<a href="\/runs\/0009#finding-f1"[^>]*>Open the defect<\/a>/);
     expect(html).toContain(">No runs yet</span>");
     expect(html).not.toMatch(/Good (morning|afternoon|evening)|Welcome back/);
+  });
+
+  it("puts projects without runs last and offers Start run as the main step only while nothing is open", () => {
+    const html = render([fresh, acme]);
+    expect(html.indexOf("/projects/p1/overview")).toBeLessThan(html.indexOf("/projects/p2/overview"));
+    expect(html).toContain(">2 confirmed</span>");
+    expect(html).not.toContain("Open the");
   });
 
   it("shows when the latest run failed or its findings could not be checked", () => {

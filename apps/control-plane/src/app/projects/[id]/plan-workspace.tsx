@@ -7,7 +7,7 @@ import { updatedSinceOpened } from "../../../components/updated-since-opened.ts"
 import { addAccountAction, removeAccountAction, savePlanAction, type AccountView } from "./plan-actions.ts";
 import { peopleLimitMessage, type WorkspacePlan } from "../../../runs/plan-limits.ts";
 import { Icon } from "../../../components/icon.tsx";
-import { area, errorNote, field as controlField, invalidField, secondaryButton, sectionTitle, warnNote } from "../../../components/controls.ts";
+import { area, errorNote, field as controlField, invalidField, primaryButton, secondaryButton, sectionTitle, warnNote } from "../../../components/controls.ts";
 import { letterOf, toneOf } from "../../runs/[id]/person-tones.ts";
 
 function nextKey(prefix: string, taken: Set<string>): string {
@@ -128,7 +128,7 @@ function OrderOfPlay({ personas, goals, onMove }: { personas: PlanPerson[]; goal
     setMoved({ id: goals[i]!.id, dir, to });
   };
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="order-of-play">
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="order-of-play">
       <div className="flex flex-col gap-1">
         <h2 id="order-of-play" className={sectionTitle}>Order of play</h2>
         <p className="text-sm text-muted">People take turns in this order, one at a time, and each turn knows what happened before it. Put a step that needs someone else&apos;s work after it: submit, then review, then see the decision.{turns > personas.length ? ` ${turns} turns.` : ""}</p>
@@ -147,8 +147,8 @@ function OrderOfPlay({ personas, goals, onMove }: { personas: PlanPerson[]; goal
                 <span className="text-sm break-words">{g.instruction || <em className="text-muted">No text yet</em>}</span>
               </span>
               <span className="flex gap-1">
-                <button type="button" id={`move-${g.id}-up`} aria-label={`Move ${step} up`} disabled={i === 0} onClick={() => move(i, "up")} className="grid size-8 place-items-center rounded-md text-sm text-muted hover:bg-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">↑</button>
-                <button type="button" id={`move-${g.id}-down`} aria-label={`Move ${step} down`} disabled={i === goals.length - 1} onClick={() => move(i, "down")} className="grid size-8 place-items-center rounded-md text-sm text-muted hover:bg-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">↓</button>
+                <button type="button" id={`move-${g.id}-up`} aria-label={`Move ${step} up`} disabled={i === 0} onClick={() => move(i, "up")} className="grid size-8 place-items-center max-sm:size-10 rounded-md text-sm text-muted hover:bg-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">↑</button>
+                <button type="button" id={`move-${g.id}-down`} aria-label={`Move ${step} down`} disabled={i === goals.length - 1} onClick={() => move(i, "down")} className="grid size-8 place-items-center max-sm:size-10 rounded-md text-sm text-muted hover:bg-soft hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">↓</button>
               </span>
             </li>
           );
@@ -171,8 +171,6 @@ function planProblem(personas: PlanPerson[], goals: Goal[]): string | null {
   return null;
 }
 
-const startLink = secondaryButton;
-
 function StartLink({ href, ciOnly, blocked, held, closedBeta }: { href: string; ciOnly: boolean; blocked?: string; held: boolean; closedBeta?: string }) {
   const label = ciOnly ? "Run from CI" : "Start run";
   const said = closedBeta ?? blocked;
@@ -185,9 +183,9 @@ function StartLink({ href, ciOnly, blocked, held, closedBeta }: { href: string; 
           : <p className="text-sm text-muted">{ciOnly ? "This product is on a private network, so its runs start from your CI job." : "Choose the model and the cap, then start this plan."}</p>}
       </div>
       {held ? (
-        <span role="link" aria-disabled="true" aria-describedby="start-blocked" className={`${startLink} cursor-not-allowed text-muted opacity-60`}>{label}</span>
+        <span role="link" aria-disabled="true" aria-describedby="start-blocked" className={`${secondaryButton} cursor-not-allowed text-muted opacity-60`}>{label}</span>
       ) : (
-        <a href={href} aria-describedby={said ? "start-blocked" : undefined} className={startLink}>{label}</a>
+        <a href={href} aria-describedby={said ? "start-blocked" : undefined} className={primaryButton}>{label}</a>
       )}
     </section>
   );
@@ -297,7 +295,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
   return (
     <div className="flex flex-col gap-10">
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <section className="flex flex-col gap-3" aria-labelledby="plan-people">
+        <section className="flex min-w-0 flex-col gap-3" aria-labelledby="plan-people">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="plan-people" className={sectionTitle}>People</h2>
             <p ref={status} tabIndex={-1} aria-live="polite" className={`text-sm outline-none ${error ? "text-bad" : "text-muted"}`}>

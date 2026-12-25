@@ -193,6 +193,7 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
   const goalsOf = (id: string) => run.goals.filter((g) => g.personaKey === id);
   const replays = run.jobs.filter((j) => j.kind === "replay" && ms(j.started_at) !== null);
   const verdicts = run.marks.filter((m) => m.kind === "verdict");
+  const confirmed = run.findings.filter((f) => f.kind === "defect" && f.verdict === "confirmed" && !f.sameAs && !f.dismissal).length;
   const row = new Map(run.personas.map((p, i) => [p.id, i]));
   const ticks = scale.ticks;
   const firstStart = new Map<string, number>();
@@ -228,7 +229,7 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
               </Lane>
             )}
             {verdicts.length > 0 && (
-              <Lane name="Judge" detail={`${verdicts.filter((v) => v.kind === "verdict" && v.verdict === "confirmed").length} confirmed`} tone={SYSTEM_TONE} initialsText="J">
+              <Lane name="Judge" detail={`${confirmed} confirmed`} tone={SYSTEM_TONE} initialsText="J">
                 {verdicts.map((m) => <Marker key={m.id} mark={m} left={at(ms(m.at)!)} tone={SYSTEM_TONE} findingNumber={findingNumber} />)}
               </Lane>
             )}

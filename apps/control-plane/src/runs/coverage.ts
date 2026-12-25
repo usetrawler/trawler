@@ -44,6 +44,11 @@ export function notCheckedParts(c: Pick<Coverage, "notChecked">): string[] {
   return (["setup", "person", "unknown", "other"] as const).filter((k) => c.notChecked[k] > 0).map((k) => NOT_CHECKED_BECAUSE[k](c.notChecked[k]));
 }
 
+export function workedLine(c: Pick<Coverage, "reached" | "failedOnProduct" | "notChecked">, total: number, goals: (n: number) => string): string {
+  const missing = notCheckedParts(c);
+  return `${c.reached} of ${goals(total)} worked${c.failedOnProduct > 0 ? `, ${c.failedOnProduct} stopped by the product` : ""}.${missing.length > 0 ? ` Not checked: ${missing.join(", ")}.` : ""}`;
+}
+
 export function checkedLine(c: Pick<Coverage, "reached" | "failedOnProduct" | "notChecked" | "checked">, total: number, goals: (n: number) => string): string {
   const outcome = [`${c.reached} reached`, ...(c.failedOnProduct > 0 ? [`${c.failedOnProduct} failed on the product`] : [])].join(", ");
   const missing = notCheckedParts(c);

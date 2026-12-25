@@ -414,14 +414,22 @@ test("a finished run with no defects says how few goals it reached when most wer
   const view = finished([reached("g")]);
   expect(view.headline).toBe("No defects found, but only 1 of 3 goals were checked (not checked: 2 not finished), so this run cannot say the change works.");
   expect(view.unreachedGoals).toEqual(["Add a task.", "See it."]);
-  expect(finished([reached("g"), reached("h")]).headline).toBe("No defects found.");
+  expect(finished([reached("g"), reached("h")]).headline).toBe("No defects in the 2 goals checked.");
   const blocked = (id: string, blockedBy: "product" | "setup" | "person") => ({ personaKey: "ana", goal: id, status: "failed" as const, note: "", blockedBy });
   expect(finished([reached("g"), blocked("h", "setup"), blocked("i", "person")]).headline).toBe("No defects found, but only 1 of 3 goals were checked (not checked: 1 because the setup lacked what it needed, 1 because a person could not find the way), so this run cannot say the change works.");
-  expect(finished([reached("g"), blocked("h", "product"), blocked("i", "setup")]).headline).toBe("No defects found.");
+  expect(finished([reached("g"), blocked("h", "product"), blocked("i", "setup")]).headline).toBe("No defects in the 2 goals checked.");
 });
 
 test("a run an assistant stopped names the assistant and the person, and falls back to the plain reason without them", () => {
   const via = { kind: "mcp" as const, client: "Claude Code", clientHost: null, person: "Lee Park" };
   expect(runView(summary({ status: "cancelled", cancelReason: "stopped_over_mcp", stoppedVia: via })).headline).toBe("Stopped by Claude Code for Lee Park over MCP.");
   expect(runView(summary({ status: "cancelled", cancelReason: "stopped_over_mcp" })).headline).toBe("Stopped by an assistant over MCP.");
+});
+
+test("a failed run names its cause when every turn failed for the same short reason, and stays general otherwise", () => {
+  const failed = (...errors: Array<string | null>) => runView(summary({ status: "failed", jobs: errors.map((error, i) => job("role_session", "failed", { id: `f${i}`, persona_key: `p${i}`, error })) })).headline;
+  expect(failed("the product's address did not answer: 502 Bad Gateway.", "the product's address did not answer: 502 Bad Gateway")).toBe("This run could not finish: the product's address did not answer: 502 Bad Gateway.");
+  expect(failed("the browser crashed", "the model stopped")).toBe("This run could not finish.");
+  expect(failed("x".repeat(200))).toBe("This run could not finish.");
+  expect(failed(null)).toBe("This run could not finish.");
 });
