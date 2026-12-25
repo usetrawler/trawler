@@ -100,15 +100,16 @@ export async function runAgentLoop(opts: {
   try {
     while (!done()) {
       let completed: ModelMessage[] = [];
+      const started = history;
       const result = await generateText({
         model: opts.model,
         tools: opts.tools,
         messages: history,
         stopWhen: [done, ({ steps }) => steps.at(-1)?.finishReason === "length"],
-        prepareStep: async ({ messages, responseMessages }) => {
+        prepareStep: async ({ responseMessages }) => {
           completed = responseMessages;
           const largeResultChars = opts.largeResultChars ?? 1500;
-          const shown = opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures(messages), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars }));
+          const shown = opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures([...started, ...responseMessages]), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars }));
           return {
             ...cachedTurn(opts.model, {
               fixed: opts.scrubber.scrub(opts.instructions), changing: opts.scrubber.scrub(opts.status()),
