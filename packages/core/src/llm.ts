@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { APICallError, RetryError, wrapLanguageModel, type LanguageModelMiddleware } from "ai";
+import { APICallError, RetryError, wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware, type SystemModelMessage } from "ai";
 import { JOB_STOPPED, type JobUsage } from "@usetrawler/protocol";
 
 type OpenRouterOptions = { provider?: Record<string, unknown> } & Record<string, unknown>;
@@ -30,6 +30,16 @@ export function createModel(opts: { modelId: string; apiKey: string; baseURL?: s
     model: provider(opts.modelId),
     middleware: denyDataCollection,
   });
+}
+
+const needsCacheMarks = (model: LanguageModel) => /^~?anthropic\//.test(typeof model === "string" ? model : model.modelId);
+
+export function cachedInstructions(model: LanguageModel, fixed: string, changing: string): string | SystemModelMessage[] {
+  if (!needsCacheMarks(model)) return fixed + changing;
+  return [
+    { role: "system", content: fixed, providerOptions: { openrouter: { cacheControl: { type: "ephemeral" } } } },
+    { role: "system", content: changing },
+  ];
 }
 
 function nonNegativeCost(n: unknown): number {

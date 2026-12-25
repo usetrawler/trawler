@@ -1,7 +1,7 @@
 import { generateText, type LanguageModel, type ModelMessage, type StepResult, type ToolSet } from "ai";
 import type { JobUsage, StopReason } from "@usetrawler/protocol";
 import { dropOldReasoning, pruneMessages, showUnreadPictures } from "./context.ts";
-import { type Budget, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
+import { type Budget, cachedInstructions, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
 import type { SecretScrubber } from "./secrets.ts";
 
 const MAX_SILENT_TURNS = 3;
@@ -71,7 +71,8 @@ function answerUnrunToolCalls(messages: ModelMessage[]): { messages: ModelMessag
 export async function runAgentLoop(opts: {
   model: LanguageModel;
   tools: ToolSet;
-  instructions: () => string;
+  instructions: string;
+  status: () => string;
   activeTools?: () => string[] | undefined;
   nudge: string;
   scrubber: SecretScrubber;
@@ -107,7 +108,7 @@ export async function runAgentLoop(opts: {
         prepareStep: async ({ messages, responseMessages }) => {
           completed = responseMessages;
           return {
-            instructions: opts.scrubber.scrub(opts.instructions()),
+            instructions: cachedInstructions(opts.model, opts.scrubber.scrub(opts.instructions), opts.scrubber.scrub(opts.status())),
             activeTools: opts.activeTools?.(),
             messages: opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures(messages), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars: opts.largeResultChars ?? 1500 })),
           };

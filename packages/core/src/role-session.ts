@@ -148,10 +148,11 @@ export async function runRoleSession(opts: {
   const { stoppedBy, error } = await runAgentLoop({
     model: opts.model,
     tools,
-    instructions: () => {
+    instructions: base,
+    status: () => {
       const wrap = wrapUp();
       const hints = state.standby ? standbyPrompt() : wrap ? wrapUpPrompt(wrap) : stuckHints({ sinceStatus, revisits: revisits(), openGoals: openGoals().length });
-      return base + sessionStatus(state.notes, [...state.goals.values()], usage.steps, opts.maxSteps) + hints;
+      return sessionStatus(state.notes, [...state.goals.values()], usage.steps, opts.maxSteps) + hints;
     },
     activeTools: () => {
       state.browserClosed = wrapUp() !== null;
