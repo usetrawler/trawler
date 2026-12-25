@@ -73,6 +73,8 @@ async function fixture(method = "none", scope = "trawler:read offline_access") {
   return { user, session, headers, client, call, query, code, authorize, redeem, issue, refresh };
 }
 
+const graceOver = (refreshToken: string) => pool.query('UPDATE "oauthRefreshToken" SET "rotationReplayExpiresAt" = now() - interval \'1 second\' WHERE token = $1', [tokenHash(refreshToken)]);
+
 test("discovery and challenges use the configured origin even with spoofed host headers", async () => {
   const response = await auth.handler(new Request(`${origin}/.well-known/oauth-protected-resource/api/mcp`, { headers: { host: "evil.test", "x-forwarded-host": "evil.test" } }));
   expect(response.status).toBe(200);
@@ -97,19 +99,43 @@ test("a code issues a durable, fixed-workspace grant and refresh rotates exactly
   const next = await refreshed.json() as { access_token: string; refresh_token: string };
   expect(next.refresh_token).not.toBe(tokens.refresh_token);
   expect((await authenticateMcp(pool, next.access_token, resource))!.grantId).toBe(principal!.grantId);
+  await graceOver(tokens.refresh_token);
   expect((await f.refresh(tokens.refresh_token)).status).toBe(400);
   expect(await authenticateMcp(pool, next.access_token, resource)).toBeNull();
 });
 
-test("two simultaneous code claims issue one response, and two simultaneous refresh claims never issue two", async () => {
+test("a client that repeats a refresh within ten seconds gets the same tokens, and its connection stays", async () => {
+  const f = await fixture();
+  const tokens = await f.issue();
+  const first = await (await f.refresh(tokens.refresh_token)).json() as { access_token: string; refresh_token: string };
+  const repeated = await f.refresh(tokens.refresh_token);
+  expect(repeated.status, await repeated.clone().text()).toBe(200);
+  expect(await repeated.json()).toMatchObject({ access_token: first.access_token, refresh_token: first.refresh_token });
+  expect(await authenticateMcp(pool, first.access_token, resource)).not.toBeNull();
+  expect((await f.refresh(first.refresh_token)).status).toBe(200);
+});
+
+test("two simultaneous code claims issue one response, and simultaneous refresh claims leave one working connection", async () => {
   const f = await fixture();
   const code = await f.code();
   const claims = await Promise.all([f.redeem(code), f.redeem(code)]);
   expect(claims.filter(r => r.status === 200)).toHaveLength(1);
   const g = await fixture();
   const tokens = await g.issue();
-  const refreshed = await Promise.all([g.refresh(tokens.refresh_token), g.refresh(tokens.refresh_token)]);
-  expect(refreshed.filter(r => r.status === 200).length).toBeLessThanOrEqual(1);
+  await onDatabase(new URL(t.url).pathname.slice(1), (c) => c.query(`
+    CREATE FUNCTION slow_access_token() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.1); RETURN NEW; END $$;
+    CREATE TRIGGER slow_access_token BEFORE INSERT ON "oauthAccessToken" FOR EACH ROW EXECUTE FUNCTION slow_access_token()`));
+  try {
+    const refreshed = await Promise.all([0, 3, 6, 9].map(async (ms) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return g.refresh(tokens.refresh_token);
+    }));
+    expect(refreshed.map((r) => r.status).filter((status) => status !== 400)).toEqual([200]);
+    const { access_token } = await refreshed.find((r) => r.status === 200)!.json() as { access_token: string };
+    expect(await authenticateMcp(pool, access_token, resource)).not.toBeNull();
+  } finally {
+    await onDatabase(new URL(t.url).pathname.slice(1), (c) => c.query('DROP TRIGGER slow_access_token ON "oauthAccessToken"; DROP FUNCTION slow_access_token()'));
+  }
 });
 
 test("bad redirect, resource, PKCE, expiry, reused code and revoked grants are refused", async () => {
@@ -192,6 +218,7 @@ test("confidential refresh uses Basic authentication and a wrong secret cannot r
   }));
   expect(replay.status).toBe(401);
   expect(await authenticateMcp(pool, next.access_token, resource)).toBeTruthy();
+  await graceOver(tokens.refresh_token);
   expect((await f.refresh(tokens.refresh_token)).status).toBe(400);
   expect(await authenticateMcp(pool, next.access_token, resource)).toBeNull();
 });

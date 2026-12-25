@@ -22,7 +22,7 @@ export function oauthPlugins(pool: pg.Pool, origin: string, dcr: boolean, fetchM
       accessTokenExpiresIn: 900,
       refreshTokenExpiresIn: 30 * 24 * 60 * 60,
       codeExpiresIn: 300,
-      refreshTokenReuseInterval: 0,
+      refreshTokenReuseInterval: 10,
       allowDynamicClientRegistration: dcr,
       allowUnauthenticatedClientRegistration: dcr,
       clientPrivileges: () => false,
@@ -69,7 +69,7 @@ export function oauthPlugins(pool: pg.Pool, origin: string, dcr: boolean, fetchM
           const { rows } = await pool.query<{ client_id: string; code_hash: string }>(`
             SELECT r."clientId" AS client_id, g.code_hash FROM "oauthRefreshToken" r
             JOIN mcp_grants g ON g.code_hash = r."authorizationCodeId"
-            WHERE r.token = $1 AND r.revoked IS NOT NULL AND g.resource = $2
+            WHERE r.token = $1 AND r.revoked IS NOT NULL AND (r."rotationReplayExpiresAt" IS NULL OR r."rotationReplayExpiresAt" < now()) AND g.resource = $2
           `, [tokenHash(ctx.body.refresh_token), resource]);
           if (!rows[0]) return;
           // Use the original token endpoint context: assertions bind to its
