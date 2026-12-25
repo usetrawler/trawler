@@ -1,4 +1,4 @@
-import { removeExpiredArtifacts } from "../artifacts/cleanup.ts";
+import { removeExpiredArtifacts, removeFilesOfDeletedProjects } from "../artifacts/cleanup.ts";
 import { s3Store, type ArtifactStore } from "../artifacts/store.ts";
 import { getDb } from "./db.ts";
 import { artifactStorage } from "./env.ts";
@@ -45,5 +45,7 @@ export function repeatHourly(task: () => Promise<unknown>, failure: string, firs
 
 export function startArtifactCleanup(): void {
   const artifacts = artifactStore();
-  if (artifacts) repeatHourly(() => removeExpiredArtifacts(getDb(), artifacts), "expired artifacts could not be removed");
+  if (!artifacts) return;
+  repeatHourly(() => removeExpiredArtifacts(getDb(), artifacts), "expired artifacts could not be removed");
+  repeatHourly(() => removeFilesOfDeletedProjects(getDb(), artifacts), "files of deleted projects could not be removed");
 }

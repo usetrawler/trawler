@@ -6,6 +6,7 @@ import { asSystem, withOrg } from "../db/tenancy.ts";
 import { testDb } from "../db/test-db.ts";
 import { Keyring } from "../lib/secrets.ts";
 import { setModelKey } from "../credentials/credentials.ts";
+import { deleteProject } from "../projects/delete-project.ts";
 import { createProject } from "../projects/projects.ts";
 import { cancelLiveRuns, startRun } from "../runs/runs.ts";
 import { startRunFor, stopRunFor, type RunApiDeps, type RunPrincipal } from "../run-api/service.ts";
@@ -212,4 +213,19 @@ test("an assistant cannot start a run on a model without a known price, and a ru
   expect((await used(id))!.spentUsd).toBe(5);
   await asSystem(t.db, (tx) => tx.updateTable("runs").set({ cost_usd: 1 }).where("id", "=", first.value.id).execute());
   expect((await used(id))!.spentUsd).toBe(4);
+});
+
+test("deleting a project does not give a connection its runs and spend of the last 24 hours back", async () => {
+  const id = await grant({ runs: 1, spend: 50 });
+  const project = await withOrg(t.db, ORG, (tx) => createProject(tx, ORG, ProjectConfigSchema.parse({ ...config, name: "short-lived", targetUrl: "https://short.acme.test/" }), keys));
+  await withOrg(t.db, ORG, (tx) => startRun(tx, ORG, project, keys, options));
+  await quiet();
+  const first = await startRunFor(principal(id), request(project, 1), deps);
+  if (!first.ok) throw new Error(first.error);
+  await settle(first.value.id, "succeeded", 0.4);
+  const before = await used(id);
+  expect(before).toMatchObject({ runs: 1, spentUsd: 0.4 });
+  await withOrg(t.db, ORG, (tx) => deleteProject(tx, ORG, project));
+  expect(await used(id)).toEqual(before);
+  expect(await startRunFor(principal(id), request(projects[0]!, 1), deps)).toMatchObject({ ok: false, status: 429 });
 });

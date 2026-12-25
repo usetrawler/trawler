@@ -89,6 +89,28 @@ export interface Credentials {
   secret: string;
 }
 
+export interface DeletedMcpRuns {
+  grant_id: string;
+  held_usd: Numeric;
+  org_id: string;
+  run_id: string;
+  started_at: Timestamp;
+}
+
+export interface DeletedUsage {
+  day: Timestamp;
+  last_run_number: Generated<number>;
+  org_id: string;
+  runs: Generated<number>;
+  spent_usd: Generated<Numeric>;
+}
+
+export interface FilesToRemove {
+  org_id: string;
+  queued_at: Generated<Timestamp>;
+  storage_key: string;
+}
+
 export interface FindingDismissals {
   dismissed_at: Generated<Timestamp>;
   dismissed_by: string;
@@ -127,7 +149,7 @@ export interface Findings {
 export interface FirstRunsOnUs {
   model_called_at: Timestamp | null;
   org_id: string;
-  run_id: string;
+  run_id: string | null;
   used_at: Generated<Timestamp>;
 }
 
@@ -623,6 +645,9 @@ export interface DB {
   api_tokens: ApiTokens;
   artifacts: Artifacts;
   credentials: Credentials;
+  deleted_mcp_runs: DeletedMcpRuns;
+  deleted_usage: DeletedUsage;
+  files_to_remove: FilesToRemove;
   finding_dismissals: FindingDismissals;
   findings: Findings;
   first_runs_on_us: FirstRunsOnUs;

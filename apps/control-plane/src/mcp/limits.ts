@@ -87,7 +87,12 @@ async function windowRuns(tx: Tx, orgId: string, grantId: string): Promise<Windo
     .where(sql<boolean>`started_via ->> 'grant' = ${grantId}`)
     .where("created_at", ">", sql<Date>`now() - ${sql.lit(`${WINDOW_HOURS} hours`)}::interval`)
     .orderBy("created_at").orderBy("id").execute();
-  return rows.map((r) => ({ startedAt: r.created_at, live: r.status === "queued" || r.status === "running" || r.working, unpriced: r.token_cap !== null, budgetUsd: Number(r.budget_usd), costUsd: Number(r.cost_usd) }));
+  const deleted = await tx.selectFrom("deleted_mcp_runs").select(["started_at", "held_usd"])
+    .where("org_id", "=", orgId).where("grant_id", "=", grantId)
+    .where("started_at", ">", sql<Date>`now() - ${sql.lit(`${WINDOW_HOURS} hours`)}::interval`).execute();
+  const kept: WindowRun[] = rows.map((r) => ({ startedAt: r.created_at, live: r.status === "queued" || r.status === "running" || r.working, unpriced: r.token_cap !== null, budgetUsd: Number(r.budget_usd), costUsd: Number(r.cost_usd) }));
+  const gone: WindowRun[] = deleted.map((r) => ({ startedAt: r.started_at, live: false, budgetUsd: 0, costUsd: Number(r.held_usd) }));
+  return [...kept, ...gone].sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
 }
 
 async function limitOf(tx: Tx, orgId: string, grantId: string): Promise<(SpendLimit & { revoked: boolean }) | null> {
