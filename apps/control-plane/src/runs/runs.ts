@@ -276,7 +276,7 @@ export async function startRun(tx: Tx, orgId: string, projectId: string, keys: K
   const turns = turnsOf(planned);
   const people = new Set(turns.map((t) => t.personaId)).size;
   const conversation = options.conversation === true && people > 1;
-  const { next } = await tx.selectFrom("runs").select(sql<number>`coalesce(max(number), 0) + 1`.as("next")).where("org_id", "=", orgId).executeTakeFirstOrThrow();
+  const { next } = await tx.selectFrom("runs").select(sql<number>`greatest(coalesce(max(number), 0), (select coalesce(max(d.last_run_number), 0) from deleted_usage d where d.org_id = ${orgId})) + 1`.as("next")).where("org_id", "=", orgId).executeTakeFirstOrThrow();
   const run = await tx
     .insertInto("runs")
     .values({

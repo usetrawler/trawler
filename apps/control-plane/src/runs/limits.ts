@@ -20,7 +20,7 @@ export interface MonthlyBudget {
 export async function monthSpent(tx: Tx, orgId: string): Promise<number> {
   const row = await tx
     .selectFrom("llm_usage")
-    .select(sql<string>`coalesce(sum(cost_usd), 0)`.as("spent"))
+    .select(sql<string>`coalesce(sum(cost_usd), 0) + (select coalesce(sum(d.spent_usd), 0) from deleted_usage d where d.org_id = ${orgId} and d.day >= date_trunc('month', now() at time zone 'UTC')::date)`.as("spent"))
     .where("org_id", "=", orgId)
     .where("paid_by", "=", "workspace")
     .where("created_at", ">=", sql<Date>`date_trunc('month', now(), 'UTC')`)

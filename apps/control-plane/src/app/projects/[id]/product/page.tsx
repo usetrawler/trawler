@@ -7,10 +7,11 @@ import { withOrg } from "../../../../db/tenancy.ts";
 import { projectCounts } from "../../../../projects/project-home.ts";
 import { projectForEditing } from "../../../../projects/projects.ts";
 import { projectRunState } from "../../../../runs/runs.ts";
-import { signedInMember } from "../../../../server/auth.ts";
+import { canManageBilling, signedInMember } from "../../../../server/auth.ts";
 import { getDb } from "../../../../server/db.ts";
 import { shellFor } from "../../../../server/shell.ts";
 import { projectPageTitle } from "../../../../server/titles.ts";
+import { DeleteProject } from "./delete-project.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           {project.docs_url && <Row label="Docs"><a href={project.docs_url} target="_blank" rel="noreferrer" className="font-mono text-sm underline underline-offset-4">{project.docs_url}<span className="sr-only"> (opens in a new tab)</span></a></Row>}
         </dl>
         <p className="text-sm text-muted">The people and goals of each plan are proposed from this description. To change it, open the <a href={`/projects/${id}`} className="text-ink underline underline-offset-4">plan</a> and choose Change features.</p>
+        <DeleteProject projectId={id} name={project.name} allowed={canManageBilling(member)} />
       </div>
     </AppShell>
   );

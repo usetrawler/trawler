@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const removals = vi.hoisted(() => [] as unknown[][]);
-vi.mock("../artifacts/cleanup.ts", () => ({ removeExpiredArtifacts: async (...args: unknown[]) => void removals.push(args) }));
+vi.mock("../artifacts/cleanup.ts", () => ({ removeExpiredArtifacts: async (...args: unknown[]) => void removals.push(["expired", ...args]), removeFilesOfDeletedProjects: async (...args: unknown[]) => void removals.push(["deleted projects", ...args]) }));
 vi.mock("./db.ts", () => ({ getDb: () => "the database" }));
 
 const BUCKET = {
@@ -84,13 +84,13 @@ test("an hour that comes while the last run is still going does not start a seco
   stop();
 });
 
-test("the cleanup started at boot removes expired artifacts with the configured bucket and the database", async () => {
+test("the cleanup started at boot removes expired artifacts and the files of deleted projects with the configured bucket and the database", async () => {
   for (const [name, value] of Object.entries(BUCKET)) vi.stubEnv(name, value);
   const { artifactStore, startArtifactCleanup } = await fresh();
   vi.useFakeTimers();
   startArtifactCleanup();
   await vi.advanceTimersByTimeAsync(60_000);
-  expect(removals).toEqual([["the database", artifactStore()]]);
+  expect(removals).toEqual([["expired", "the database", artifactStore()], ["deleted projects", "the database", artifactStore()]]);
   expect(artifactStore()).toBeDefined();
   vi.clearAllTimers();
 });

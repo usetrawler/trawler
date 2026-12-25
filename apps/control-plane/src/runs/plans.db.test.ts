@@ -54,7 +54,7 @@ describe("projects per workspace", () => {
     await w.create();
     const err = await refusal(w.create());
     expect(err).toBeInstanceOf(ProjectLimitReached);
-    expect((err as Error).message).toBe("The Free plan includes 1 project, and this workspace has 1 project already. Plan new runs on the project you have, test other products on your own machine with the local runner, or write to contact@usetrawler.com about the Team plan.");
+    expect((err as Error).message).toBe("The Free plan includes 1 project, and this workspace has 1 project already. Plan new runs on the project you have, delete one you no longer need on its Product tab, test other products on your own machine with the local runner, or write to contact@usetrawler.com about the Team plan.");
     await expect(w.create(plan(), { demo: true })).resolves.toEqual(expect.any(String));
     const counts = await sql<{ demo: boolean; n: string }>`select demo, count(*) as n from projects where org_id = ${w.org} group by demo order by demo`.execute(t.db);
     expect(counts.rows).toEqual([{ demo: false, n: "1" }, { demo: true, n: "2" }]);
@@ -63,7 +63,7 @@ describe("projects per workspace", () => {
   test("Team keeps three projects plus the ones we add, and Enterprise has no limit", async () => {
     const team = await workspace("team", 1);
     for (let i = 0; i < 4; i++) await team.create();
-    expect((await refusal(team.create()) as Error).message).toBe("The Team plan includes 4 projects, and this workspace has 4 projects already. Plan new runs on a project you have, test other products on your own machine with the local runner, or write to contact@usetrawler.com to raise it.");
+    expect((await refusal(team.create()) as Error).message).toBe("The Team plan includes 4 projects, and this workspace has 4 projects already. Plan new runs on a project you have, delete one you no longer need on its Product tab, test other products on your own machine with the local runner, or write to contact@usetrawler.com to raise it.");
     const enterprise = await workspace("enterprise");
     for (let i = 0; i < 5; i++) await enterprise.create();
   });

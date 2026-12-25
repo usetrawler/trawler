@@ -80,7 +80,7 @@ test("register starts the sweeps that stop runs past their limits and plan for p
       TRAWLER_ARTIFACTS_ACCESS_KEY_ID: "trawler", TRAWLER_ARTIFACTS_SECRET_ACCESS_KEY: "trawler-s3-secret",
     })) vi.stubEnv(name, value);
     await register();
-    expect(vi.getTimerCount()).toBe(5);
+    expect(vi.getTimerCount()).toBe(7);
   } finally {
     vi.clearAllTimers();
     vi.useRealTimers();

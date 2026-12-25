@@ -17,7 +17,7 @@ export async function projectsCounted(tx: Tx, orgId: string): Promise<number> {
 export async function runsToday(tx: Tx, orgId: string): Promise<number> {
   const row = await tx
     .selectFrom("runs")
-    .select(sql<string>`count(*)`.as("n"))
+    .select(sql<string>`count(*) + (select coalesce(sum(d.runs), 0) from deleted_usage d where d.org_id = ${orgId} and d.day = (now() at time zone 'UTC')::date)`.as("n"))
     .where("org_id", "=", orgId)
     .where("created_at", ">=", sql<Date>`date_trunc('day', now(), 'UTC')`)
     .executeTakeFirstOrThrow();
