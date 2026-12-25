@@ -594,10 +594,12 @@ function Stages({ stages }: { stages: View["stages"] }) {
   );
 }
 
-function PeopleColumn({ view, steps, onShow }: { view: View; steps: Map<string, number>; onShow: (personId: string) => void }) {
+function PeopleColumn({ view, steps, onShow, title = view.live ? "Right now" : "Goals", intro }: { view: View; steps: Map<string, number>; onShow: (personId: string) => void; title?: string; intro?: string }) {
+  const id = useId();
   return (
-    <section aria-labelledby="people-goals" className="flex min-w-0 flex-col">
-      <h2 id="people-goals" className="font-medium">{view.live ? "Right now" : "Goals"}</h2>
+    <section aria-labelledby={id} className="flex min-w-0 flex-col">
+      <h2 id={id} className="font-medium">{title}</h2>
+      {intro && <p className="mb-1 text-sm text-muted">{intro}</p>}
       {!view.live && <p className="text-sm text-muted">{outcome(view).people} {outcome(view).goals}</p>}
       <ul aria-label="People" className="mt-3">
         {view.personas.map((p, i) => {
@@ -770,6 +772,12 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
   const skipped = run.cancelReason === "nothing_to_test";
   const numbers = findingNumbers(run.marks);
   const totalFindings = report.confirmed.length + report.couldNotJudge.length + report.inconclusive.length + report.notJudged.length + report.refuted.length + report.friction.length + report.dismissed.length;
+  const nothingReported = !view.live && totalFindings === 0 && view.goalsTotal > 0;
+  const showPerson = (person: string) => {
+    openPanel("timeline");
+    setStoryFilter({ person });
+    requestAnimationFrame(() => document.getElementById("story")?.scrollIntoView({ block: "start" }));
+  };
   return (
     <div className="flex flex-col">
       <RunBreadcrumb project={project} number={run.number} plan={run.savedPlan?.name ?? run.planName} fromPullRequest={Boolean(run.pullRequest?.number)} />
@@ -813,6 +821,9 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
         ))}
       </nav>
       <div id="run-findings" hidden={skipped || panel !== "findings"} className="pt-6">
+        {nothingReported ? (
+          <PeopleColumn view={view} steps={stepsOf(run)} title="What was checked" intro="Nobody reported a defect. Open a person to see what they typed, clicked and got back." onShow={showPerson} />
+        ) : (
         <div className="flex min-w-0 flex-col gap-10">
           <Group title="Confirmed" hint="Reproduced independently: a fresh agent followed the steps without seeing the report, and the judge agreed. Fix these." runNumber={run.number} numbers={numbers} openFirst={!view.live}
             issueStatus={() => "Confirmed: reproduced independently"} empty={view.live ? "Nothing confirmed yet." : "No defect was confirmed."} focusKey={focusKey} reveal={reveal} onFocused={focused}
@@ -838,6 +849,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
               part<DismissedFinding>({ items: report.dismissed, tag: "Not a bug", action: (f) => <UndoNotABug runId={run.id} f={f} onDone={moved} onRefused={refresh} /> }),
             ]} />
         </div>
+        )}
       </div>
       <div id="run-timeline" hidden={skipped || panel !== "timeline"} className="pt-6">
         {!skipped && <PullRequestPlan run={run} live={view.live} />}
@@ -846,7 +858,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
         <div className={`mt-10 grid gap-12 ${run.conversation ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
           {run.conversation && <ConversationChat run={run} live={view.live} now={now} />}
           <div className="flex min-w-0 flex-col gap-8">
-            <PeopleColumn view={view} steps={stepsOf(run)} onShow={(id) => { setStoryFilter({ person: id }); document.getElementById("story")?.scrollIntoView({ block: "start" }); }} />
+            <PeopleColumn view={view} steps={stepsOf(run)} onShow={showPerson} />
             {view.live && run.activity.length > 0 && (
               <section className="flex flex-col gap-2">
                 <h2 className="font-medium">Latest activity</h2>

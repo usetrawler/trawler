@@ -569,3 +569,19 @@ test("a finding carries the number its mark has on the timeline, counted across 
   expect(text(rows(html, "Ruled out")[0]!.split("</summary>")[0]!)).toContain("1 Finding 1 on the timeline, by Lee Park");
   expect(text(rows(render(finished), "Confirmed")[0]!)).not.toContain("on the timeline");
 });
+
+test("a finished run without a single report shows what each person checked instead of an empty list", () => {
+  const findings = (html: string) => html.slice(html.indexOf('id="run-findings"'), html.indexOf('id="run-timeline"'));
+  const calm = summary({ ...finished, findings: [], goals: [
+    { personaKey: "ana", goal: "g1", status: "reached", note: "Signed up as ana-1 and landed on Invoices." },
+    { personaKey: "lee", goal: "g2", status: "failed", note: "No Send button.", blockedBy: "product" },
+  ] });
+  const shown = text(findings(render(calm)));
+  expect(shown).toContain("What was checked Nobody reported a defect.");
+  expect(shown).toContain("Get an account. — Signed up as ana-1 and landed on Invoices.");
+  expect(shown).toContain("— No Send button.");
+  expect(shown).toContain("What Ana did");
+  expect(shown).not.toContain("No defect was confirmed.");
+  expect(text(findings(render(finished)))).not.toContain("What was checked");
+  expect(text(findings(render(live)))).toContain("Nothing confirmed yet.");
+});
