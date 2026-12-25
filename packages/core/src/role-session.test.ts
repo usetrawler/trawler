@@ -38,6 +38,22 @@ function run(model: ReturnType<typeof scriptedModel>, over: Partial<Parameters<t
 }
 
 describe("runRoleSession", () => {
+  test("an Anthropic model reads the same instructions, with the cached part the same on every step", async () => {
+    const script = () => [toolCall("note", { text: "the invoice is number 7" }), reached("sign-up"), reached("invoice"), finish];
+    const systemTexts = async (modelId: string) => {
+      const model = scriptedModel(script());
+      model.modelId = modelId;
+      await run(model).promise;
+      return model.doGenerateCalls.map((c) => c.prompt.flatMap((m) => (m.role === "system" ? [m] : [])));
+    };
+    const claude = await systemTexts("anthropic/claude-sonnet-5.6");
+    const other = await systemTexts("deepseek/deepseek-v4.1-flash");
+    expect(claude.map((s) => s.map((m) => m.content).join(""))).toEqual(other.map((s) => s[0]!.content));
+    expect(new Set(claude.map((s) => s[0]!.content)).size).toBe(1);
+    expect(claude.every((s) => s.length === 2 && s[0]!.providerOptions !== undefined && s[1]!.providerOptions === undefined)).toBe(true);
+    expect(claude.at(-1)![1]!.content).toContain("the invoice is number 7");
+  });
+
   test("records findings and goals and stops once finish is accepted", async () => {
     const model = scriptedModel([
       toolCall("browser_snapshot", {}),

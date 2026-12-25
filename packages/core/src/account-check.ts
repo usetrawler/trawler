@@ -67,7 +67,8 @@ export async function checkAccount(opts: {
   const outcome = await runAgentLoop({
     model: opts.model,
     tools: { ...queue.tools, sign_in, report_sign_in },
-    instructions: () => `${instructions}\n\nTurn ${usage.steps + 1} of ${opts.maxSteps}.`,
+    instructions,
+    status: () => `\n\nTurn ${usage.steps + 1} of ${opts.maxSteps}.`,
     nudge: NUDGE,
     scrubber: opts.scrubber,
     budget: opts.budget,

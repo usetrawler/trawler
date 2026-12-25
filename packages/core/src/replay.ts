@@ -196,7 +196,8 @@ export async function runReplay(opts: {
     const outcome = await runAgentLoop({
       model: opts.model,
       tools,
-      instructions: () => `${instructions}\n\nTurn ${usage.steps + 1} of ${opts.maxSteps}.`,
+      instructions,
+      status: () => `\n\nTurn ${usage.steps + 1} of ${opts.maxSteps}.`,
       nudge: NUDGE,
       scrubber: opts.scrubber,
       budget: opts.budget,

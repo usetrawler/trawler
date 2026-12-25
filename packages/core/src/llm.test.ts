@@ -1,7 +1,7 @@
 import { APICallError, generateText, RetryError, streamText } from "ai";
 import { expect, test } from "vitest";
 import { ANSWER_UNUSABLE, JOB_STOPPED } from "@usetrawler/protocol";
-import { Budget, createModel, failureMessage, providerUnreachable, stoppedByRun, stepCost } from "./llm.ts";
+import { Budget, cachedInstructions, createModel, failureMessage, providerUnreachable, stoppedByRun, stepCost } from "./llm.ts";
 import { proxyRefusal, scriptedModel, text, toolCall } from "./testing.ts";
 
 test("stepCost reads OpenRouter usage accounting", () => {
@@ -224,4 +224,22 @@ test("only a provider that cannot be reached or is briefly overloaded counts as 
   expect([offline, overloaded, limited, retried].map(providerUnreachable)).toEqual([true, true, true, true]);
   const unauthorised = new APICallError({ message: "No auth credentials found", url, requestBodyValues: {}, statusCode: 401 });
   expect([unauthorised, proxyRefusal("the provider refused the workspace key"), proxyRefusal("the run is no longer active", JOB_STOPPED), new Error("boom")].map(providerUnreachable)).toEqual([false, false, false, false]);
+});
+
+test("an Anthropic model gets the fixed instructions marked for the cache and the changing part after them", async () => {
+  calls.length = 0;
+  const model = createModel({ modelId: "anthropic/claude-sonnet-5.6", apiKey: "k", fetch: fakeOpenRouter });
+  await generateText({ model, instructions: cachedInstructions(model, "You test a shop.", "\n\nStep 3 of 120."), prompt: "Begin." });
+  expect((calls[0]!.body.messages as unknown[]).slice(0, 2)).toEqual([
+    { role: "system", content: [{ type: "text", text: "You test a shop.", cache_control: { type: "ephemeral" } }] },
+    { role: "system", content: [{ type: "text", text: "\n\nStep 3 of 120." }] },
+  ]);
+});
+
+test("any other model gets the instructions as one unmarked text", async () => {
+  calls.length = 0;
+  const model = createModel({ modelId: "deepseek/deepseek-v4.1-flash", apiKey: "k", fetch: fakeOpenRouter });
+  await generateText({ model, instructions: cachedInstructions(model, "You test a shop.", "\n\nStep 3 of 120."), prompt: "Begin." });
+  expect(JSON.stringify(calls[0]!.body)).not.toContain("cache_control");
+  expect((calls[0]!.body.messages as unknown[])[0]).toEqual({ role: "system", content: [{ type: "text", text: "You test a shop.\n\nStep 3 of 120." }] });
 });
