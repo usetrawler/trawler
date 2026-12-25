@@ -1,7 +1,7 @@
 import { generateText, type LanguageModel, type ModelMessage, type StepResult, type ToolSet } from "ai";
 import type { JobUsage, StopReason } from "@usetrawler/protocol";
-import { dropOldReasoning, pruneMessages, showUnreadPictures } from "./context.ts";
-import { type Budget, cachedInstructions, DECLINED, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
+import { dropOldReasoning, pruneMessages, settledMessages, showUnreadPictures } from "./context.ts";
+import { type Budget, cachedTurn, DECLINED, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
 import type { SecretScrubber } from "./secrets.ts";
 
 const MAX_SILENT_TURNS = 3;
@@ -107,10 +107,14 @@ export async function runAgentLoop(opts: {
         stopWhen: [done, ({ steps }) => steps.at(-1)?.finishReason === "length"],
         prepareStep: async ({ messages, responseMessages }) => {
           completed = responseMessages;
+          const largeResultChars = opts.largeResultChars ?? 1500;
+          const shown = opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures(messages), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars }));
           return {
-            instructions: cachedInstructions(opts.model, opts.scrubber.scrub(opts.instructions), opts.scrubber.scrub(opts.status())),
+            ...cachedTurn(opts.model, {
+              fixed: opts.scrubber.scrub(opts.instructions), changing: opts.scrubber.scrub(opts.status()),
+              messages: shown, settled: settledMessages(shown, { reasoningSteps: REASONING_STEPS_KEPT, largeResultChars }),
+            }),
             activeTools: opts.activeTools?.(),
-            messages: opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures(messages), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars: opts.largeResultChars ?? 1500 })),
           };
         },
         onStepEnd: (step) => {

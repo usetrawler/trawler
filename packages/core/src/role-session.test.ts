@@ -40,17 +40,19 @@ function run(model: ReturnType<typeof scriptedModel>, over: Partial<Parameters<t
 describe("runRoleSession", () => {
   test("an Anthropic model reads the same instructions, with the cached part the same on every step", async () => {
     const script = () => [toolCall("note", { text: "the invoice is number 7" }), reached("sign-up"), reached("invoice"), finish];
-    const systemTexts = async (modelId: string) => {
+    const prompts = async (modelId: string) => {
       const model = Object.assign(scriptedModel(script()), { modelId });
       await run(model).promise;
-      return model.doGenerateCalls.map((c) => c.prompt.flatMap((m) => (m.role === "system" ? [m] : [])));
+      return model.doGenerateCalls.map((c) => c.prompt);
     };
-    const claude = await systemTexts("anthropic/claude-sonnet-5.6");
-    const other = await systemTexts("deepseek/deepseek-v4.1-flash");
-    expect(claude.map((s) => s.map((m) => m.content).join(""))).toEqual(other.map((s) => s[0]!.content));
-    expect(new Set(claude.map((s) => s[0]!.content)).size).toBe(1);
-    expect(claude.every((s) => s.length === 2 && s[0]!.providerOptions !== undefined && s[1]!.providerOptions === undefined)).toBe(true);
-    expect(claude.at(-1)![1]!.content).toContain("the invoice is number 7");
+    const claude = await prompts("anthropic/claude-sonnet-5.6");
+    const other = await prompts("deepseek/deepseek-v4.1-flash");
+    const status = (prompt: (typeof claude)[number]) => (prompt.at(-1) as { content: Array<{ text: string }> }).content[0]!.text;
+    expect(claude.map((p) => `${p[0]!.content}\n\n${status(p)}`)).toEqual(other.map((p) => p[0]!.content));
+    expect(new Set(claude.map((p) => p[0]!.content)).size).toBe(1);
+    expect(claude.every((p) => p[0]!.providerOptions !== undefined && p.at(-1)!.providerOptions === undefined)).toBe(true);
+    expect(claude.map((p) => p.filter((m) => m.role === "user").length)).toEqual([2, 2, 2, 2]);
+    expect(status(claude.at(-1)!)).toContain("the invoice is number 7");
   });
 
   test("records findings and goals and stops once finish is accepted", async () => {

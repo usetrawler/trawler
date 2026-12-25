@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { APICallError, RetryError, wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware, type SystemModelMessage } from "ai";
+import { APICallError, RetryError, wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware, type ModelMessage, type SystemModelMessage } from "ai";
 import { JOB_STOPPED, standInFor, type JobUsage } from "@usetrawler/protocol";
 
 type LanguageModelV4 = Parameters<typeof wrapLanguageModel>[0]["model"] & { doGenerate: ReturnType<typeof wrapLanguageModel>["doGenerate"] };
@@ -106,12 +106,17 @@ export function modelWithStandIn(modelId: string, create: (modelId: string) => L
 
 const needsCacheMarks = (model: LanguageModel) => /^~?anthropic\//.test(typeof model === "string" ? model : model.modelId);
 
-export function cachedInstructions(model: LanguageModel, fixed: string, changing: string): string | SystemModelMessage[] {
-  if (!needsCacheMarks(model)) return fixed + changing;
-  return [
-    { role: "system", content: fixed, providerOptions: { openrouter: { cacheControl: { type: "ephemeral" } } } },
-    { role: "system", content: changing },
-  ];
+const CACHED = { openrouter: { cacheControl: { type: "ephemeral" } } };
+
+export function cachedTurn(model: LanguageModel, turn: { fixed: string; changing: string; messages: ModelMessage[]; settled: number }): { instructions: string | SystemModelMessage; messages: ModelMessage[] } {
+  if (!needsCacheMarks(model)) return { instructions: turn.fixed + turn.changing, messages: turn.messages };
+  return {
+    instructions: { role: "system", content: turn.fixed, providerOptions: CACHED },
+    messages: [
+      ...turn.messages.map((m, i) => (i === turn.settled - 1 ? { ...m, providerOptions: { ...m.providerOptions, openrouter: { ...m.providerOptions?.openrouter, ...CACHED.openrouter } } } : m)),
+      { role: "user", content: turn.changing.trim() },
+    ],
+  };
 }
 
 function nonNegativeCost(n: unknown): number {

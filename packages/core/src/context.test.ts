@@ -1,7 +1,7 @@
 import { generateText, isStepCount, tool, type ModelMessage, type ToolResultPart } from "ai";
 import { z } from "zod";
 import { expect, test } from "vitest";
-import { dropOldReasoning, PICTURE_GONE, pruneMessages, showUnreadPictures } from "./context.ts";
+import { dropOldReasoning, PICTURE_GONE, pruneMessages, settledMessages, showUnreadPictures } from "./context.ts";
 import { scriptedModel, text, toolCall } from "./testing.ts";
 
 function result(id: string, toolName: string, value: string): ModelMessage {
@@ -260,4 +260,16 @@ test("of two pictures the model has not read yet, only the newer is sent, and th
   const apart = showUnreadPictures([SEEN, picture("1"), picture("2")]);
   expect(outputOf(apart[1])).toEqual({ type: "text", value: PICTURE_GONE });
   expect(apart.map((m) => m.role)).toEqual(["assistant", "tool", "tool", "user"]);
+});
+
+test("the settled part ends before the reasoning still kept and before the page still shown, and never changes from step to step", () => {
+  const step = (id: string, chars: number) => [{ role: "assistant" as const, content: [{ type: "reasoning" as const, text: `why ${id}` }, { type: "tool-call" as const, toolCallId: id, toolName: "browser_snapshot", input: {} }] }, result(id, "browser_snapshot", "x".repeat(chars))];
+  const sizes = [3000, 10, 10, 10, 10, 3000, 10, 10, 10, 3000, 10];
+  const at = (steps: number) => {
+    const shown = pruneMessages(dropOldReasoning([{ role: "user" as const, content: "Begin." }, ...sizes.slice(0, steps).flatMap((chars, i) => step(String(i), chars))], 2), opts);
+    return { shown, settled: settledMessages(shown, { reasoningSteps: 2, largeResultChars: opts.largeResultChars }) };
+  };
+  const views = sizes.map((_, i) => at(i + 1));
+  for (const [i, view] of views.entries()) for (const later of views.slice(i)) expect(later.shown.slice(0, view.settled)).toEqual(view.shown.slice(0, view.settled));
+  expect(views.at(-1)!.settled).toBeGreaterThan(15);
 });
