@@ -1,7 +1,7 @@
 import { generateText, type LanguageModel, type ModelMessage, type StepResult, type ToolSet } from "ai";
 import type { JobUsage, StopReason } from "@usetrawler/protocol";
-import { dropOldReasoning, pruneMessages, showUnreadPictures } from "./context.ts";
-import { type Budget, cachedInstructions, DECLINED, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
+import { dropOldReasoning, pruneMessages, settledMessages, showUnreadPictures } from "./context.ts";
+import { type Budget, cachedTurn, DECLINED, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
 import type { SecretScrubber } from "./secrets.ts";
 
 const MAX_SILENT_TURNS = 3;
@@ -68,6 +68,14 @@ function answerUnrunToolCalls(messages: ModelMessage[]): { messages: ModelMessag
   return { messages: [...messages, { role: "tool", content: results }], answered: open.length };
 }
 
+export async function closeBrowsers(browsers: Array<{ close?: () => Promise<void> }>, limitMs = 10_000): Promise<void> {
+  await Promise.allSettled(browsers.map(async (b) => {
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([Promise.resolve(b.close?.()).catch(() => undefined), new Promise((resolve) => (timer = setTimeout(resolve, limitMs)))]);
+    clearTimeout(timer);
+  }));
+}
+
 export async function runAgentLoop(opts: {
   model: LanguageModel;
   tools: ToolSet;
@@ -100,17 +108,22 @@ export async function runAgentLoop(opts: {
   try {
     while (!done()) {
       let completed: ModelMessage[] = [];
+      const started = history;
       const result = await generateText({
         model: opts.model,
         tools: opts.tools,
         messages: history,
         stopWhen: [done, ({ steps }) => steps.at(-1)?.finishReason === "length"],
-        prepareStep: async ({ messages, responseMessages }) => {
+        prepareStep: async ({ responseMessages }) => {
           completed = responseMessages;
+          const largeResultChars = opts.largeResultChars ?? 1500;
+          const shown = pruneMessages(dropOldReasoning(opts.scrubber.scrub(showUnreadPictures([...started, ...responseMessages])), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars });
           return {
-            instructions: cachedInstructions(opts.model, opts.scrubber.scrub(opts.instructions), opts.scrubber.scrub(opts.status())),
+            ...cachedTurn(opts.model, {
+              fixed: opts.scrubber.scrub(opts.instructions), changing: opts.scrubber.scrub(opts.status()),
+              messages: shown, settled: settledMessages(shown, { reasoningSteps: REASONING_STEPS_KEPT, largeResultChars }),
+            }),
             activeTools: opts.activeTools?.(),
-            messages: opts.scrubber.scrub(pruneMessages(dropOldReasoning(showUnreadPictures(messages), REASONING_STEPS_KEPT), { keepLargeResults: 1, largeResultChars: opts.largeResultChars ?? 1500 })),
           };
         },
         onStepEnd: (step) => {

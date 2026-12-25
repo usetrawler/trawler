@@ -171,6 +171,23 @@ test("run --second-round asks for more goals after the people's sessions, and ru
   expect(withIt.err.join("\n")).toContain("plan:second-round");
 });
 
+test("run --together has one lead play everybody after the people's sessions, and run without it does not", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "cfg-"));
+  writeFileSync(join(dir, "p.yaml"), YAML.stringify({ name: "A", targetUrl: "https://a.test", personas: [{ id: "p", name: "P", brief: "b" }, { id: "q", name: "Q", brief: "b" }], goals: [{ id: "g", instruction: "x", personaId: "p" }, { id: "h", instruction: "y", personaId: "q" }] }));
+  const played = (goal: string) => [toolCall("goal_status", { goal, status: "reached", note: "" }), toolCall("finish", { summary: "done" })];
+  const browser = async () => ({ tools: { browser_snapshot: tool({ inputSchema: z.object({}), execute: async () => "a page" }) }, fillField: async () => "typed" as const, screenshot: async () => null, pageUrl: () => null, close: async () => {} });
+  const egress = async () => startLocalEgress({ resolve: async () => Promise.reject(new Error("ENOTFOUND")) });
+  const alone = scriptedModel([...played("g"), ...played("h")]);
+  const without = deps({ model: () => alone, startLocalEgress: egress, openBrowser: browser });
+  expect(await runCli(["run", "--config", join(dir, "p.yaml")], without.d)).toBe(0);
+  expect(without.err.join("\n")).not.toContain("together");
+
+  const joined = scriptedModel([...played("g"), ...played("h"), toolCall("act_as", { person: "Q" }), toolCall("finish", { summary: "done" })]);
+  const withIt = deps({ model: () => joined, startLocalEgress: egress, openBrowser: browser });
+  expect(await runCli(["run", "--config", join(dir, "p.yaml"), "--together"], withIt.d)).toBe(0);
+  expect(withIt.err.join("\n")).toContain("together finished (finish), 2 steps");
+});
+
 test("run passes --judge-model, --headed and the budget through, and browses through its own egress proxy", async () => {
   const dir = mkdtempSync(join(tmpdir(), "cfg-"));
   writeFileSync(join(dir, "p.yaml"), YAML.stringify({ name: "A", targetUrl: "https://a.test", personas: [{ id: "p", name: "P", brief: "b" }], goals: [{ id: "g", instruction: "x" }] }));

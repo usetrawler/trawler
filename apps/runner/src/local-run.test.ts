@@ -435,6 +435,49 @@ test("with a second round the lead plans from the pages the people saw, the peop
   expect(md).not.toContain("second-round session was stopped");
 });
 
+test("together, one lead plays everybody after their own sessions, and what breaks between them is replayed by the same people", async () => {
+  const agent = scriptedModel([
+    toolCall("browser_snapshot", {}), ...reached("order"),
+    ...reached("browse"),
+    toolCall("browser_snapshot", {}),
+    toolCall("act_as", { person: "Lee" }),
+    toolCall("browser_snapshot", {}),
+    toolCall("submit_finding", { kind: "defect", goal: "together", title: "Lee sees Ana's basket", observed: "o", reproduction: ["Ana: Put a fern in the basket", "Lee: Open the basket"], severity: "high" }),
+    toolCall("finish", { summary: "done" }),
+    toolCall("act_as", { person: "Lee" }),
+    toolCall("report_replay", { completed: true, observed: "The basket holds a fern", blockedAt: null }),
+  ]);
+  const summary = await localRun({
+    project: shop, agentModel: agent, agentModelId: "a", judgeModel: scriptedModel([text(JSON.stringify({ verdict: "confirmed" }))]), judgeModelId: "j",
+    budgetUsd: 5, maxSteps: 10, replaySteps: 10, emit: () => {}, openBrowser: shopBrowser, together: { maxSteps: 10 },
+  });
+  expect(summary.jobs.map((j) => j.jobId)).toEqual(["role:ana", "role:lee", "together", "replay:f1", "judge:f1"]);
+  expect(summary.verdicts).toEqual({ f1: "confirmed" });
+  expect(summary.roles.map((r) => [r.persona, r.findings.map((f) => f.by)])).toEqual([["ana", []], ["lee", [["ana", "lee"]]]]);
+  expect(renderReport(summary)).toMatch(/## All together\n[\s\S]*defect, high, lee \/ together\nPage: https:\/\/a.test\/shop\n\no\n\n1\. Ana: Put a fern in the basket\n2\. Lee: Open the basket/);
+});
+
+test("a joint session that fails is reported and what the people found alone still is judged", async () => {
+  const agent = scriptedModel([...reached("order"), ...reached("browse"), new Error("the provider went away")]);
+  const summary = await localRun({
+    project: shop, agentModel: agent, agentModelId: "a", judgeModel: scriptedModel([]), judgeModelId: "j",
+    budgetUsd: 5, maxSteps: 10, replaySteps: 10, emit: () => {}, openBrowser: shopBrowser, together: { maxSteps: 10 },
+  });
+  expect(summary.together).toMatchObject({ stoppedBy: "error", error: expect.stringContaining("the provider went away") });
+  expect(renderReport(summary)).toContain("This session was stopped by error: ");
+});
+
+test("the joint session spends at most half of what is left, so its findings can still be replayed, and says so when nothing is left", async () => {
+  const run = (budgetUsd: number) => localRun({
+    project: shop, agentModel: scriptedModel([...reached("order"), ...reached("browse"), ...Array.from({ length: 6 }, () => toolCall("browser_snapshot", {}))]), agentModelId: "a", judgeModel: scriptedModel([]), judgeModelId: "j",
+    budgetUsd, maxSteps: 10, replaySteps: 10, emit: () => {}, openBrowser: shopBrowser, together: { maxSteps: 10 },
+  });
+  const halved = await run(0.008);
+  expect(halved.jobs.find((j) => j.jobId === "together")).toMatchObject({ steps: 2 });
+  expect(halved.together).toEqual({ stoppedBy: "budget" });
+  expect((await run(0.0035)).together).toEqual({ stoppedBy: "budget", error: "not started: the budget ran out" });
+});
+
 test("the lead is told what the first round reported, its plan is masked before anyone sees it, and a failed plan leaves its events", async () => {
   const secret = ProjectConfigSchema.parse({ ...shop, accounts: [{ ref: "acct", username: "a@a.test", password: "hunter22-secret" }] });
   const first = [
@@ -560,6 +603,15 @@ test("when the budget runs out the report says which second-round goals nobody s
   const before = await run(0.0055);
   expect(before.secondRound).toEqual({ goals: [], passedBy: [], sessions: [], error: "the budget ran out before the second round" });
   expect(before.jobs.map((j) => j.jobId)).toEqual(["role:ana", "role:lee"]);
+});
+
+test("the second round leaves half of what is left for replaying the defects", async () => {
+  const agent = scriptedModel([toolCall("browser_snapshot", {}), ...reached("order"), toolCall("browser_snapshot", {}), ...reached("browse"), text(JSON.stringify({ goals: [{ id: "more", instruction: "Try the search.", personaId: "lee" }] })), ...Array.from({ length: 6 }, () => toolCall("browser_snapshot", {}))]);
+  const summary = await localRun({
+    project: shop, agentModel: agent, agentModelId: "a", judgeModel: scriptedModel([]), judgeModelId: "j", budgetUsd: 0.01, maxSteps: 10, replaySteps: 10, emit: () => {}, openBrowser: shopBrowser, secondRound: true,
+  });
+  expect(summary.jobs.find((j) => j.jobId === "role:lee#second-round")).toMatchObject({ steps: 2 });
+  expect(summary.secondRound!.sessions).toEqual([{ persona: "lee", stoppedBy: "budget" }]);
 });
 
 test("when nobody saw a page there is nothing to plan a second round from", async () => {

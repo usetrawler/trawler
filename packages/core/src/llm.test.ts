@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { APICallError, generateText, RetryError, streamText } from "ai";
 import { expect, test } from "vitest";
 import { ANSWER_UNUSABLE, JOB_STOPPED } from "@usetrawler/protocol";
-import { Budget, cachedInstructions, createModel, failureMessage, fetchWithin, providerUnreachable, stoppedByRun, stepCost, tallyStep, withStandIn } from "./llm.ts";
+import { Budget, cachedTurn, createModel, failureMessage, fetchWithin, providerUnreachable, stoppedByRun, stepCost, tallyStep, withStandIn } from "./llm.ts";
 import { declines, proxyRefusal, scriptedModel, text, toolCall } from "./testing.ts";
 
 test("stepCost reads OpenRouter usage accounting", () => {
@@ -228,22 +228,38 @@ test("only a provider that cannot be reached or is briefly overloaded counts as 
   expect([unauthorised, proxyRefusal("the provider refused the workspace key"), proxyRefusal("the run is no longer active", JOB_STOPPED), new Error("boom")].map(providerUnreachable)).toEqual([false, false, false, false]);
 });
 
-test("an Anthropic model gets the fixed instructions marked for the cache and the changing part after them", async () => {
+const turn = { fixed: "You test a shop.", changing: "\n\nStep 3 of 120.", settled: 2, messages: [{ role: "user" as const, content: "Begin." }, { role: "assistant" as const, content: "Looking." }, { role: "user" as const, content: "Go on." }] };
+
+test("an Anthropic model gets the instructions and the settled history marked for the cache on a message with text to carry it, and what changes every step at the very end", async () => {
   calls.length = 0;
   const model = createModel({ modelId: "anthropic/claude-sonnet-5.6", apiKey: "k", fetch: fakeOpenRouter });
-  await generateText({ model, instructions: cachedInstructions(model, "You test a shop.", "\n\nStep 3 of 120."), prompt: "Begin." });
-  expect((calls[0]!.body.messages as unknown[]).slice(0, 2)).toEqual([
-    { role: "system", content: [{ type: "text", text: "You test a shop.", cache_control: { type: "ephemeral" } }] },
-    { role: "system", content: [{ type: "text", text: "\n\nStep 3 of 120." }] },
-  ]);
+  await generateText({ model, ...cachedTurn(model, turn) });
+  const sent = calls[0]!.body.messages as Array<{ role: string; content: unknown; cache_control?: unknown }>;
+  expect(sent.map((m) => [m.role, JSON.stringify(m).includes("cache_control")])).toEqual([["system", true], ["user", true], ["assistant", false], ["user", false], ["user", false]]);
+  expect(JSON.stringify(sent.at(-1))).toContain("Step 3 of 120.");
+  expect(JSON.stringify(sent[0])).not.toContain("Step 3 of 120.");
 });
 
-test("any other model gets the instructions as one unmarked text", async () => {
+test("of several results in one step only the last is marked, since a request may hold four marks at most", async () => {
+  calls.length = 0;
+  const model = createModel({ modelId: "anthropic/claude-sonnet-5.6", apiKey: "k", fetch: fakeOpenRouter });
+  const ids = ["a", "b", "c", "d", "e"];
+  await generateText({ model, ...cachedTurn(model, { ...turn, settled: 3, messages: [
+    { role: "user", content: "Begin." },
+    { role: "assistant", content: ids.map((toolCallId) => ({ type: "tool-call", toolCallId, toolName: "note", input: {} })) },
+    { role: "tool", content: ids.map((toolCallId) => ({ type: "tool-result", toolCallId, toolName: "note", output: { type: "text", value: "noted" } })) },
+  ] }) });
+  const sent = calls[0]!.body.messages as Array<{ tool_call_id?: string }>;
+  expect(sent.filter((m) => JSON.stringify(m).includes("cache_control")).map((m) => m.tool_call_id)).toEqual([undefined, "e"]);
+});
+
+test("any other model gets the instructions as one unmarked text and the history as it is", async () => {
   calls.length = 0;
   const model = createModel({ modelId: "deepseek/deepseek-v4.1-flash", apiKey: "k", fetch: fakeOpenRouter });
-  await generateText({ model, instructions: cachedInstructions(model, "You test a shop.", "\n\nStep 3 of 120."), prompt: "Begin." });
+  await generateText({ model, ...cachedTurn(model, turn) });
   expect(JSON.stringify(calls[0]!.body)).not.toContain("cache_control");
   expect((calls[0]!.body.messages as unknown[])[0]).toEqual({ role: "system", content: [{ type: "text", text: "You test a shop.\n\nStep 3 of 120." }] });
+  expect(calls[0]!.body.messages).toHaveLength(4);
 });
 
 async function withServer<T>(answer: (attempt: number, res: import("node:http").ServerResponse) => void, use: (url: string) => Promise<T>): Promise<T> {
@@ -323,4 +339,15 @@ test("a stand-in that fails for a moment is asked again without asking and payin
   await generateText({ model: withStandIn(own, scriptedModel([busy, text("here")], 0.002, "second")), prompt: "hi", onStepEnd: (step) => void tallyStep(usage, new Budget(1), step) });
   expect(own.doGenerateCalls).toHaveLength(1);
   expect(usage.costUsd).toBeCloseTo(0.012, 10);
+});
+
+test("a part of a budget ends at its share, and what it spends counts towards the whole", () => {
+  const whole = new Budget(10);
+  whole.add(2);
+  const part = whole.part(0.5);
+  part.add(4);
+  expect([part.exceeded, whole.spent, whole.exceeded]).toEqual([true, 6, false]);
+  const next = whole.part(0.5);
+  whole.add(4);
+  expect(next.exceeded).toBe(true);
 });

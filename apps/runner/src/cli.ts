@@ -16,6 +16,7 @@ import { startReporting, workerLog } from "./report.ts";
 import { cleanBrowserUser } from "./browser-user.ts";
 
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash";
+const TOGETHER_STEPS = 160;
 const SETUP_BUDGET_USD = 0.25;
 const FETCH_TIMEOUT_MS = 20_000;
 const MODEL_TIMEOUT_MS = 5 * 60_000;
@@ -24,7 +25,7 @@ const EGRESS_DOWN = "stopped: the egress proxy is not answering, so no browser c
 
 const USAGE = `Usage:
   trawler-runner setup <url> [--docs <url>] [--focus <text>] [--model <id>] [--out project.yaml] [--force]
-  trawler-runner run --config project.yaml [--model <id>] [--judge-model <id>] [--budget <usd>] [--max-steps <n>] [--replay-steps <n>] [--second-round] [--headed]
+  trawler-runner run --config project.yaml [--model <id>] [--judge-model <id>] [--budget <usd>] [--max-steps <n>] [--replay-steps <n>] [--second-round] [--together] [--headed]
 
   trawler-runner work --control-plane https://app.usetrawler.com [--once]
 
@@ -34,7 +35,9 @@ Set TRAWLER_ACCOUNTS_FILE to a JSON file of {"<person>": {"username", "password"
 Set TRAWLER_LOOK=1 for run or work to let people and replays see the page as a picture, or to a comma-separated list of
 target origins to allow it only for those products (experimental; the model must take images).
 --second-round has run plan more goals after the people's first sessions, from the pages they saw, to try what they
-walked past; the same people play them under the same budget (experimental).`;
+walked past; the same people play them under the same budget (experimental).
+--together adds one more session, in which one lead plays all the people at once, each in their own browser, to find what
+goes wrong between them; it needs at least two people (experimental).`;
 
 export interface CliDeps {
   env: Record<string, string | undefined>;
@@ -275,7 +278,7 @@ async function run(args: string[], deps: CliDeps, apiKey: () => string): Promise
     allowPositionals: true,
     options: {
       config: { type: "string" }, model: { type: "string" }, "judge-model": { type: "string" }, budget: { type: "string" },
-      "max-steps": { type: "string" }, "replay-steps": { type: "string" }, headed: { type: "boolean" }, "second-round": { type: "boolean" }, help: { type: "boolean", short: "h" },
+      "max-steps": { type: "string" }, "replay-steps": { type: "string" }, headed: { type: "boolean" }, "second-round": { type: "boolean" }, together: { type: "boolean" }, help: { type: "boolean", short: "h" },
     },
   });
   if (values.help) return help(deps);
@@ -302,7 +305,7 @@ async function run(args: string[], deps: CliDeps, apiKey: () => string): Promise
     summary = await localRun({
     project, agentModel: deps.model(agentModelId, key), agentModelId, judgeModel: deps.model(judgeModelId, key), judgeModelId,
     agentStandIn: standIn(agentModelId), judgeStandIn: standIn(judgeModelId),
-    budgetUsd, maxSteps, replaySteps, look: look(project.targetUrl), secondRound: values["second-round"] === true,
+    budgetUsd, maxSteps, replaySteps, look: look(project.targetUrl), secondRound: values["second-round"] === true, ...(values.together ? { together: { maxSteps: TOGETHER_STEPS } } : {}),
     emit: (e) => {
       runDir.emit(e);
       progress(deps.err, e);

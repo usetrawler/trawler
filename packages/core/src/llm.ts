@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { APICallError, RetryError, wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware, type SystemModelMessage } from "ai";
+import { APICallError, RetryError, wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware, type ModelMessage, type SystemModelMessage } from "ai";
 import { JOB_STOPPED, standInFor, type JobUsage } from "@usetrawler/protocol";
 
 type LanguageModelV4 = Parameters<typeof wrapLanguageModel>[0]["model"] & { doGenerate: ReturnType<typeof wrapLanguageModel>["doGenerate"] };
@@ -106,12 +106,21 @@ export function modelWithStandIn(modelId: string, create: (modelId: string) => L
 
 const needsCacheMarks = (model: LanguageModel) => /^~?anthropic\//.test(typeof model === "string" ? model : model.modelId);
 
-export function cachedInstructions(model: LanguageModel, fixed: string, changing: string): string | SystemModelMessage[] {
-  if (!needsCacheMarks(model)) return fixed + changing;
-  return [
-    { role: "system", content: fixed, providerOptions: { openrouter: { cacheControl: { type: "ephemeral" } } } },
-    { role: "system", content: changing },
-  ];
+type ProviderOptions = ModelMessage["providerOptions"];
+
+const CACHED = { openrouter: { cacheControl: { type: "ephemeral" } } };
+
+const marked = <T extends { providerOptions?: ProviderOptions }>(part: T): T => ({ ...part, providerOptions: { ...part.providerOptions, openrouter: { ...part.providerOptions?.openrouter, ...CACHED.openrouter } } });
+
+const cachedUpTo = (m: ModelMessage): ModelMessage => (m.role === "tool" ? { ...m, content: m.content.map((part, i) => (part.type === "tool-result" && i === m.content.length - 1 ? marked(part) : part)) } : marked(m));
+
+export function cachedTurn(model: LanguageModel, turn: { fixed: string; changing: string; messages: ModelMessage[]; settled: number }): { instructions: string | SystemModelMessage; messages: ModelMessage[] } {
+  if (!needsCacheMarks(model)) return { instructions: turn.fixed + turn.changing, messages: turn.messages };
+  const last = turn.messages.slice(0, turn.settled).findLastIndex((m) => m.role !== "assistant");
+  return {
+    instructions: { role: "system", content: turn.fixed, providerOptions: CACHED },
+    messages: [...turn.messages.map((m, i) => (i === last ? cachedUpTo(m) : m)), { role: "user", content: turn.changing.trim() }],
+  };
 }
 
 function nonNegativeCost(n: unknown): number {
@@ -127,18 +136,22 @@ export function stepCost(step: { providerMetadata?: Record<string, unknown> }): 
 
 export class Budget {
   #spent = 0;
-  constructor(readonly limitUsd: number) {
+  constructor(readonly limitUsd: number, readonly whole?: Budget) {
     if (!Number.isFinite(limitUsd) || limitUsd <= 0) throw new RangeError(`budget limit must be a positive number, got ${limitUsd}`);
   }
   add(usd: number): void {
     if (!Number.isFinite(usd) || usd < 0) throw new RangeError(`cost must be a non-negative number, got ${usd}`);
     this.#spent += usd;
+    this.whole?.add(usd);
+  }
+  part(share: number): Budget {
+    return new Budget((this.limitUsd - this.#spent) * share, this);
   }
   get spent(): number {
     return this.#spent;
   }
   get exceeded(): boolean {
-    return this.#spent >= this.limitUsd - 1e-9;
+    return this.#spent >= this.limitUsd - 1e-9 || this.whole?.exceeded === true;
   }
 }
 
