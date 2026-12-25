@@ -89,6 +89,14 @@ export interface Credentials {
   secret: string;
 }
 
+export interface DeletedMcpRuns {
+  grant_id: string;
+  held_usd: Numeric;
+  org_id: string;
+  run_id: string;
+  started_at: Timestamp;
+}
+
 export interface DeletedUsage {
   day: Timestamp;
   last_run_number: Generated<number>;
@@ -637,6 +645,7 @@ export interface DB {
   api_tokens: ApiTokens;
   artifacts: Artifacts;
   credentials: Credentials;
+  deleted_mcp_runs: DeletedMcpRuns;
   deleted_usage: DeletedUsage;
   files_to_remove: FilesToRemove;
   finding_dismissals: FindingDismissals;

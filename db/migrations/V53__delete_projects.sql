@@ -19,3 +19,18 @@ CREATE TABLE files_to_remove (
 );
 CREATE INDEX files_to_remove_queued_idx ON files_to_remove (queued_at);
 CALL make_tenant_table('files_to_remove');
+
+CREATE TABLE deleted_mcp_runs (
+  run_id uuid PRIMARY KEY,
+  org_id text NOT NULL,
+  grant_id uuid NOT NULL REFERENCES mcp_grants (id) ON DELETE CASCADE,
+  started_at timestamptz NOT NULL,
+  held_usd numeric(14, 6) NOT NULL CHECK (held_usd >= 0)
+);
+CREATE INDEX deleted_mcp_runs_grant_idx ON deleted_mcp_runs (grant_id, started_at);
+CALL make_tenant_table('deleted_mcp_runs');
+
+CREATE INDEX llm_usage_job_idx ON llm_usage (job_id);
+CREATE INDEX plans_created_by_run_idx ON plans (created_by_run_id) WHERE created_by_run_id IS NOT NULL;
+CREATE INDEX plans_source_plan_idx ON plans (source_plan_id) WHERE source_plan_id IS NOT NULL;
+CREATE INDEX finding_dismissals_matched_idx ON finding_dismissals (matched_run_id, matched_finding_key) WHERE matched_run_id IS NOT NULL;

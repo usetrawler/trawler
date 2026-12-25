@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Tx } from "../db/tenancy.ts";
+import { WINDOW_HOURS } from "../mcp/limits.ts";
 import { ProjectNotFound } from "./projects.ts";
 
 export class ProjectBusy extends Error {
@@ -11,6 +12,7 @@ export class ProjectBusy extends Error {
 export async function deleteProject(tx: Tx, orgId: string, projectId: string): Promise<{ name: string }> {
   const project = await tx.selectFrom("projects").select("name").where("id", "=", projectId).where("org_id", "=", orgId).forUpdate().executeTakeFirst();
   if (!project) throw new ProjectNotFound();
+  await tx.selectFrom("runs").select("id").where("project_id", "=", projectId).orderBy("id").forUpdate().execute();
   const busy = await tx
     .selectFrom("runs as r")
     .select(["r.id", "r.number", "r.status"])
@@ -33,6 +35,12 @@ export async function deleteProject(tx: Tx, orgId: string, projectId: string): P
     from llm_usage u join runs r on r.id = u.run_id
     where r.project_id = ${projectId} and u.org_id = ${orgId} and u.paid_by = 'workspace' group by 1, 2
     on conflict (org_id, day) do update set spent_usd = deleted_usage.spent_usd + excluded.spent_usd`.execute(tx);
+  await sql`delete from deleted_mcp_runs where org_id = ${orgId} and started_at < now() - ${sql.lit(`${WINDOW_HOURS} hours`)}::interval`.execute(tx);
+  await sql`
+    insert into deleted_mcp_runs (run_id, org_id, grant_id, started_at, held_usd)
+    select r.id, r.org_id, g.id, r.created_at, case when r.token_cap is null then r.cost_usd else greatest(r.budget_usd, r.cost_usd) end
+    from runs r join mcp_grants g on g.id::text = r.started_via ->> 'grant' and g.org_id = r.org_id
+    where r.project_id = ${projectId} and r.org_id = ${orgId} and r.created_at > now() - ${sql.lit(`${WINDOW_HOURS} hours`)}::interval`.execute(tx);
   await sql`
     insert into files_to_remove (storage_key, org_id)
     select a.storage_key, a.org_id from artifacts a join runs r on r.id = a.run_id
