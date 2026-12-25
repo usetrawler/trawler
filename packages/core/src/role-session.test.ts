@@ -41,8 +41,7 @@ describe("runRoleSession", () => {
   test("an Anthropic model reads the same instructions, with the cached part the same on every step", async () => {
     const script = () => [toolCall("note", { text: "the invoice is number 7" }), reached("sign-up"), reached("invoice"), finish];
     const systemTexts = async (modelId: string) => {
-      const model = scriptedModel(script());
-      model.modelId = modelId;
+      const model = Object.assign(scriptedModel(script()), { modelId });
       await run(model).promise;
       return model.doGenerateCalls.map((c) => c.prompt.flatMap((m) => (m.role === "system" ? [m] : [])));
     };
