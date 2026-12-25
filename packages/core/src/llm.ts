@@ -24,6 +24,21 @@ const denyDataCollection: LanguageModelMiddleware = {
   },
 };
 
+export function fetchWithin(timeoutMs: number, fetchImpl: typeof globalThis.fetch = globalThis.fetch): typeof globalThis.fetch {
+  return async (input, init) => {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    try {
+      const res = await fetchImpl(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+      const body = await res.arrayBuffer();
+      return new Response(body.byteLength > 0 ? body : null, { status: res.status, statusText: res.statusText, headers: res.headers });
+    } catch (err) {
+      if (!timeout.aborted || init?.signal?.aborted) throw err;
+      // AI SDK quirk: it retries a failed connection, but not a TimeoutError.
+      throw new TypeError("fetch failed", { cause: new Error(`no full answer within ${Math.round(timeoutMs / 1000)} s`) });
+    }
+  };
+}
+
 export function createModel(opts: { modelId: string; apiKey: string; baseURL?: string; fetch?: typeof globalThis.fetch }) {
   const provider = createOpenRouter({ apiKey: opts.apiKey, baseURL: opts.baseURL, fetch: opts.fetch, compatibility: "strict" });
   return wrapLanguageModel({

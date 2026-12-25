@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TestProject } from "vitest/node";
+import { migrateTestDb } from "./migrate-test-db.ts";
 import { onDatabase, onServer } from "./test-db.ts";
 
 const MIGRATIONS = join(import.meta.dirname, "../../../../db/migrations");
@@ -32,7 +32,7 @@ export default async function setup(project: TestProject): Promise<void> {
     const staging = `${template}_${randomUUID().slice(0, 8)}`;
     await onServer((c) => c.query(`CREATE DATABASE ${staging}`));
     try {
-      execFileSync("docker", ["compose", "run", "--rm", "-e", `FLYWAY_URL=jdbc:postgresql://postgres:5432/${staging}`, "flyway", "migrate", "-q"], { stdio: "inherit" });
+      await migrateTestDb(staging);
       await onDatabase(staging, (c) => c.query(UNLIMITED_TEST_WORKSPACES));
       await onServer((c) => c.query(`ALTER DATABASE ${staging} RENAME TO ${template}`)).catch(async (err: unknown) => {
         if ((err as { code?: string }).code !== "42P04") throw err;

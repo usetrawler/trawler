@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <p className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><BrandMark className="h-8 w-8" />trawler</p>
         <h1 className="text-5xl leading-[0.95] font-semibold tracking-tight md:text-6xl">From your app URL to real feedback.</h1>
         <p className="max-w-md text-lg text-muted">
-          Agents use your product and report what they found. Every opinion and defect is reported to you.
+          Agents use your product like real people and report what breaks. A fresh agent repeats each defect, and only what it sees again is called confirmed.
         </p>
         <p className="text-sm text-muted">
           New to Trawler? <DocsLink className="underline underline-offset-4 hover:text-ink">Read the docs</DocsLink>

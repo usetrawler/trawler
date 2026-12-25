@@ -104,7 +104,7 @@ test("it says how each person gets in, warns about one who needs a test account,
   state.people = [person("ama", "Ama"), person("kwame", "Kwame", { signs_in: true, account_ref: "a1" }), person("priya", "Priya", { signs_in: true })];
   const html = await render();
   const who = html.slice(html.indexOf('id="who-signs-in"'));
-  expect(who).toMatch(/>Ama<\/span><span class="text-sm text-muted">Signs up as a new user</);
+  expect(who).toMatch(/>Ama<\/span><span class="text-sm text-muted">No account, signs up if the product lets them</);
   expect(who).toMatch(/>Kwame<\/span><span class="text-sm text-muted">Signs in as kwame@acme\.test</);
   expect(who).toMatch(/>Priya<\/span><span class="text-sm text-warn">Needs a test account to sign in</);
   expect(who).toContain(`href="/projects/${ACME}?plan=${PLANS[0]!.id}"`);

@@ -1,13 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 import pg from "pg";
 import { expect, test } from "vitest";
+import { migrateTestDb } from "./migrate-test-db.ts";
 import { databaseUrl, onServer } from "./test-db.ts";
-
-const root = join(import.meta.dirname, "../../../..");
-const migrate = (name: string, target?: string) =>
-  execFileSync("docker", ["compose", "run", "--rm", "-e", `FLYWAY_URL=jdbc:postgresql://postgres:5432/${name}`, "flyway", "migrate", "-q", ...(target ? [`-target=${target}`] : [])], { cwd: root, stdio: "pipe" });
 
 test("the plans migration gives each project one plan, named from its focus or Plan 1 (V30 renames the old default), takes the project's features, and moves its people, goals, accounts, gates and runs into it", async () => {
   const name = `trawler_v29_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
@@ -15,7 +10,7 @@ test("the plans migration gives each project one plan, named from its focus or P
   const client = new pg.Client({ connectionString: databaseUrl(name) });
   const [focused, plain] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
   try {
-    migrate(name, "28");
+    await migrateTestDb(name, "28");
     await client.connect();
     await client.query(`
       insert into organization (id, name, slug, "createdAt") values ('o', 'o', 'o', now());
@@ -27,7 +22,7 @@ test("the plans migration gives each project one plan, named from its focus or P
       insert into runs (org_id, project_id, number, status, config_snapshot, agent_model, judge_model, budget_usd, max_steps, replay_steps, created_by) values
         ('o', '${focused}', 1, 'succeeded', '{}', 'm', 'm', 1, 10, 10, 'u'), ('o', '${plain}', 2, 'succeeded', '{}', 'm', 'm', 1, 10, 10, 'u');
     `);
-    migrate(name);
+    await migrateTestDb(name);
     const plans = await client.query("select project_id, name, position, features from plans order by name");
     expect(plans.rows).toEqual([{ project_id: plain, name: "Plan 1", position: 0, features: [] }, { project_id: focused, name: "Team invitation flow", position: 0, features: ["Invite", "Remove"] }]);
     for (const table of ["personas", "goals", "target_accounts", "target_gates"]) {

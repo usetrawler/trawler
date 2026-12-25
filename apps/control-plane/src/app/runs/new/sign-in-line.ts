@@ -4,5 +4,5 @@ export function signInLine(person: Person, accounts: Array<{ ref: string; userna
   const account = accounts.find((a) => a.ref === person.account_ref);
   if (account) return { text: `Signs in as ${account.username}`, missing: false };
   if (person.signs_in || person.account_ref) return { text: "Needs a test account to sign in", missing: true };
-  return { text: "Signs up as a new user", missing: false };
+  return { text: "No account, signs up if the product lets them", missing: false };
 }

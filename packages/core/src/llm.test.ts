@@ -1,7 +1,9 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { APICallError, generateText, RetryError, streamText } from "ai";
 import { expect, test } from "vitest";
 import { ANSWER_UNUSABLE, JOB_STOPPED } from "@usetrawler/protocol";
-import { Budget, cachedInstructions, createModel, failureMessage, providerUnreachable, stoppedByRun, stepCost } from "./llm.ts";
+import { Budget, cachedInstructions, createModel, failureMessage, fetchWithin, providerUnreachable, stoppedByRun, stepCost } from "./llm.ts";
 import { proxyRefusal, scriptedModel, text, toolCall } from "./testing.ts";
 
 test("stepCost reads OpenRouter usage accounting", () => {
@@ -242,4 +244,51 @@ test("any other model gets the instructions as one unmarked text", async () => {
   await generateText({ model, instructions: cachedInstructions(model, "You test a shop.", "\n\nStep 3 of 120."), prompt: "Begin." });
   expect(JSON.stringify(calls[0]!.body)).not.toContain("cache_control");
   expect((calls[0]!.body.messages as unknown[])[0]).toEqual({ role: "system", content: [{ type: "text", text: "You test a shop.\n\nStep 3 of 120." }] });
+});
+
+async function withServer<T>(answer: (attempt: number, res: import("node:http").ServerResponse) => void, use: (url: string) => Promise<T>): Promise<T> {
+  let attempt = 0;
+  const server = createServer((_, res) => answer(++attempt, res));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    return await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+const COMPLETION = { id: "gen-1", model: "m", choices: [{ index: 0, message: { role: "assistant", content: "hi" }, finish_reason: "stop" }], usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4, cost: 0.00002 } };
+
+test("a model call whose answer stalls after its headers is given up and asked again", async () => {
+  const answered: number[] = [];
+  const result = await withServer((attempt, res) => {
+    answered.push(attempt);
+    res.writeHead(200, { "content-type": "application/json" });
+    if (attempt === 1) res.write("\n");
+    else res.end(JSON.stringify(COMPLETION));
+  }, (baseURL) => generateText({ model: createModel({ modelId: "m", apiKey: "k", baseURL, fetch: fetchWithin(300) }), prompt: "hi" }));
+  expect(result.text).toBe("hi");
+  expect(answered).toEqual([1, 2]);
+}, 15_000);
+
+test("a model that never answers in time fails as an unreachable provider, with the wait in the message", async () => {
+  const err = await withServer(() => {}, (baseURL) => generateText({ model: createModel({ modelId: "m", apiKey: "k", baseURL, fetch: fetchWithin(1000) }), prompt: "hi", maxRetries: 0 }).catch((e: unknown) => e));
+  expect(providerUnreachable(err)).toBe(true);
+  expect(failureMessage(err)).toBe("Cannot connect to API: no full answer within 1 s");
+}, 15_000);
+
+test("a caller's own abort is passed on, not reported as a timeout", async () => {
+  const stop = new AbortController();
+  const call = withServer(() => stop.abort(new Error("stopped")), (url) => fetchWithin(5000)(url, { signal: stop.signal }));
+  await expect(call).rejects.toThrow("stopped");
+});
+
+test("status, headers and an empty body survive the timed fetch", async () => {
+  const [refused, empty] = await withServer((attempt, res) => {
+    if (attempt === 1) res.writeHead(429, { "retry-after": "2" }).end("slow down");
+    else res.writeHead(204).end();
+  }, async (url) => [await fetchWithin(5000)(url), await fetchWithin(5000)(url)] as const);
+  expect([refused.status, refused.headers.get("retry-after"), await refused.text()]).toEqual([429, "2", "slow down"]);
+  expect(empty.status).toBe(204);
 });

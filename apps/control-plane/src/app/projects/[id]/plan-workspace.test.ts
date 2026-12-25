@@ -68,7 +68,7 @@ describe("PlanWorkspace", () => {
     const html = render([ama, kwame], accounts);
     expect(html).not.toContain("Test accounts");
     expect(html.match(/aria-label="Sign-in for Ama"/g)).toHaveLength(1);
-    expect(html).toMatch(/<option value="signs-up" selected="">Signs up as a new user<\/option>/);
+    expect(html).toMatch(/<option value="signs-up" selected="">No account, signs up if the product lets them<\/option>/);
     expect(html).toMatch(/<option value="account-1" selected="">Signs in as kwame@acme\.test<\/option>/);
     expect(html).toContain("password …1234");
     expect(html).toContain(">+ Add account for Ama<");
