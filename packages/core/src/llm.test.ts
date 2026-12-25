@@ -240,6 +240,19 @@ test("an Anthropic model gets the instructions and the settled history marked fo
   expect(JSON.stringify(sent[0])).not.toContain("Step 3 of 120.");
 });
 
+test("of several results in one step only the last is marked, since a request may hold four marks at most", async () => {
+  calls.length = 0;
+  const model = createModel({ modelId: "anthropic/claude-sonnet-5.6", apiKey: "k", fetch: fakeOpenRouter });
+  const ids = ["a", "b", "c", "d", "e"];
+  await generateText({ model, ...cachedTurn(model, { ...turn, settled: 3, messages: [
+    { role: "user", content: "Begin." },
+    { role: "assistant", content: ids.map((toolCallId) => ({ type: "tool-call", toolCallId, toolName: "note", input: {} })) },
+    { role: "tool", content: ids.map((toolCallId) => ({ type: "tool-result", toolCallId, toolName: "note", output: { type: "text", value: "noted" } })) },
+  ] }) });
+  const sent = calls[0]!.body.messages as Array<{ tool_call_id?: string }>;
+  expect(sent.filter((m) => JSON.stringify(m).includes("cache_control")).map((m) => m.tool_call_id)).toEqual([undefined, "e"]);
+});
+
 test("any other model gets the instructions as one unmarked text and the history as it is", async () => {
   calls.length = 0;
   const model = createModel({ modelId: "deepseek/deepseek-v4.1-flash", apiKey: "k", fetch: fakeOpenRouter });

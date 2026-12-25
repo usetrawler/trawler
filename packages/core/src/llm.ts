@@ -106,16 +106,19 @@ export function modelWithStandIn(modelId: string, create: (modelId: string) => L
 
 const needsCacheMarks = (model: LanguageModel) => /^~?anthropic\//.test(typeof model === "string" ? model : model.modelId);
 
+type ProviderOptions = ModelMessage["providerOptions"];
+
 const CACHED = { openrouter: { cacheControl: { type: "ephemeral" } } };
+
+const marked = <T extends { providerOptions?: ProviderOptions }>(part: T): T => ({ ...part, providerOptions: { ...part.providerOptions, openrouter: { ...part.providerOptions?.openrouter, ...CACHED.openrouter } } });
+
+const cachedUpTo = (m: ModelMessage): ModelMessage => (m.role === "tool" ? { ...m, content: m.content.map((part, i) => (part.type === "tool-result" && i === m.content.length - 1 ? marked(part) : part)) } : marked(m));
 
 export function cachedTurn(model: LanguageModel, turn: { fixed: string; changing: string; messages: ModelMessage[]; settled: number }): { instructions: string | SystemModelMessage; messages: ModelMessage[] } {
   if (!needsCacheMarks(model)) return { instructions: turn.fixed + turn.changing, messages: turn.messages };
   return {
     instructions: { role: "system", content: turn.fixed, providerOptions: CACHED },
-    messages: [
-      ...turn.messages.map((m, i) => (i === turn.settled - 1 ? { ...m, providerOptions: { ...m.providerOptions, openrouter: { ...m.providerOptions?.openrouter, ...CACHED.openrouter } } } : m)),
-      { role: "user", content: turn.changing.trim() },
-    ],
+    messages: [...turn.messages.map((m, i) => (i === turn.settled - 1 ? cachedUpTo(m) : m)), { role: "user", content: turn.changing.trim() }],
   };
 }
 
