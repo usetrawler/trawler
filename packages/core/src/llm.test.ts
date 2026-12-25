@@ -315,3 +315,12 @@ test("a stand-in the account cannot use leaves the first model's refusal, and an
   expect(gone.finishReason).toBe("content-filter");
   await expect(generateText({ model: withStandIn(scriptedModel([declines]), scriptedModel([failure(402)])), prompt: "hi" })).rejects.toThrow("no");
 });
+
+test("a stand-in that fails for a moment is asked again without asking and paying the first model twice", async () => {
+  const busy = new APICallError({ message: "busy", url: "https://a.test", requestBodyValues: {}, statusCode: 503, isRetryable: true, responseHeaders: { "retry-after-ms": "1" } });
+  const own = scriptedModel([declines], 0.01, "first");
+  const usage = { model: "first", inputTokens: 0, outputTokens: 0, costUsd: 0, steps: 0 };
+  await generateText({ model: withStandIn(own, scriptedModel([busy, text("here")], 0.002, "second")), prompt: "hi", onStepEnd: (step) => void tallyStep(usage, new Budget(1), step) });
+  expect(own.doGenerateCalls).toHaveLength(1);
+  expect(usage.costUsd).toBeCloseTo(0.012, 10);
+});

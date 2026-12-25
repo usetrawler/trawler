@@ -233,4 +233,6 @@ test("only the turns that need what a lost turn did are lost with it", () => {
   expect(turnsBuiltOn({ personas, goals }, 1)).toEqual([4, 5]);
   expect(turnsBuiltOn({ personas, goals }, 0)).toEqual([2, 3, 4, 5]);
   expect(turnsBuiltOn({ personas, goals }, 5)).toEqual([]);
+  const withSurnames = personas.map((p) => ({ ...p, name: `${p.name} Shah` }));
+  expect(turnsBuiltOn({ personas: withSurnames, goals }, 1)).toEqual([4, 5]);
 });

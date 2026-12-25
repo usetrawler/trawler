@@ -58,19 +58,28 @@ const cannotUseThatModel = (err: unknown) => {
 export function withStandIn(model: LanguageModel, standIn: LanguageModel | undefined): LanguageModel {
   if (!standIn || typeof model === "string" || typeof standIn === "string") return model;
   let tookOver = false;
+  let declined: Awaited<ReturnType<LanguageModelV4["doGenerate"]>> | null = null;
   return wrapLanguageModel({
     model: model as LanguageModelV4,
     middleware: {
       specificationVersion: "v4",
       wrapGenerate: async ({ doGenerate, params }) => {
-        const own = tookOver ? null : await doGenerate();
-        if (own && own.finishReason.unified !== DECLINED) return own;
+        if (!tookOver) {
+          const answer = await doGenerate();
+          if (answer.finishReason.unified !== DECLINED) return answer;
+          declined = answer;
+          tookOver = true;
+        }
+        const own = declined;
         const answer = await Promise.resolve((standIn as LanguageModelV4).doGenerate(params)).catch((err: unknown) => {
           if (own && cannotUseThatModel(err)) return null;
           throw err;
         });
-        if (!answer) return own!;
-        tookOver = true;
+        declined = null;
+        if (!answer) {
+          tookOver = false;
+          return own!;
+        }
         const add = (a: number | undefined, b: number | undefined) => (a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0));
         return {
           ...answer,

@@ -390,9 +390,9 @@ test("a 403 for flagged or blocked input passes the provider's reason on, while 
   const run = await withOrg(t.db, "org-q", (tx) => startRun(tx, "org-q", project, keys, { budgetUsd: 5, agentModel: "m/agent", judgeModel: "m/judge", maxSteps: 10, replaySteps: 10, createdBy: "u", price: { promptUsdPerMtok: 0.3, completionUsdPerMtok: 1.2 } }));
   const job = await (await handleClaim(new Request(`${base}/api/runner/claim`, { method: "POST", headers: { authorization: `Bearer ${runnerToken}`, "x-trawler-protocol": "8" } }), deps)).json();
   expect(job.runId).toBe(run.id);
-  const answer = async (status: number, body: unknown) => {
+  const answer = async (status: number, body: unknown, model = "m/agent") => {
     const upstream: typeof fetch = async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
-    const res = await handleChatCompletions(new Request(`${base}/api/llm/v1/chat/completions`, { method: "POST", headers: { authorization: `Bearer ${job.token}`, "content-type": "application/json" }, body: JSON.stringify({ model: "m/agent", messages: [{ role: "user", content: "hi" }] }) }), { db: t.db, keys, openRouterUrl: openRouterBase, fetch: upstream, retryBaseMs: 1 });
+    const res = await handleChatCompletions(new Request(`${base}/api/llm/v1/chat/completions`, { method: "POST", headers: { authorization: `Bearer ${job.token}`, "content-type": "application/json" }, body: JSON.stringify({ model, messages: [{ role: "user", content: "hi" }] }) }), { db: t.db, keys, openRouterUrl: openRouterBase, fetch: upstream, retryBaseMs: 1 });
     return { status: res.status, error: ((await res.json()) as { error: unknown }).error };
   };
   const moderated = { error: { code: 403, message: "openai/gpt-5 requires moderation on OpenRouter. Your input was flagged for \"violence\".", metadata: { reasons: ["violence"], flagged_input: "Delete the whole account and...", provider_name: "OpenAI", model_slug: "openai/gpt-5" } } };
@@ -411,6 +411,12 @@ test("a 403 for flagged or blocked input passes the provider's reason on, while 
   expect(await answer(200, { error: "model overloaded" })).toEqual({ status: 502, error: { code: 502, message: "model overloaded" } });
   expect(await answer(401, { error: { code: 401, message: "Input flagged by moderation." } })).toEqual(keyRefused);
   expect(await answer(401, "")).toEqual(keyRefused);
+
+  await sql`update runs set agent_model = 'anthropic/claude-sonnet-5.6' where id = ${run.id}`.execute(t.db);
+  const notThisModel = { type: "error", error: { type: "permission_error", message: "Your API key cannot use this model." } };
+  expect(await answer(403, notThisModel, "anthropic/claude-sonnet-5")).toEqual({ status: 403, error: { code: 403, message: "Your API key cannot use this model." } });
+  expect(await answer(401, "", "anthropic/claude-sonnet-5")).toEqual(keyRefused);
+  expect(await answer(403, notThisModel, "anthropic/claude-sonnet-5.6")).toEqual(keyRefused);
 });
 
 test("an answer the provider gave but the proxy could not pass on is charged to the run as a conservative guess, and marked so the runner does not ask again", async () => {
