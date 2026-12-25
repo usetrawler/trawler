@@ -6,7 +6,8 @@ import type { RunSummary } from "../../../runs/runs.ts";
 
 vi.mock("./actions.ts", () => ({ cancelRunAction: async () => true, judgeAgainAction: async () => ({}), runAgainAction: async () => ({}), dismissFindingAction: async () => ({}), undoDismissalAction: async () => ({}) }));
 
-const { RunLive, outcome, personLine } = await import("./run-live.tsx");
+const { RunLive } = await import("./run-live.tsx");
+const { outcome, personLine } = await import("./people-column.tsx");
 
 const job = (kind: string, status: string, extra: Partial<RunSummary["jobs"][number]> = {}) =>
   ({ id: `${kind}-${status}-${Math.random()}`, kind, status, persona_key: null, finding_key: null, usage: null, stopped_by: null, error: null, requested: false, ...extra }) as RunSummary["jobs"][number];

@@ -33,7 +33,9 @@ vi.mock("react", async (original) => ({
 const actions = vi.hoisted(() => ({ cancelRunAction: vi.fn(), judgeAgainAction: vi.fn(), runAgainAction: vi.fn(), dismissFindingAction: vi.fn(), undoDismissalAction: vi.fn() }));
 vi.mock("./actions.ts", () => actions);
 
-const { CancelButton, CopyIssue, FindingRow, JudgeAgainButton, NotABugButton, RunLive, UndoNotABug, panelForHash } = await import("./run-live.tsx");
+const { RunLive, panelForHash } = await import("./run-live.tsx");
+const { CancelButton, CopyIssue, JudgeAgainButton, NotABugButton, UndoNotABug } = await import("./run-actions.tsx");
+const { FindingRow } = await import("./finding-row.tsx");
 const { RunAgainError } = await import("./run-again-button.tsx");
 const { UnrecognizedActionError } = await import("next/dist/client/components/unrecognized-action-error.js");
 type Moved = (key: string, text: string) => Promise<void>;
