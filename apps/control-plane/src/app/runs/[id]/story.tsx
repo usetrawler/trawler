@@ -172,7 +172,7 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
         {e.kind === "finding" && <a href={`#${findingAnchor(e.findingKey)}`} className="font-medium hover:underline hover:underline-offset-4">{e.findingKind === "defect" ? "Reported: " : "Noted friction: "}{e.title}</a>}
         {e.kind === "blocked" && !e.cause && <span className="text-muted">Trawler blocked a request to {e.address}, outside the product.</span>}
         {e.kind === "blocked" && e.cause && <span className="text-warn">The browser could not load {e.address}: <span className="font-mono break-all">{e.cause}</span>.</span>}
-        {e.kind === "bot_protection" && <span className="text-warn">{e.vendor}&apos;s bot protection stopped the browser{e.page ? ` at ${e.page}` : ""}.</span>}
+        {e.kind === "bot_protection" && <span className="text-warn">{e.captcha ? <>{e.vendor} held back the form{e.page ? ` at ${e.page}` : ""}.</> : <>{e.vendor}&apos;s bot protection stopped the browser{e.page ? ` at ${e.page}` : ""}.</>}</span>}
       </span>
       <span className="text-xs text-muted">{kindLabel}</span>
     </li>

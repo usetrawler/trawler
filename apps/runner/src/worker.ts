@@ -327,7 +327,7 @@ async function run(deps: WorkerDeps, job: JobAssignment, events: JobEvents, budg
       runReplay({
         model: deps.model(job.agentModel, job.token), modelId: job.agentModel, finding, project: config, accountRef: job.accountRef,
         browserTools: b.tools, fillField: b.fillField, scrubber, budget, maxSteps: job.maxSteps, emit: events.emit,
-        screenshot: () => b.screenshot(), keepScreenshot: screenshots.keep, botProtection: () => b.botProtection?.() ?? null, look: deps.look?.(config.targetUrl),
+        screenshot: () => b.screenshot(), keepScreenshot: screenshots.keep, botProtection: () => b.botProtection?.() ?? null, captcha: () => b.captcha?.() ?? null, look: deps.look?.(config.targetUrl),
         openBrowser: () => deps.openBrowser(config, { scrubber, onBlocked: (url, cause) => events.emit(scrubber.scrub(blockedRequest(job.jobId, url, cause))) }),
       }),
     );

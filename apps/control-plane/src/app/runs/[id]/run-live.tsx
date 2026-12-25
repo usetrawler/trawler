@@ -471,9 +471,18 @@ function BotProtectionNotice({ met }: { met: NonNullable<RunSummary["botProtecti
   const where = URL.canParse(met.url) ? readablePath(new URL(met.url).pathname) : null;
   return (
     <section aria-labelledby="bot-protection" className="mt-6 flex max-w-[760px] flex-col gap-2 border border-line border-l-4 border-l-warn bg-panel p-4">
-      <h2 id="bot-protection" className="font-medium">Bot protection stopped Trawler</h2>
-      <p className="text-sm">{met.vendor}&apos;s bot protection blocked Trawler&apos;s browser{where && <> at <span className="font-mono break-all">{where}</span></>}. It stops automated browsers, so what lies behind it could not be tried, and it is not reported as a defect.</p>
-      <p className="text-sm">To let Trawler through, turn the check off for this staging copy, or run the project with the local runner, which can send a header that a rule in {met.vendor} lets past.</p>
+      <h2 id="bot-protection" className="font-medium">{met.kind === "captcha" ? "A captcha stopped a replay" : "Bot protection stopped Trawler"}</h2>
+      {met.kind === "captcha" ? (
+        <>
+          <p className="text-sm">{met.vendor} guards a form{where && <> at <span className="font-mono break-all">{where}</span></>}. Trawler&apos;s browser does not load captchas, so a replay that sent the form could not check its report, and that report is not confirmed.</p>
+          <p className="text-sm">To let Trawler send the form, turn the captcha off for this staging copy.</p>
+        </>
+      ) : (
+        <>
+          <p className="text-sm">{met.vendor}&apos;s bot protection blocked Trawler&apos;s browser{where && <> at <span className="font-mono break-all">{where}</span></>}. It stops automated browsers, so what lies behind it could not be tried, and it is not reported as a defect.</p>
+          <p className="text-sm">To let Trawler through, turn the check off for this staging copy, or run the project with the local runner, which can send a header that a rule in {met.vendor} lets past.</p>
+        </>
+      )}
       <DocsLink page="docs/reference/troubleshooting/#bot-protection-stopped-trawler" className="text-sm underline">How to let Trawler through</DocsLink>
     </section>
   );

@@ -748,6 +748,16 @@ describe("bot protection", () => {
     expect(events.filter((e) => e.type === "bot_protection")).toEqual([{ type: "bot_protection", jobId: "replay:f1", vendor: "Cloudflare", url: "https://acme.test/join" }]);
   });
 
+  test("a replay whose form a captcha holds back stops there and says so", async () => {
+    const met = { vendor: "reCAPTCHA", url: "https://acme.test/join", kind: "captcha" as const };
+    const model = scriptedModel([toolCall("browser_snapshot", {}), report({ completed: true, observed: "Sign-up says verification failed", blockedAt: null })]);
+    const { promise, events } = replay(model, { captcha: () => met });
+    const { observation } = await promise;
+    expect(observation).toMatchObject({ completed: false, blockedAt: null, botProtection: met });
+    expect(observation.observed).toContain("it sent a form at https://acme.test/join that reCAPTCHA guards");
+    expect(events.filter((e) => e.type === "bot_protection")).toEqual([{ type: "bot_protection", jobId: "replay:f1", ...met }]);
+  });
+
   test("a secret in the check's address is masked in what the replay reports", async () => {
     const leaky = { vendor: "Cloudflare", url: "https://acme.test/join?token=hunter22-secret" };
     const tools = { ...browserTools, browser_click: tool({ inputSchema: z.object({ target: z.string() }), execute: async () => ({ content: [{ type: "text", text: "clicked" }] }) }) };

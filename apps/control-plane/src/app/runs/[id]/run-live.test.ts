@@ -363,6 +363,9 @@ test("a run stopped by bot protection says which check blocked Trawler and where
     expect(html).toContain('href="https://usetrawler.com/docs/reference/troubleshooting/#bot-protection-stopped-trawler"');
   }
   expect(text(render(finished))).not.toContain("Bot protection");
+  const captcha = text(render(summary({ ...finished, botProtection: { vendor: "reCAPTCHA", url: "https://app.acme.test/join", kind: "captcha" } })));
+  expect(captcha).toContain("A captcha stopped a replay reCAPTCHA guards a form at /join . Trawler's browser does not load captchas, so a replay that sent the form could not check its report, and that report is not confirmed.");
+  expect(captcha).toContain("turn the captcha off for this staging copy");
 });
 
 

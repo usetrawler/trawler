@@ -118,7 +118,7 @@ export async function localRun(opts: {
     const replayed = await withBrowser(`replay:${finding.id}`, scrubber, (b) =>
       runReplay({
         model: opts.agentModel, modelId: opts.agentModelId, finding, project: opts.project, accountRef,
-        browserTools: b.tools, fillField: b.fillField, botProtection: () => b.botProtection?.() ?? null, scrubber, budget,
+        browserTools: b.tools, fillField: b.fillField, botProtection: () => b.botProtection?.() ?? null, captcha: () => b.captcha?.() ?? null, scrubber, budget,
         ...(opts.look ? { look: true, screenshot: () => b.screenshot() } : {}), maxSteps: opts.replaySteps * Math.max(1, new Set(finding.by ?? []).size), emit: opts.emit,
         openBrowser: () => opts.openBrowser({ scrubber, onBlocked: blockedFor(`replay:${finding.id}`, scrubber) }),
       }),

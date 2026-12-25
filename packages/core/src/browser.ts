@@ -8,6 +8,7 @@ import { lookup } from "node:dns/promises";
 import { MAX_ARTIFACT_BYTES, MAX_URL } from "@usetrawler/protocol";
 import { blockedAddresses, isBlockedAddress } from "./network.ts";
 import { asShown, longFormsOf, MASK, MIN_SECRET_LENGTH, SecretScrubber } from "./secrets.ts";
+import { captchaVendor, HOLDS_CAPTCHA, reportCaptchaForms } from "./captcha.ts";
 import { botProtection, botProtectionNote, clearedNote, COLLECT_PAGE_SIGNALS, type BotProtection, type PageSignals } from "./bot-protection.ts";
 
 export type { BotProtection } from "./bot-protection.ts";
@@ -432,6 +433,7 @@ export interface Browser {
   screenshot(): Promise<Screenshot | null>;
   pageUrl(): string | null;
   botProtection?(): BotProtection | null;
+  captcha?(): BotProtection | null;
   close(): Promise<void>;
 }
 
@@ -608,14 +610,24 @@ export async function openBrowser(opts: {
     // Chromium cannot tell the address space of a document served by route.fulfill, treats it as public, and blocks its calls to local addresses.
     const localOrigins = (await Promise.all([...allowed].map(async (o) => ((await isLocalOrigin(o)) ? o : null)))).filter((o) => o !== null);
     for (const localOrigin of localOrigins) await context.grantPermissions(["local-network-access"], { origin: localOrigin });
+    const blockedCaptchas = new Set<string>();
     const block = (route: Route, url: string) => {
       report(url);
+      const vendor = captchaVendor(url);
+      if (vendor) blockedCaptchas.add(vendor);
       if (route.request().isNavigationRequest() && route.request().frame().parentFrame() === null) blockedNavigation = url;
       return route.abort("blockedbyclient");
     };
     await context.addInitScript(STRIP_SPECULATION);
     const refusedKey = `__${randomUUID()}`;
     await context.addInitScript(keepRefusedFields(refusedKey));
+    let sentWithCaptcha: BotProtection | null = null;
+    let refusedDocument = false;
+    const captchaBinding = `__${randomUUID()}`;
+    await context.exposeBinding(captchaBinding, (_source, vendor: unknown, url: unknown) => {
+      if (typeof vendor === "string" && typeof url === "string" && blockedCaptchas.has(vendor)) sentWithCaptcha = { vendor, url: url.slice(0, MAX_URL), kind: "captcha" };
+    });
+    await context.addInitScript(reportCaptchaForms(captchaBinding));
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = request.url();
@@ -680,6 +692,7 @@ export async function openBrowser(opts: {
     let challenge: BotProtection | null = null;
     let mitigated: string | null = null;
     context.on("response", (response) => {
+      if (response.request().resourceType() === "document" && response.status() >= 400) refusedDocument = true;
       if (response.headers()["cf-mitigated"] === "challenge" && response.request().resourceType() !== "document") mitigated = response.url();
     });
     const detect = async (): Promise<string | null> => {
@@ -703,6 +716,16 @@ export async function openBrowser(opts: {
       challenge = found && at ? { vendor: found, url: at.slice(0, MAX_URL) } : null;
       return { found, cleared: first && !found ? first : null };
     };
+    const captchaHeldBack = async (): Promise<BotProtection | null> => {
+      const sent = sentWithCaptcha;
+      const page = actingPage();
+      if (!sent || !page || dialogOnActingPage()) return null;
+      await settled(page);
+      if (refusedDocument) return sent;
+      const stillThere = await within(page.evaluate<boolean>(`(${HOLDS_CAPTCHA})(${JSON.stringify(sent.vendor)})`).catch(() => false), BOT_CHECK_MS, false);
+      return stillThere ? sent : null;
+    };
+    let heldBack: BotProtection | null = null;
     const inFlight = new Map<Page, Map<object, Frame>>();
     const frameOf = (request: { frame(): Frame }): Frame | null => {
       try {
@@ -965,6 +988,8 @@ export async function openBrowser(opts: {
         if (maySendAForm) await shownValidation();
         blockedNavigation = null;
         mitigated = null;
+        sentWithCaptcha = null;
+        refusedDocument = false;
         if (name === "browser_snapshot" && !dialogOnActingPage()) await settled(actingPage());
         const untilADialog = async () => {
           const running = Promise.resolve(execute(safeInput, options)) as Promise<McpResult>;
@@ -990,6 +1015,7 @@ export async function openBrowser(opts: {
           result.content = [...(result.content ?? []), { type: "text", text: browserFailureNote(untold) }];
           untold = [];
         }
+        heldBack = await captchaHeldBack();
         const { found, cleared } = await checkBotProtection();
         if (found) result.content = [...(result.content ?? []), { type: "text", text: botProtectionNote(found) }];
         else if (cleared) result.content = [...(result.content ?? []), { type: "text", text: clearedNote(cleared) }];
@@ -1076,6 +1102,9 @@ export async function openBrowser(opts: {
       },
       botProtection() {
         return challenge;
+      },
+      captcha() {
+        return heldBack;
       },
       async close() {
         const bounded = (step: Promise<unknown>) => within(step.catch(() => undefined), CLOSE_STEP_MS, undefined);
