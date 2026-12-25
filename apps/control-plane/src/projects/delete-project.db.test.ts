@@ -93,7 +93,7 @@ test("a project whose run is going, or still holds a runner, is not deleted", as
   const err = await remove("org-b", id).catch((e: unknown) => e);
   expect(err).toBeInstanceOf(ProjectBusy);
   expect(err).toMatchObject({ live: false });
-  await finish(run.id);
+  await asSystem(t.db, (tx) => tx.updateTable("jobs").set({ status: "succeeded" }).where("run_id", "=", run.id).execute());
   await remove("org-b", id);
 });
 
