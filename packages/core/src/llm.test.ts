@@ -3,8 +3,8 @@ import type { AddressInfo } from "node:net";
 import { APICallError, generateText, RetryError, streamText } from "ai";
 import { expect, test } from "vitest";
 import { ANSWER_UNUSABLE, JOB_STOPPED } from "@usetrawler/protocol";
-import { Budget, cachedInstructions, createModel, failureMessage, fetchWithin, providerUnreachable, stoppedByRun, stepCost } from "./llm.ts";
-import { proxyRefusal, scriptedModel, text, toolCall } from "./testing.ts";
+import { Budget, cachedInstructions, createModel, failureMessage, fetchWithin, providerUnreachable, stoppedByRun, stepCost, tallyStep, withStandIn } from "./llm.ts";
+import { declines, proxyRefusal, scriptedModel, text, toolCall } from "./testing.ts";
 
 test("stepCost reads OpenRouter usage accounting", () => {
   expect(stepCost({ providerMetadata: { openrouter: { usage: { cost: 0.0012 } } } })).toBeCloseTo(0.0012, 10);
@@ -291,4 +291,36 @@ test("status, headers and an empty body survive the timed fetch", async () => {
   }, async (url) => [await fetchWithin(5000)(url), await fetchWithin(5000)(url)] as const);
   expect([refused.status, refused.headers.get("retry-after"), await refused.text()]).toEqual([429, "2", "slow down"]);
   expect(empty.status).toBe(204);
+});
+
+test("when the model declines, the stand-in answers and keeps the rest of the conversation, and both are paid for", async () => {
+  const own = scriptedModel([text("fine"), declines], 0.01, "first");
+  const other = scriptedModel([text("from the stand-in"), text("again")], 0.002, "second");
+  const model = withStandIn(own, other);
+  const usage = { model: "first", inputTokens: 0, outputTokens: 0, costUsd: 0, steps: 0 };
+  const budget = new Budget(1);
+  const say = async () => (await generateText({ model, prompt: "hi", onStepEnd: (step) => void tallyStep(usage, budget, step) })).text;
+  expect(await say()).toBe("fine");
+  expect(usage.model).toBe("first");
+  expect([await say(), await say()]).toEqual(["from the stand-in", "again"]);
+  expect(usage).toMatchObject({ model: "second", steps: 3, inputTokens: 400 });
+  expect(usage.costUsd).toBeCloseTo(0.01 + 0.012 + 0.002, 10);
+  expect(own.doGenerateCalls).toHaveLength(2);
+  expect(JSON.stringify(other.doGenerateCalls[0]!.prompt)).toContain("hi");
+});
+
+test("a stand-in the account cannot use leaves the first model's refusal, and any other failure is passed on", async () => {
+  const failure = (statusCode: number) => new APICallError({ message: "no", url: "https://a.test", requestBodyValues: {}, statusCode, isRetryable: false });
+  const gone = await generateText({ model: withStandIn(scriptedModel([declines]), scriptedModel([failure(404)])), prompt: "hi" });
+  expect(gone.finishReason).toBe("content-filter");
+  await expect(generateText({ model: withStandIn(scriptedModel([declines]), scriptedModel([failure(402)])), prompt: "hi" })).rejects.toThrow("no");
+});
+
+test("a stand-in that fails for a moment is asked again without asking and paying the first model twice", async () => {
+  const busy = new APICallError({ message: "busy", url: "https://a.test", requestBodyValues: {}, statusCode: 503, isRetryable: true, responseHeaders: { "retry-after-ms": "1" } });
+  const own = scriptedModel([declines], 0.01, "first");
+  const usage = { model: "first", inputTokens: 0, outputTokens: 0, costUsd: 0, steps: 0 };
+  await generateText({ model: withStandIn(own, scriptedModel([busy, text("here")], 0.002, "second")), prompt: "hi", onStepEnd: (step) => void tallyStep(usage, new Budget(1), step) });
+  expect(own.doGenerateCalls).toHaveLength(1);
+  expect(usage.costUsd).toBeCloseTo(0.012, 10);
 });

@@ -103,6 +103,12 @@ function describe(f: Located, people: Record<string, string>, secondRoundGoals: 
   return `### ${oneLine(f.title)}\n${f.kind}, ${f.severity}, ${oneLine(f.persona)} / ${oneLine(f.goal)}${secondRoundGoals.has(f.goal) ? ", second round" : ""}${page}\n\n${oneLine(f.observed)}${said}\n\n${steps}${also}${replayed}${judged}\n`;
 }
 
+function standIns(s: RunSummary): string {
+  const asked = (jobId: string) => (/^(judge:|group$)/.test(jobId) ? s.judgeModel : s.agentModel);
+  const replaced = s.jobs.filter((j) => j.model !== asked(j.jobId));
+  return replaced.length === 0 ? "" : `\n${replaced.map((j) => `${asked(j.jobId)} declined part of ${j.jobId}, so ${j.model} took over there.`).join("\n")}\n`;
+}
+
 export function renderReport(s: RunSummary): string {
   const all: Located[] = s.roles.flatMap((r) => r.findings.map((f) => ({ ...f, persona: r.persona })));
   const sameAs = s.sameAs ?? {};
@@ -125,7 +131,7 @@ ${s.refusedAccount ? `\n**Stopped before anyone started:** ${oneLine(s.refusedAc
 | Job | Model | Steps | Cost |
 |---|---|---|---|
 ${jobs}
-${browserFailures(s.browserFailures ?? [])}${secondRound(s.secondRound, s.people ?? {})}
+${standIns(s)}${browserFailures(s.browserFailures ?? [])}${secondRound(s.secondRound, s.people ?? {})}
 ## Goals
 
 ${goals}

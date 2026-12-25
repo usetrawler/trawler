@@ -1,7 +1,7 @@
 import { generateText, type LanguageModel, type ModelMessage, type StepResult, type ToolSet } from "ai";
 import type { JobUsage, StopReason } from "@usetrawler/protocol";
 import { dropOldReasoning, pruneMessages, showUnreadPictures } from "./context.ts";
-import { type Budget, cachedInstructions, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
+import { type Budget, cachedInstructions, DECLINED, failureMessage, providerUnreachable, stoppedByRun, tallyStep } from "./llm.ts";
 import type { SecretScrubber } from "./secrets.ts";
 
 const MAX_SILENT_TURNS = 3;
@@ -148,7 +148,9 @@ export async function runAgentLoop(opts: {
       }
       if (last.toolCalls.length > 0) continue;
       silentTurns++;
-      if (silentTurns >= MAX_SILENT_TURNS) return { stoppedBy: "error", error: `the model stopped calling tools ${MAX_SILENT_TURNS} turns in a row` };
+      if (silentTurns >= MAX_SILENT_TURNS) {
+        return { stoppedBy: "error", error: last.finishReason === DECLINED ? `the model declined to go on: its provider's safety filter stopped it ${MAX_SILENT_TURNS} turns in a row` : `the model stopped calling tools ${MAX_SILENT_TURNS} turns in a row` };
+      }
       history = [...history, { role: "user", content: opts.nudge }];
     }
     if (stepFailure !== undefined) throw stepFailure;

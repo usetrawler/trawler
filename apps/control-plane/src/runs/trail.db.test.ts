@@ -44,7 +44,7 @@ const trail = (runId: string, person: string, before?: number, org = "org-a") =>
 test("a person's trail lists their turns and what they did, each step with its page, and the error a failed turn ended with", async () => {
   const { runId, ana, lee } = await finishedRun();
   const second = await asSystem(t.db, async (tx) => (await tx.insertInto("jobs").values({ org_id: "org-a", run_id: runId, kind: "role_session", position: 5, persona_key: "ana", status: "failed", stopped_by: "error", error: "the browser failed 3 times in a row" }).returning("id").executeTakeFirstOrThrow()).id);
-  await asSystem(t.db, (tx) => tx.updateTable("jobs").set({ status: "succeeded", stopped_by: "finish" }).where("id", "=", ana).execute());
+  await asSystem(t.db, (tx) => tx.updateTable("jobs").set({ status: "succeeded", stopped_by: "finish", usage: JSON.stringify({ model: "calm" }) }).where("id", "=", ana).execute());
   await events(runId, ana, [
     { type: "job_started", kind: "role_session" },
     { type: "step", step: 1, tool: "browser_navigate", costUsd: 0.01, url: "https://app.acme.test/invoices/new?step=2" },
@@ -63,7 +63,7 @@ test("a person's trail lists their turns and what they did, each step with its p
 
   const got = (await trail(runId, "ana"))!;
   expect(got.turns.map(({ id, ...turn }) => ({ ...turn, mine: id === ana || id === second }))).toEqual([
-    { number: 1, status: "succeeded", stoppedBy: "finish", error: null, entries: 9, mine: true },
+    { number: 1, status: "succeeded", stoppedBy: "finish", error: null, entries: 9, tookOver: { from: expect.any(String), to: "calm" }, mine: true },
     { number: 2, status: "failed", stoppedBy: "error", error: "the browser failed 3 times in a row", entries: 1, mine: true },
   ]);
   expect(got.entries.map(({ id, at, ...e }) => e)).toEqual([

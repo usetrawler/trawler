@@ -71,6 +71,7 @@ test("each way a turn can end has its own line", () => {
   expect(turnEnd(turn("t", 1, { stoppedBy: "max_steps" }))).toBe("Used all the steps this turn had.");
   expect(turnEnd(turn("t", 1, { stoppedBy: "budget" }))).toBe("Stopped: the run's cap ran out or the run was stopped.");
   expect(turnEnd(turn("t", 1, { status: "failed", stoppedBy: "error", error: null }))).toBe("Could not finish: no reason was recorded");
+  expect(turnEnd(turn("t", 1, { tookOver: { from: "strict", to: "calm" } }))).toBe("Finished this turn. strict declined part of this turn, so calm took over.");
 });
 
 const note = (id: number, turnId = "t1") => ({ id, turn: turnId, at: "", kind: "note" as const, text: String(id) });

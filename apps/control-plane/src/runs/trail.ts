@@ -1,4 +1,5 @@
 import type { RunEvent } from "@usetrawler/protocol";
+import { sql } from "kysely";
 import type { Tx } from "../db/tenancy.ts";
 import { pageLabel } from "./report.ts";
 import type { ConfigSnapshot } from "./runs.ts";
@@ -22,6 +23,7 @@ export interface TrailTurn {
   stoppedBy: string | null;
   error: string | null;
   entries: number;
+  tookOver?: { from: string; to: string };
 }
 
 export interface Trail {
@@ -48,13 +50,13 @@ function entryOf(row: { id: string; job_id: string; at: Date; payload: unknown }
 }
 
 export async function personTrail(tx: Tx, orgId: string, runId: string, personaKey: string, before?: number): Promise<Trail | null> {
-  const run = await tx.selectFrom("runs").select("config_snapshot").where("id", "=", runId).where("org_id", "=", orgId).executeTakeFirst();
+  const run = await tx.selectFrom("runs").select(["config_snapshot", "agent_model"]).where("id", "=", runId).where("org_id", "=", orgId).executeTakeFirst();
   if (!run) return null;
   const snapshot = run.config_snapshot as unknown as ConfigSnapshot;
   if (!snapshot.personas.some((p) => p.id === personaKey)) return null;
   const jobs = await tx
     .selectFrom("jobs")
-    .select(["id", "status", "stopped_by", "error"])
+    .select(["id", "status", "stopped_by", "error", sql<string | null>`usage->>'model'`.as("model")])
     .where("run_id", "=", runId)
     .where("kind", "=", "role_session")
     .where("persona_key", "=", personaKey)
@@ -71,7 +73,7 @@ export async function personTrail(tx: Tx, orgId: string, runId: string, personaK
   const goalText = new Map(snapshot.goals.map((g) => [g.id, g.instruction]));
   const page = rows.slice(0, TRAIL_PAGE).reverse();
   return {
-    turns: jobs.map((j, i) => ({ id: j.id, number: i + 1, status: j.status, stoppedBy: j.stopped_by, error: j.error, entries: count.get(j.id) ?? 0 })),
+    turns: jobs.map((j, i) => ({ id: j.id, number: i + 1, status: j.status, stoppedBy: j.stopped_by, error: j.error, entries: count.get(j.id) ?? 0, ...(j.model && j.model !== run.agent_model ? { tookOver: { from: run.agent_model, to: j.model } } : {}) })),
     entries: page.flatMap((row) => entryOf(row, snapshot.targetUrl, goalText, personaKey) ?? []),
     olderThan: rows.length > TRAIL_PAGE ? Number(page[0]!.id) : null,
   };

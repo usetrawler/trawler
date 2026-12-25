@@ -39,6 +39,24 @@ export function turnsOf(config: { personas: { id: string }[]; goals: { id: strin
   return turns;
 }
 
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function turnsBuiltOn(config: { personas: { id: string; name: string }[]; goals: { id: string; personaId?: string; instruction: string }[] }, failed: number): number[] {
+  const turns = turnsOf(config);
+  const lost = new Set([turns[failed]?.personaId]);
+  const speaksOf = (instruction: string, id: string | undefined) => {
+    const name = config.personas.find((p) => p.id === id)?.name.trim();
+    return !!name && [name, name.split(/\s+/)[0]!].some((called) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(called)}(?![\\p{L}\\p{N}])`, "iu").test(instruction));
+  };
+  return turns.flatMap((turn, i) => {
+    if (i <= failed) return [];
+    const instructions = config.goals.filter((g) => turn.goalIds.includes(g.id)).map((g) => g.instruction);
+    if (!lost.has(turn.personaId) && !instructions.some((text) => [...lost].some((id) => speaksOf(text, id)))) return [];
+    lost.add(turn.personaId);
+    return [i];
+  });
+}
+
 export const MIN_SECRET_HEADER_LENGTH = 8;
 export const MAX_PERSONAS = 12;
 export const MAX_GOALS_PER_PERSONA = 20;

@@ -8,7 +8,7 @@ import { GOAL_SHARE, REVISITS_HINT, REVISITS_STOP, rolePrompt, sessionStatus, st
 import { runRoleSession } from "./role-session.ts";
 import { SecretScrubber } from "./secrets.ts";
 import { madeUpPassword, STANDBY } from "./session-tools.ts";
-import { proxyRefusal, reasoning, scriptedModel, text, toolCall } from "./testing.ts";
+import { declines, proxyRefusal, reasoning, scriptedModel, text, toolCall } from "./testing.ts";
 
 const project = ProjectConfigSchema.parse({
   name: "Acme",
@@ -278,6 +278,11 @@ describe("runRoleSession", () => {
     expect(result).toMatchObject({ stoppedBy: "error", error: "the model stopped calling tools 3 turns in a row" });
     expect(usage.steps).toBe(3);
     expect(events.at(-1)).toMatchObject({ type: "job_finished", stoppedBy: "error", error: "the model stopped calling tools 3 turns in a row" });
+  });
+
+  test("a model that keeps declining ends the session saying so", async () => {
+    const { result } = await run(scriptedModel([declines, declines, declines])).promise;
+    expect(result).toMatchObject({ stoppedBy: "error", error: "the model declined to go on: its provider's safety filter stopped it 3 turns in a row" });
   });
 
   test("does not spend anything when the shared budget is already exceeded", async () => {

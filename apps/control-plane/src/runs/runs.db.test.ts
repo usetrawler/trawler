@@ -1050,6 +1050,19 @@ describe("a team session", () => {
     await drain();
   });
 
+  test("a turn that ends in an error leaves the turns that do not need it", async () => {
+    await drain();
+    const mixed = ProjectConfigSchema.parse({ ...team, goals: [...team.goals.map((g) => (g.id === "submit" ? { ...g, personaId: "marco", instruction: "The rules are published." } : g.id === "review" ? { ...g, personaId: "priya", instruction: "The rules are read." } : { ...g, personaId: "marco", instruction: "The rules have a new line." }))] });
+    const id = await withOrg(t.db, "org-a", (tx) => createProject(tx, "org-a", mixed, keys));
+    await withOrg(t.db, "org-a", (tx) => startRun(tx, "org-a", id, keys, options));
+    await completeJob(t.db, (await claimPastChecks())!.token, { usage: usage(0), stoppedBy: "finish" });
+    const second = (await claimPastChecks())!;
+    expect(second).toMatchObject({ personaKey: "priya", turn: 1 });
+    await completeJob(t.db, second.token, { usage: usage(0), stoppedBy: "error", error: "the model declined" });
+    expect(await claimPastChecks()).toMatchObject({ kind: "role_session", personaKey: "marco", turn: 2 });
+    await drain();
+  });
+
   test("people take turns in the plan's order, each turn gets its goals and what happened before, and results stay with each person", async () => {
     await drain();
     const id = await withOrg(t.db, "org-a", (tx) => createProject(tx, "org-a", team, keys));

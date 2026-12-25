@@ -1,7 +1,8 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { APICallError, RetryError, wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware, type SystemModelMessage } from "ai";
-import { JOB_STOPPED, type JobUsage } from "@usetrawler/protocol";
+import { JOB_STOPPED, standInFor, type JobUsage } from "@usetrawler/protocol";
 
+type LanguageModelV4 = Parameters<typeof wrapLanguageModel>[0]["model"] & { doGenerate: ReturnType<typeof wrapLanguageModel>["doGenerate"] };
 type OpenRouterOptions = { provider?: Record<string, unknown> } & Record<string, unknown>;
 
 const PROVIDER_PREFERENCES = { data_collection: "deny" } as const;
@@ -45,6 +46,62 @@ export function createModel(opts: { modelId: string; apiKey: string; baseURL?: s
     model: provider(opts.modelId),
     middleware: denyDataCollection,
   });
+}
+
+export const DECLINED = "content-filter";
+
+const cannotUseThatModel = (err: unknown) => {
+  const last = lastAttempt(err);
+  return APICallError.isInstance(last) && (last.statusCode === 400 || last.statusCode === 403 || last.statusCode === 404);
+};
+
+export function withStandIn(model: LanguageModel, standIn: LanguageModel | undefined): LanguageModel {
+  if (!standIn || typeof model === "string" || typeof standIn === "string") return model;
+  let tookOver = false;
+  let declined: Awaited<ReturnType<LanguageModelV4["doGenerate"]>> | null = null;
+  return wrapLanguageModel({
+    model: model as LanguageModelV4,
+    middleware: {
+      specificationVersion: "v4",
+      wrapGenerate: async ({ doGenerate, params }) => {
+        if (!tookOver) {
+          const answer = await doGenerate();
+          if (answer.finishReason.unified !== DECLINED) return answer;
+          declined = answer;
+          tookOver = true;
+        }
+        const own = declined;
+        const answer = await Promise.resolve((standIn as LanguageModelV4).doGenerate(params)).catch((err: unknown) => {
+          if (own && cannotUseThatModel(err)) return null;
+          throw err;
+        });
+        declined = null;
+        if (!answer) {
+          tookOver = false;
+          return own!;
+        }
+        const add = (a: number | undefined, b: number | undefined) => (a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0));
+        return {
+          ...answer,
+          usage: {
+            ...answer.usage,
+            inputTokens: { ...answer.usage.inputTokens, total: add(own?.usage.inputTokens.total, answer.usage.inputTokens.total) },
+            outputTokens: { ...answer.usage.outputTokens, total: add(own?.usage.outputTokens.total, answer.usage.outputTokens.total) },
+          },
+          providerMetadata: {
+            ...answer.providerMetadata,
+            openrouter: { ...answer.providerMetadata?.openrouter, usage: { cost: (own ? stepCost(own) : 0) + stepCost(answer) } },
+            trawler: { standIn: standIn.modelId },
+          },
+        };
+      },
+    },
+  });
+}
+
+export function modelWithStandIn(modelId: string, create: (modelId: string) => LanguageModel): LanguageModel {
+  const other = standInFor(modelId);
+  return withStandIn(create(modelId), other === undefined ? undefined : create(other));
 }
 
 const needsCacheMarks = (model: LanguageModel) => /^~?anthropic\//.test(typeof model === "string" ? model : model.modelId);
@@ -92,6 +149,8 @@ export function tallyStep(
 ): number {
   const cost = stepCost(step);
   budget.add(cost);
+  const standIn = step.providerMetadata?.trawler as { standIn?: unknown } | undefined;
+  if (typeof standIn?.standIn === "string") usage.model = standIn.standIn;
   usage.steps += 1;
   usage.costUsd += cost;
   usage.inputTokens += step.usage.inputTokens ?? 0;
