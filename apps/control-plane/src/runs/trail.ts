@@ -12,7 +12,7 @@ export type TrailEntry = { id: number; turn: string; at: string } & (
   | { kind: "goal"; status: "reached" | "failed" | "not_attempted"; goal: string; note: string }
   | { kind: "finding"; findingKind: "defect" | "friction"; title: string; findingKey: string }
   | { kind: "blocked"; address: string; cause: string | null }
-  | { kind: "bot_protection"; vendor: string; page: string | null }
+  | { kind: "bot_protection"; vendor: string; page: string | null; captcha?: true }
 );
 
 export interface TrailTurn {
@@ -42,7 +42,7 @@ function entryOf(row: { id: string; job_id: string; at: Date; payload: unknown }
     case "goal_status": return { ...base, kind: "goal", status: e.outcome.status, goal: goalText.get(e.outcome.goal) ?? e.outcome.goal, note: e.outcome.note ?? "" };
     case "finding": return { ...base, kind: "finding", findingKind: e.finding.kind, title: e.finding.title, findingKey: `${personaKey}:${e.finding.id}` };
     case "blocked_request": return { ...base, kind: "blocked", address: hostOf(e.url), cause: e.cause ?? null };
-    case "bot_protection": return { ...base, kind: "bot_protection", vendor: e.vendor, page: pageLabel(withoutQuery(e.url), target) };
+    case "bot_protection": return { ...base, kind: "bot_protection", vendor: e.vendor, page: pageLabel(withoutQuery(e.url), target), ...(e.kind === "captcha" ? { captcha: true as const } : {}) };
     default: return null;
   }
 }

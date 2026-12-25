@@ -1,6 +1,7 @@
 export interface BotProtection {
   vendor: string;
   url: string;
+  kind?: "captcha";
 }
 
 export interface PageSignals {

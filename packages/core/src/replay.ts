@@ -39,6 +39,7 @@ export interface ReplayBrowser {
   fillField: FillField;
   screenshot?: () => Promise<Screenshot | null>;
   botProtection?: () => BotProtection | null;
+  captcha?: () => BotProtection | null;
   close?: () => Promise<void>;
 }
 
@@ -71,6 +72,7 @@ export async function runReplay(opts: {
   screenshot?: () => Promise<Screenshot | null>;
   keepScreenshot?: (findingId: string, shot: Screenshot) => void;
   botProtection?: () => BotProtection | null;
+  captcha?: () => BotProtection | null;
   openBrowser?: () => Promise<ReplayBrowser>;
   closeTimeoutMs?: number;
   look?: boolean;
@@ -87,7 +89,7 @@ export async function runReplay(opts: {
   const actors = new Map<string, Promise<Actor>>();
   const opened: ReplayBrowser[] = [];
   const open = async (id: string, first: boolean): Promise<Actor> => {
-    const browser = first ? { tools: opts.browserTools, fillField: opts.fillField, screenshot: opts.screenshot, botProtection: opts.botProtection } : await opts.openBrowser!();
+    const browser = first ? { tools: opts.browserTools, fillField: opts.fillField, screenshot: opts.screenshot, botProtection: opts.botProtection, captcha: opts.captcha } : await opts.openBrowser!();
     if (!first) opened.push(browser);
     const accountRef = together ? persona(id).accountRef : opts.accountRef;
     const queue = browserQueue(browser.tools);
@@ -138,10 +140,10 @@ export async function runReplay(opts: {
       const own = name === "type_own_password" ? actor.ownPassword : name === "sign_in" ? actor.sign_in : actor.queue.tools[name];
       if (!own?.execute) return `rejected: ${actor.name} ${name === "type_own_password" ? "has an account; use sign_in" : "cannot do that"}`;
       const out = await own.execute(input as never, options as never);
-      const met = actor.browser.botProtection?.() ?? null;
+      const met = actor.browser.botProtection?.() ?? actor.browser.captcha?.() ?? null;
       if (met && !stoppedAt) {
         stoppedAt = met;
-        emit({ type: "bot_protection", jobId, vendor: met.vendor, url: findingUrl(met.url) ?? "" });
+        emit({ type: "bot_protection", jobId, vendor: met.vendor, url: findingUrl(met.url) ?? "", ...(met.kind ? { kind: met.kind } : {}) });
       }
       return out;
     }),
@@ -231,7 +233,9 @@ export async function runReplay(opts: {
 function stoppedByBotProtection(met: BotProtection): ReplayObservation {
   return {
     completed: false,
-    observed: `The replay could not go on: ${met.vendor}'s bot-protection check at ${met.url} stopped it. A person in an ordinary browser gets past such a check, so it says nothing about the claim.`,
+    observed: met.kind === "captcha"
+      ? `The replay could not go on: it sent a form at ${met.url} that ${met.vendor} guards. Trawler's browser does not load captchas, so the product could not accept the form. A person in an ordinary browser gets past the captcha, so it says nothing about the claim.`
+      : `The replay could not go on: ${met.vendor}'s bot-protection check at ${met.url} stopped it. A person in an ordinary browser gets past such a check, so it says nothing about the claim.`,
     blockedAt: null,
     botProtection: met,
   };

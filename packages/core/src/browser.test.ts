@@ -73,6 +73,15 @@ beforeAll(async () => {
   secondOrigin = await listen(second);
   server = createServer((req, res) => {
     seen[req.url ?? ""] = req.headers;
+    const captchaPath = (req.url ?? "").split("?")[0]!;
+    if (captchaPath === "/captcha/403") {
+      res.statusCode = 403;
+      return res.end("Verification failed");
+    }
+    if (CAPTCHA_PAGES[captchaPath]) {
+      res.setHeader("content-type", "text/html");
+      return res.end(CAPTCHA_PAGES[captchaPath]);
+    }
     const html = (body: string) => {
       res.setHeader("content-type", "text/html");
       res.end(`<!doctype html><html><body>${body}</body></html>`);
@@ -667,6 +676,25 @@ afterAll(() => {
 
 const CLOUDFLARE_CHALLENGE = `<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div class="main-wrapper" role="main"><div class="main-content"><h1 class="zone-name-title h1">parabank.parasoft.com</h1><h2 class="h2" id="challenge-error-title">Verification is taking longer than expected. Check your Internet connection and refresh the page if the issue persists.</h2><div id="challenge-error-text">The verification process was blocked. Possible causes: Incompatible browser extension or network configuration.</div></div></div><script>(function(){window._cf_chl_opt={cvId: '3',cZone: "parabank.parasoft.com",cType: 'managed',cRay: '8c1f2a3b4c5d6e7f'};var cpo=document.createElement('script');cpo.src='/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1?ray=8c1f2a3b4c5d6e7f';document.getElementsByTagName('head')[0].appendChild(cpo);}());</script><div class="footer" role="contentinfo"><div class="footer-inner"><div class="clearfix diagnostic-wrapper"><div class="ray-id">Ray ID: <code>8c1f2a3b4c5d6e7f</code></div></div><div class="text-center" id="footer-text">Performance &amp; security by Cloudflare</div></div></div></body></html>`;
 
+const CAPTCHAS = {
+  turnstile: { vendor: "Cloudflare Turnstile", script: "https://challenges.cloudflare.com/turnstile/v0/api.js", marker: `<div class="cf-turnstile" data-sitekey="0x4AAA"></div>` },
+  recaptcha: { vendor: "reCAPTCHA", script: "https://www.google.com/recaptcha/api.js", marker: `<div class="g-recaptcha" data-sitekey="6Lc"></div>` },
+  hcaptcha: { vendor: "hCaptcha", script: "https://js.hcaptcha.com/1/api.js", marker: `<div class="h-captcha" data-sitekey="1000"></div>` },
+};
+const head = (c: { script: string }) => `<script src="${c.script}" async defer></script>`;
+const CAPTCHA_PAGES: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(CAPTCHAS).map(([name, c]) => [`/captcha/${name}`, `${head(c)}<form action="/captcha/refused/${name}"><input name="email" aria-label="Email"><button type="button">Show help</button>${c.marker}<button>Join</button></form><button>Elsewhere</button><a href="/plain">Plain</a>`])),
+  "/captcha/refused/turnstile": `${head(CAPTCHAS.turnstile)}<p>Verification failed</p><form>${CAPTCHAS.turnstile.marker}<button>Join</button></form>`,
+  "/captcha/refused/recaptcha": `${head(CAPTCHAS.recaptcha)}<p>Verification failed</p><form>${CAPTCHAS.recaptcha.marker}<button>Join</button></form>`,
+  "/captcha/refused/hcaptcha": `${head(CAPTCHAS.hcaptcha)}<p>Verification failed</p><form>${CAPTCHAS.hcaptcha.marker}<button>Join</button></form>`,
+  "/captcha/accepted": `${head(CAPTCHAS.turnstile)}<form method="post" action="/two">${CAPTCHAS.turnstile.marker}<button>Join</button></form>`,
+  "/captcha/error-page": `${head(CAPTCHAS.turnstile)}<form action="/captcha/403">${CAPTCHAS.turnstile.marker}<button>Join</button></form>`,
+  "/captcha/spa": `${head(CAPTCHAS.recaptcha)}<main><input aria-label="Email"><button onclick="document.title='shown'">Show help</button>${CAPTCHAS.recaptcha.marker}<button onclick="document.querySelector('p').textContent='Verification failed'">Join</button><p></p></main>`,
+  "/captcha/on-button": `${head(CAPTCHAS.recaptcha)}<form><button type="button" class="g-recaptcha" data-sitekey="6Lc" data-callback="send">Join</button></form>`,
+  "/captcha/page-wide": `${head(CAPTCHAS.recaptcha)}<form><input name="q"><input type="submit" name="s" value="Search"><input aria-label="Email">${CAPTCHAS.recaptcha.marker}<input type="submit" name="j" value="Join"></form>`,
+  "/captcha/no-script": `<form>${CAPTCHAS.turnstile.marker}<button>Join</button></form>`,
+};
+
 async function withBrowser(fn: (b: Browser, blocked: string[], dir: string) => Promise<void>, extra: Partial<Parameters<typeof openBrowser>[0]> = {}) {
   const blocked: string[] = [];
   const scrubber = new SecretScrubber();
@@ -798,6 +826,56 @@ describe("bot protection", () => {
       const page = await navigate(b, `${origin}/with-invisible-recaptcha`);
       expect(JSON.stringify(page)).not.toContain("### Bot protection");
       expect(b.botProtection?.()).toBeNull();
+    });
+  }, 60_000);
+});
+
+describe("a captcha on a form", () => {
+  const press = async (b: Browser, label: string) => {
+    const ref = new RegExp(`(?:link|button) \\\\"${label}\\\\"[^\\n]*?\\[ref=([a-z0-9]+)\\]`).exec(await snapshot(b))![1]!;
+    await b.tools.browser_click!.execute!({ element: label, target: ref }, ctx);
+    return b.captcha!();
+  };
+  const at = (path: string, label: string) => {
+    let met: ReturnType<NonNullable<Browser["captcha"]>> = null;
+    return withBrowser(async (b) => {
+      await navigate(b, `${origin}${path}`);
+      expect(b.captcha!()).toBeNull();
+      met = await press(b, label);
+    }).then(() => met);
+  };
+
+  test.each(Object.entries(CAPTCHAS))("%s holds back the form it sits in", async (name, { vendor }) => {
+    expect(await at(`/captcha/${name}`, "Join")).toEqual({ vendor, url: `${origin}/captcha/${name}`, kind: "captcha" });
+  }, 60_000);
+
+  test.each([
+    ["the product answers with an error page", "/captcha/error-page", "Cloudflare Turnstile"],
+    ["the form is a screen without a form element", "/captcha/spa", "reCAPTCHA"],
+    ["the captcha is the button itself", "/captcha/on-button", "reCAPTCHA"],
+    ["one form spans the whole page", "/captcha/page-wide", "reCAPTCHA"],
+  ])("a captcha holds the form back when %s", async (_when, path, vendor) => {
+    expect(await at(path, "Join")).toMatchObject({ vendor, kind: "captcha" });
+  }, 60_000);
+
+  test.each([
+    ["another button of the form", "/captcha/turnstile", "Show help"],
+    ["a button outside the form", "/captcha/turnstile", "Elsewhere"],
+    ["a link", "/captcha/turnstile", "Plain"],
+    ["another button of a screen without a form element", "/captcha/spa", "Show help"],
+    ["the search of a page-wide form", "/captcha/page-wide", "Search"],
+    ["a form the product accepted without the captcha", "/captcha/accepted", "Join"],
+    ["a form whose captcha script was never blocked", "/captcha/no-script", "Join"],
+  ])("%s is not held back", async (_what, path, label) => {
+    expect(await at(path, label)).toBeNull();
+  }, 60_000);
+
+  test("the next action is not held back by an earlier form", async () => {
+    await withBrowser(async (b) => {
+      await navigate(b, `${origin}/captcha/turnstile`);
+      expect(await press(b, "Join")).not.toBeNull();
+      await navigate(b, `${origin}/plain`);
+      expect(b.captcha!()).toBeNull();
     });
   }, 60_000);
 });

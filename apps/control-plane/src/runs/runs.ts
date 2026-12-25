@@ -535,7 +535,7 @@ export async function runSummary(tx: Tx, orgId: string, runId: string) {
       dismissal: dismissal.get(f.key) ?? null,
     })),
     goals: goals.map((g): SummaryGoal => ({ personaKey: g.persona_key, goal: g.goal, status: g.status, note: g.note, ...(blockerOf(g.blocked_by) ? { blockedBy: blockerOf(g.blocked_by)! } : {}) })),
-    botProtection: botProtection ? (({ vendor, url }) => ({ vendor, url }))(botProtection.payload as unknown as Extract<RunEvent, { type: "bot_protection" }>) : null,
+    botProtection: botProtection ? (({ vendor, url, kind }) => ({ vendor, url, ...(kind ? { kind } : {}) }))(botProtection.payload as unknown as Extract<RunEvent, { type: "bot_protection" }>) : null,
     browserFailures: browserFailuresOf(failures),
     target: snapshot.targetUrl,
     personas: snapshot.personas.map((p) => ({ id: p.id, name: p.name })),
