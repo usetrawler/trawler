@@ -36,6 +36,10 @@ describe("PlanWorkspace", () => {
     expect(render([ama, kwame], accounts)).toMatch(/aria-live="polite"[^>]*>2 people · 2 steps · All changes saved<\/p>/);
   });
 
+  it("keeps the phone layout to the screen's width, whatever its longest sign-in option", () => {
+    expect(render([ama], [])).toMatch(/<div class="grid grid-cols-1 [^"]*"><section [^>]*aria-labelledby="plan-people"/);
+  });
+
   it("shows the order of play across people, marks each new turn, and hides it for a single person", () => {
     const html = render([ama, kwame], accounts, [
       { id: "submit", instruction: "Submit a pitch.", personaId: "ama" },

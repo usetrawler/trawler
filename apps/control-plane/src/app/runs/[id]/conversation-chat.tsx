@@ -57,7 +57,8 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
   const person = (id: string | null) => people.find((p) => p.id === id);
   const items = chatItems(run, now);
   const messages = items.filter((i) => i.kind === "message");
-  const firstShown = all ? 0 : Math.max(0, items.findIndex((i) => i === messages[Math.max(0, messages.length - SHOWN)]));
+  const earlier = all ? 0 : Math.max(0, messages.length - SHOWN);
+  const firstShown = earlier > 0 ? items.indexOf(messages[earlier]!) : 0;
   const shown = items.slice(firstShown);
   const working = live ? run.jobs.find((j) => j.kind === "role_session" && j.status === "leased" && j.persona_key) : undefined;
   useEffect(() => {
@@ -88,8 +89,8 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
       </div>
       {(items.length > 0 || working) && (
         <ol className="flex flex-col gap-3.5" aria-live={live ? "polite" : undefined}>
-          {!all && firstShown > 0 && (
-            <li className="pl-[42px]"><button type="button" onClick={() => setAll(true)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Show the earlier {messages.length - Math.min(SHOWN, messages.length)} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
+          {earlier > 0 && (
+            <li className="pl-[42px]"><button type="button" onClick={() => setAll(true)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Show the earlier {earlier} {earlier === 1 ? "message" : "messages"}</button></li>
           )}
           {shown.map((item) => {
             if (item.kind === "message") {

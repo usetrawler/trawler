@@ -35,7 +35,7 @@ const project: ProjectLine = { id: "p1", name: "Acme", targetUrl: "https://app.a
 const recent: RunLine = {
   startedVia: null, origin: "app",
   id: "r7", number: 7, status: "failed", createdAt: new Date("2026-09-25T12:32:00Z"), costUsd: 0.4, tokenCap: null, tokensUsed: 0,
-  confirmed: 0, unchecked: false, goalsReached: 1, goalsTotal: 6, projectId: "p1", projectName: "Acme", projectSite: null, planName: null,
+  confirmed: 0, unchecked: false, goalsReached: 1, goalsChecked: 1, goalsTotal: 6, projectId: "p1", projectName: "Acme", projectSite: null, planName: null,
 };
 
 beforeEach(() => {

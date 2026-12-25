@@ -149,7 +149,7 @@ export function runView(s: RunSummary) {
   const coverage = coverageOf(personas.flatMap((p) => p.goals));
   const replaysAllFailed = defects.length > 0 && defects.every((f) => failedReplay(f));
   const refreshes = live || s.jobs.some((j) => j.status === "leased" || (j.status === "queued" && j.requested));
-  return { live, rejudging, refreshes, stages, personas, report, reported: defects.length, goalsReached, goalsTotal, unreachedGoals, coverage, headline: headline(s, report.confirmed.length, defects.length, replaysAllFailed, dismissed.some((f) => f.kind === "defect"), coverage) };
+  return { live, rejudging, refreshes, stages, personas, failure: failureOf(s), report, reported: defects.length, goalsReached, goalsTotal, unreachedGoals, coverage, headline: headline(s, report.confirmed.length, defects.length, replaysAllFailed, dismissed.some((f) => f.kind === "defect"), coverage) };
 }
 
 const STOPPED_BECAUSE: Record<CancelReason, string> = {
@@ -168,6 +168,14 @@ const STOPPED_BECAUSE: Record<CancelReason, string> = {
   nothing_to_test: NOTHING_TO_TEST,
 };
 
+const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+function failureOf(s: RunSummary): string | null {
+  if (s.status !== "failed") return null;
+  const error = s.jobs.find((j) => j.kind === "role_session" && j.status === "failed" && j.error?.trim())?.error;
+  return sentence(`The run failed: ${error?.trim().split("\n", 1)[0]!.trimEnd() ?? "no reason was recorded"}`);
+}
+
 function headline(s: RunSummary, confirmed: number, defects: number, replaysAllFailed: boolean, defectsDismissed: boolean, coverage: Coverage): string {
   const { status, cancelReason } = s;
   const checks = s.jobs.filter((j) => j.kind === "account_check");
@@ -175,7 +183,7 @@ function headline(s: RunSummary, confirmed: number, defects: number, replaysAllF
   if (status === "running") return checks.some((j) => OPEN.has(j.status)) ? "Checking that the test accounts can sign in." : "Your people are using the product.";
   if (status === "cancelled" && cancelReason === "account_refused") {
     const refused = checks.findLast((j) => j.status === "failed" && j.error?.startsWith(ACCOUNT_REFUSED))?.error?.trim() ?? "The product refused a test account";
-    return `${/[.!?]$/.test(refused) ? refused : `${refused}.`} Check that account on the plan and run again.`;
+    return `${sentence(refused)} Check that account on the plan and run again.`;
   }
   if (status === "cancelled" && cancelReason === "nothing_to_test") return "Nothing to test in the UI.";
   if (status === "cancelled" && cancelReason === "stopped_over_mcp" && s.stoppedVia) return `Stopped by ${s.stoppedVia.client} for ${s.stoppedVia.person} over MCP.`;

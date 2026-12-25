@@ -608,7 +608,7 @@ function PeopleColumn({ view, steps, onShow, title = view.live ? "Right now" : "
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col">
       <h2 id={id} className="font-medium">{title}</h2>
-      {intro && <p className="mb-1 text-sm text-muted">{intro}</p>}
+      {intro && <p className="mb-1 text-sm wrap-anywhere text-muted">{intro}</p>}
       {!view.live && <p className="text-sm text-muted">{outcome(view).people} {outcome(view).goals}</p>}
       <ul aria-label="People" className="mt-3">
         {view.personas.map((p, i) => {
@@ -831,7 +831,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
       </nav>
       <div id="run-findings" hidden={skipped || panel !== "findings"} className="pt-6">
         {nothingReported ? (
-          <PeopleColumn view={view} steps={stepsOf(run)} title="What was checked" intro="Nobody reported a defect. Open a person to see what they typed, clicked and got back." onShow={showPerson} />
+          <PeopleColumn view={view} steps={stepsOf(run)} title="What was checked" intro={`${view.failure ?? "Nobody reported a defect."} Open a person to see what they typed, clicked and got back.`} onShow={showPerson} />
         ) : (
         <div className="flex min-w-0 flex-col gap-10">
           <Group title="Confirmed" hint="Reproduced independently: a fresh agent followed the steps without seeing the report, and the judge agreed. Fix these." runNumber={run.number} numbers={numbers} openFirst={!view.live}
@@ -863,7 +863,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
       <div id="run-timeline" hidden={skipped || panel !== "timeline"} className="pt-6">
         {!skipped && <PullRequestPlan run={run} live={view.live} />}
         {view.live && <Stages stages={view.stages} />}
-        <TimelineLanes run={run} live={view.live} now={now} />
+        <TimelineLanes run={run} live={view.live} now={now} confirmed={report.confirmed.length} />
         <div className={`mt-10 grid gap-12 ${run.conversation ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
           {run.conversation && <ConversationChat run={run} live={view.live} now={now} />}
           <div className="flex min-w-0 flex-col gap-8">

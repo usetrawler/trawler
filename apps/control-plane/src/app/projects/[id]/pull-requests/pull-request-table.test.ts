@@ -6,7 +6,7 @@ import type { PullRequestLine } from "../../../../projects/project-home.ts";
 import { PullRequestTable } from "./pull-request-table.tsx";
 
 const run = (number: number, patch: Partial<RunLine> = {}): RunLine => ({
-  id: `r${number}`, number, status: "succeeded", createdAt: new Date(), costUsd: 0, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 0, goalsTotal: 0,
+  id: `r${number}`, number, status: "succeeded", createdAt: new Date(), costUsd: 0, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 0, goalsChecked: 0, goalsTotal: 0,
   projectId: "p1", projectName: "Recurro", projectSite: null, planName: null, startedVia: null, origin: "api", ...patch,
 });
 const render = (lines: PullRequestLine[]) => renderToStaticMarkup(createElement(PullRequestTable, { projectId: "p1", lines }));

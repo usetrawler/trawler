@@ -296,7 +296,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
   const steps = goals.length;
   return (
     <div className="flex flex-col gap-10">
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <section className="flex flex-col gap-3" aria-labelledby="plan-people">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="plan-people" className={sectionTitle}>People</h2>

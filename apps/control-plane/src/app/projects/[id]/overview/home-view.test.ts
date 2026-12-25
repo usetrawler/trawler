@@ -6,7 +6,7 @@ import type { OpenFinding, PullRequestLine } from "../../../../projects/project-
 import { ProjectHomeView } from "./home-view.tsx";
 
 const run = (number: number, patch: Partial<RunLine> = {}): RunLine => ({
-  id: `r${number}`, number, status: "succeeded", createdAt: new Date("2026-11-07T09:00:00Z"), costUsd: 0.2, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 3, goalsTotal: 4,
+  id: `r${number}`, number, status: "succeeded", createdAt: new Date("2026-11-07T09:00:00Z"), costUsd: 0.2, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 3, goalsChecked: 3, goalsTotal: 4,
   projectId: "p1", projectName: "Recurro", projectSite: null, planName: null, startedVia: null, origin: "app", ...patch,
 });
 const finding = (key: string, patch: Partial<OpenFinding> = {}): OpenFinding => ({ projectId: "p1", key, title: `Title ${key}`, severity: "high", person: "Maya", source: "PR #21", runNumber: 292, reportedAt: new Date("2026-11-07T10:00:00Z"), ...patch });

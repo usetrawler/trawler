@@ -7,7 +7,7 @@ import { FindingsView } from "./findings-view.tsx";
 
 const projects = [{ id: "p1", name: "Recurro", address: "localhost:8080" }, { id: "p2", name: "TodoMVC", address: "demo.playwright.dev" }, { id: "p3", name: "Swag Labs", address: "saucedemo.com" }];
 const finding = (projectId: string, key: string, patch: Partial<OpenFinding> = {}): OpenFinding => ({ projectId, key, title: `Title ${key}`, severity: "high", person: "Maya", source: "PR #21", runNumber: 292, reportedAt: new Date("2026-11-07T10:00:00Z"), ...patch });
-const live = { id: "r300", number: 300, status: "running", createdAt: new Date(), costUsd: 0, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 0, goalsTotal: 3, projectId: "p1", projectName: "Recurro", projectSite: null, planName: null, savedPlan: { name: "PR #24 v16", title: null }, startedVia: null, origin: "api" } satisfies RunLine;
+const live = { id: "r300", number: 300, status: "running", createdAt: new Date(), costUsd: 0, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 0, goalsChecked: 0, goalsTotal: 3, projectId: "p1", projectName: "Recurro", projectSite: null, planName: null, savedPlan: { name: "PR #24 v16", title: null }, startedVia: null, origin: "api" } satisfies RunLine;
 const render = (findings: OpenFinding[], going: RunLine[] = []) => renderToStaticMarkup(createElement(FindingsView, { workspace: "Acme", projects, findings, going }));
 
 test("findings are grouped by project in the panel's order, each group linking to its project and counting its findings", () => {

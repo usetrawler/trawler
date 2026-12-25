@@ -180,7 +180,7 @@ function Lane({ name, detail, tone, initialsText, children }: { name: string; de
   );
 }
 
-export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boolean; now: number }) {
+export function TimelineLanes({ run, live, now, confirmed }: { run: RunSummary; live: boolean; now: number; confirmed: number }) {
   const span = timelineSpan(run, now, live);
   if (!span) return null;
   const turns = turnsOfPeople(run.jobs, now);
@@ -228,7 +228,7 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
               </Lane>
             )}
             {verdicts.length > 0 && (
-              <Lane name="Judge" detail={`${verdicts.filter((v) => v.kind === "verdict" && v.verdict === "confirmed").length} confirmed`} tone={SYSTEM_TONE} initialsText="J">
+              <Lane name="Judge" detail={`${confirmed} confirmed`} tone={SYSTEM_TONE} initialsText="J">
                 {verdicts.map((m) => <Marker key={m.id} mark={m} left={at(ms(m.at)!)} tone={SYSTEM_TONE} findingNumber={findingNumber} />)}
               </Lane>
             )}

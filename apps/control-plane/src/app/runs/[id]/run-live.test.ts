@@ -588,3 +588,25 @@ test("a finished run without a single report shows what each person checked inst
   expect(text(findings(render(finished)))).not.toContain("What was checked");
   expect(text(findings(render(live)))).toContain("Nothing confirmed yet.");
 });
+
+test("the judge's lane counts the confirmed defects the page head counts, without the ones marked not a bug", () => {
+  const verdict = (id: string, findingKey: string) => ({ id, at: new Date("2026-09-25T19:50:00Z"), jobId: "j", jobKind: "judge", personaKey: null, kind: "verdict", findingKey, verdict: "confirmed" }) as RunSummary["marks"][number];
+  const dismissal = { reason: "It is meant to work so.", userId: "u1", at: new Date("2026-09-25T20:00:00Z"), by: "Ana Lopez", matched: null };
+  const html = render(summary({
+    ...finished,
+    jobs: finished.jobs.map((j) => ({ ...j, started_at: new Date("2026-09-25T19:41:00Z"), finished_at: new Date("2026-09-25T19:49:00Z") })),
+    findings: [...finished.findings, finding("ana:f3", "ana", { title: "The total includes tax", verdict: "confirmed", dismissal })],
+    marks: [verdict("1", "ana:f1"), verdict("2", "ana:f3")],
+  }));
+  expect(text(band(html))).toContain("1 of 2 reported confirmed");
+  expect(text(html)).toContain("J Judge 1 confirmed");
+});
+
+test("a failed run without a report says why it failed instead of that nobody reported a defect", () => {
+  const failedWith = (...errors: Array<string | null>) => text(render(summary({ status: "failed", jobs: errors.map((error, i) => job("role_session", "failed", { persona_key: ["ana", "lee"][i], error })) })));
+  const shown = failedWith("the product's address did not answer: 502 Bad Gateway", "the runner stopped answering");
+  expect(shown).toContain("What was checked The run failed: the product's address did not answer: 502 Bad Gateway. Open a person");
+  expect(shown).not.toContain("Nobody reported a defect");
+  expect(failedWith(null, "the browser failed 3 times in a row; last error: page crashed.\nCall log:\n- waiting")).toContain("The run failed: the browser failed 3 times in a row; last error: page crashed. Open a person");
+  expect(failedWith(null)).toContain("The run failed: no reason was recorded. Open a person");
+});

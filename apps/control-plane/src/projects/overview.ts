@@ -15,6 +15,7 @@ export interface RunLine {
   confirmed: number;
   unchecked: boolean;
   goalsReached: number;
+  goalsChecked: number;
   goalsTotal: number;
   projectId: string;
   projectName: string;
@@ -78,6 +79,7 @@ function runLines(tx: Tx, orgId: string) {
         .as("confirmed"),
       sql<boolean>`EXISTS (SELECT 1 FROM findings f WHERE f.run_id = r.id AND f.kind = 'defect' AND (f.filed_as IS NULL OR f.verdict = 'confirmed') AND f.same_as IS NULL AND NOT EXISTS (SELECT 1 FROM finding_dismissals d WHERE d.run_id = f.run_id AND d.finding_key = f.key)) AND NOT EXISTS (SELECT 1 FROM findings f WHERE f.run_id = r.id AND f.kind = 'defect' AND (f.filed_as IS NULL OR f.verdict = 'confirmed') AND f.same_as IS NULL AND NOT EXISTS (SELECT 1 FROM finding_dismissals d WHERE d.run_id = f.run_id AND d.finding_key = f.key) AND NOT (EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.id AND j.finding_key = f.key AND j.kind = 'replay' AND j.status = 'failed') AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.run_id = r.id AND j.finding_key = f.key AND j.kind = 'judge')))`.as("unchecked"),
       eb.selectFrom("goal_outcomes as g").select((g) => g.fn.countAll<string>().as("n")).whereRef("g.run_id", "=", "r.id").where("g.status", "=", "reached").as("goals_reached"),
+      eb.selectFrom("goal_outcomes as g").select((g) => g.fn.countAll<string>().as("n")).whereRef("g.run_id", "=", "r.id").where((g) => g.or([g("g.status", "=", "reached"), g.and([g("g.status", "=", "failed"), g("g.blocked_by", "=", "product")])])).as("goals_checked"),
       sql<number>`(SELECT count(*) FROM jsonb_array_elements(r.config_snapshot -> 'personas') p JOIN jsonb_array_elements(r.config_snapshot -> 'goals') g ON g ->> 'personaId' IS NULL OR g ->> 'personaId' = p ->> 'id')`.as("goals_total"),
     ]);
 }
@@ -88,7 +90,7 @@ function toLine(r: RunRow): RunLine {
   return {
     id: r.id, number: r.number, status: r.cancel_reason === "nothing_to_test" ? "skipped" : r.status, createdAt: r.created_at,
     costUsd: Number(r.cost_usd), tokenCap: r.token_cap === null ? null : Number(r.token_cap), tokensUsed: Number(r.tokens_used),
-    confirmed: Number(r.confirmed ?? 0), unchecked: !!r.unchecked, goalsReached: Number(r.goals_reached ?? 0), goalsTotal: Number(r.goals_total ?? 0),
+    confirmed: Number(r.confirmed ?? 0), unchecked: !!r.unchecked, goalsReached: Number(r.goals_reached ?? 0), goalsChecked: Number(r.goals_checked ?? 0), goalsTotal: Number(r.goals_total ?? 0),
     projectId: r.project_id, projectName: r.project_name, projectSite: r.name_shared ? siteOf(r.project_url) : null, planName: r.plan_shown ? r.plan_name : null,
     ...(r.saved_plan_name ? { savedPlan: { name: r.saved_plan_name, title: r.plan_title } } : {}),
     startedVia: viaOf(r.started_via), origin: originOf(r.created_by, r.started_via),

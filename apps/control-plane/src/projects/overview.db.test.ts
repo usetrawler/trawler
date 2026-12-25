@@ -95,7 +95,7 @@ test("the home page lists every project of the workspace, the most recently acti
   expect(projects[2]).toMatchObject({ id: acme, targetUrl: "https://app.acme.test/" });
   expect(projects[2]!.lastRun).toEqual({
     id: live.id, number: live.number, status: "running", createdAt: expect.any(Date),
-    costUsd: 0.02, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 0, goalsTotal: 6, projectId: acme, projectName: "Acme", projectSite: null, planName: null, savedPlan: { name: "Plan 1", title: null }, startedVia: null, origin: "app",
+    costUsd: 0.02, tokenCap: null, tokensUsed: 0, confirmed: 0, unchecked: false, goalsReached: 0, goalsChecked: 0, goalsTotal: 6, projectId: acme, projectName: "Acme", projectSite: null, planName: null, savedPlan: { name: "Plan 1", title: null }, startedVia: null, origin: "app",
   });
   expect(projects[1]!.lastRun).toMatchObject({ id: waiting.id, status: "queued", projectName: "Beta" });
 });
@@ -105,7 +105,7 @@ test("the workspace's runs are newest first across its projects, each with its p
   expect(history.runs.map((r) => r.id)).toEqual([waiting.id, live.id, latest.id, cancelled.id, capped.id, failed.id]);
   expect(history.runs[4]).toEqual({
     id: capped.id, number: capped.number, status: "stopped_budget", createdAt: expect.any(Date),
-    costUsd: 2, tokenCap: 100_000, tokensUsed: 120_000, confirmed: 1, unchecked: false, goalsReached: 2, goalsTotal: 6, projectId: acme, projectName: "Acme", projectSite: null, planName: null, savedPlan: { name: "Plan 1", title: null }, startedVia: null, origin: "app",
+    costUsd: 2, tokenCap: 100_000, tokensUsed: 120_000, confirmed: 1, unchecked: false, goalsReached: 2, goalsChecked: 2, goalsTotal: 6, projectId: acme, projectName: "Acme", projectSite: null, planName: null, savedPlan: { name: "Plan 1", title: null }, startedVia: null, origin: "app",
   });
   expect(history.runs[3]).toMatchObject({ status: "cancelled", projectId: beta, projectName: "Beta" });
   expect(history.runs[5]).toMatchObject({ status: "failed", confirmed: 0, unchecked: false, goalsReached: 0, goalsTotal: 6, costUsd: 0.1 });
@@ -222,6 +222,19 @@ test("a run keeps the number of goals it was started with after the plan changes
   await withOrg(t.db, "org-c", (tx) => replacePlan(tx, "org-c", changing, { personas: [{ id: "zed", name: "Zed", brief: "b" }], goals: [{ id: "one", instruction: "One thing." }] }));
   const history = await withOrg(t.db, "org-c", (tx) => workspaceRuns(tx, "org-c", { projectId: changing }));
   expect(history.runs[0]).toMatchObject({ goalsReached: 1, goalsTotal: 6 });
+});
+
+test("a run counts the same goals as checked as its page: the reached ones and those the product failed", async () => {
+  const counted = await project("org-e", "Counted", "https://counted.test/");
+  const run = await seedRun("org-e", counted, hoursAgo(1), { status: "succeeded", cost: 0.1 }, [], 2, 3);
+  const failedGoals = await withOrg(t.db, "org-e", (tx) => tx.selectFrom("goal_outcomes").select(["persona_key", "goal"]).where("run_id", "=", run.id).where("status", "=", "failed").execute());
+  await asSystem(t.db, async (tx) => {
+    for (const [i, blockedBy] of (["product", "setup"] as const).entries()) await tx.updateTable("goal_outcomes").set({ blocked_by: blockedBy }).where("run_id", "=", run.id).where("persona_key", "=", failedGoals[i]!.persona_key).where("goal", "=", failedGoals[i]!.goal).execute();
+  });
+  const row = (await withOrg(t.db, "org-e", (tx) => workspaceRuns(tx, "org-e", { projectId: counted }))).runs[0]!;
+  const page = runView((await withOrg(t.db, "org-e", (tx) => runSummary(tx, "org-e", run.id)))!);
+  expect(row).toMatchObject({ goalsReached: 2, goalsChecked: 3, goalsTotal: 6 });
+  expect({ checked: row.goalsChecked, total: row.goalsTotal }).toEqual({ checked: page.coverage.checked, total: page.coverage.total });
 });
 
 test("another organisation's projects and runs never appear", async () => {

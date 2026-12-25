@@ -44,7 +44,7 @@ test("a turn passes from one person to the next only when it starts after the ot
 });
 
 test("the lanes show each person's turns and marks, a judge lane, and a now line only while live", () => {
-  const html = renderToStaticMarkup(createElement(TimelineLanes, { run, live: false, now: T(9).getTime() }));
+  const html = renderToStaticMarkup(createElement(TimelineLanes, { run, live: false, now: T(9).getTime(), confirmed: 1 }));
   expect(html).toContain('id="timeline-lanes"');
   expect(html.match(/<li class="grid/g)).toHaveLength(4);
   expect(html).toMatch(/<span class="sr-only">Reached<!-- -->: <!-- -->Your household is created<\/span>|<span class="sr-only">Reached: Your household is created<\/span>/);
@@ -52,8 +52,9 @@ test("the lanes show each person's turns and marks, a judge lane, and a now line
   expect(html).toMatch(/<a href="#message-2" title="Devon, the invite is on its way\."/);
   expect(html).toContain(">Judge<");
   expect(html).toContain(">Judged confirmed<");
+  expect(html).toContain(">1 confirmed<");
   expect(html).not.toContain(">now<");
-  expect(renderToStaticMarkup(createElement(TimelineLanes, { run, live: true, now: T(9).getTime() }))).toContain(">now<");
+  expect(renderToStaticMarkup(createElement(TimelineLanes, { run, live: true, now: T(9).getTime(), confirmed: 1 }))).toContain(">now<");
 });
 
 test("the chat interleaves what people said with goals, findings and hand-offs, in time order", () => {
@@ -63,6 +64,18 @@ test("the chat interleaves what people said with goals, findings and hand-offs, 
   expect(html).toMatch(/<li id="message-2"/);
   expect(html).toContain("Maya hands over to Devon");
   expect(html).toMatch(/<a href="#finding-devon%3Af1"[^>]*><span[^>]*>1<\/span><span>Devon reported a defect<\/span><span[^>]*>The owner is not first<\/span><\/a>/);
+});
+
+test("the chat offers earlier messages only when it hides some, and says how many", () => {
+  const talk = (count: number) => renderToStaticMarkup(createElement(ConversationChat, { run: { ...run, conversationMessages: Array.from({ length: count }, (_, i) => ({ id: `m${i}`, at: T(1.5 + i / 10), personaKey: "maya", text: `Message ${i}` })) } as unknown as RunSummary, live: false, now: T(9).getTime() }));
+  for (const count of [0, 1, 8]) {
+    expect(talk(count)).not.toContain("Show the earlier");
+    expect(talk(count)).toContain("Your household is created");
+  }
+  expect(talk(9)).toContain(">Show the earlier 1 message<");
+  expect(talk(9)).not.toContain("Message 0");
+  expect(talk(9)).toContain("Message 1");
+  expect(talk(11)).toContain(">Show the earlier 3 messages<");
 });
 
 test("a person named in a message is set apart, with or without @, and the speaker's own name is not", () => {
@@ -133,7 +146,7 @@ test("a person's turns separated by a sliver of time draw as one bar, and a real
 });
 
 test("the axis, every lane and the overlay share one inset, so a mark on the run's first or last moment stays inside and no scrollbar appears", () => {
-  const html = renderToStaticMarkup(createElement(TimelineLanes, { run, live: true, now: T(9).getTime() }));
+  const html = renderToStaticMarkup(createElement(TimelineLanes, { run, live: true, now: T(9).getTime(), confirmed: 1 }));
   const tracks = html.match(/<span class="relative mx-5 block h-\[52px\]/g) ?? [];
   expect(tracks).toHaveLength(html.match(/<li class="grid/g)!.length);
   expect(html).toContain('<span class="relative mx-5 block h-5">');
@@ -141,6 +154,6 @@ test("the axis, every lane and the overlay share one inset, so a mark on the run
 });
 
 test("a person with no goals is said to have none yet only while the run is live", () => {
-  expect(renderToStaticMarkup(createElement(TimelineLanes, { run, live: false, now: T(9).getTime() }))).toMatch(/>no goals</);
-  expect(renderToStaticMarkup(createElement(TimelineLanes, { run, live: true, now: T(9).getTime() }))).toContain(">no goals yet<");
+  expect(renderToStaticMarkup(createElement(TimelineLanes, { run, live: false, now: T(9).getTime(), confirmed: 1 }))).toMatch(/>no goals</);
+  expect(renderToStaticMarkup(createElement(TimelineLanes, { run, live: true, now: T(9).getTime(), confirmed: 1 }))).toContain(">no goals yet<");
 });
