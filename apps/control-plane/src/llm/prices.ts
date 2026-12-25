@@ -7,6 +7,7 @@ export interface Price {
 
 const TTL_MS = 60 * 60 * 1000;
 const MAX_USD_PER_MTOK = 100_000;
+const LARGEST_USUAL_PROMPT = 64_000;
 let cache: { at: number; prices: Map<string, Price> } | undefined;
 let loading: Promise<Map<string, Price>> | undefined;
 
@@ -19,9 +20,9 @@ export function parseOpenRouterPrices(body: unknown): Map<string, Price> {
   const prices = new Map<string, Price>();
   const data = (body as { data?: unknown })?.data;
   if (!Array.isArray(data)) return prices;
-  for (const item of data as Array<{ id?: unknown; pricing?: { prompt?: unknown; completion?: unknown; overrides?: Array<{ prompt?: unknown; completion?: unknown }> } }>) {
+  for (const item of data as Array<{ id?: unknown; pricing?: { prompt?: unknown; completion?: unknown; overrides?: Array<{ prompt?: unknown; completion?: unknown; min_prompt_tokens?: unknown }> } }>) {
     if (typeof item?.id !== "string" || !item.pricing) continue;
-    const all = [item.pricing, ...(Array.isArray(item.pricing.overrides) ? item.pricing.overrides : [])];
+    const all = [item.pricing, ...(Array.isArray(item.pricing.overrides) ? item.pricing.overrides : []).filter((o) => !(typeof o?.min_prompt_tokens === "number" && o.min_prompt_tokens > LARGEST_USUAL_PROMPT))];
     const prompt = Math.max(...all.map((p) => usd(p.prompt)));
     const completion = Math.max(...all.map((p) => usd(p.completion)));
     if (!Number.isFinite(prompt) || !Number.isFinite(completion) || prompt > MAX_USD_PER_MTOK || completion > MAX_USD_PER_MTOK) continue;
