@@ -8,7 +8,7 @@ import { updatedSinceOpened } from "../../../components/updated-since-opened.ts"
 import { detectProvider, PROVIDER_LABEL, type Provider } from "../../../llm/provider-kinds.ts";
 import type { KeyInput } from "../../../llm/key-input.ts";
 import type { Price, PriceRange } from "../../../llm/prices.ts";
-import { DEFAULT_RUN, estimateUsd, FIRST_RUN_ON_US, STEPS } from "../../../runs/models.ts";
+import { DEFAULT_RUN, estimateUsd, FIRST_RUN_ON_US } from "../../../runs/models.ts";
 import { runPath, runTitle } from "../../../runs/status.ts";
 import { modelsForKeyAction, priceRangeAction, startRunAction, type ModelList, type StartState } from "./actions.ts";
 import { LegalLinks } from "../../../components/legal-links.tsx";
@@ -57,7 +57,6 @@ export function Estimate({ price, range, goalsPerTurn, personas, modelChosen }: 
           <p className="text-sm text-muted">{modelChosen ? `Without a price Trawler cannot count dollars, so the run stops after ${(DEFAULT_RUN.tokenCap / 1_000_000).toFixed(0)} million tokens instead. Watch your provider's billing.` : "Choose a model to see an estimate."}</p>
         </>
       )}
-      <p className="text-sm text-muted">A turn gets {STEPS.perGoal} steps for each of its goals and {STEPS.base} more, {DEFAULT_RUN.maxSteps} at most.</p>
     </div>
   );
 }
@@ -88,7 +87,7 @@ export function OnUs({ range, goalsPerTurn, personas }: { range: PriceRange | nu
     <>
       <input type="hidden" name="onUs" value="1" />
       <div className="flex flex-col gap-1 border-l-2 border-action pl-3">
-        <p className="text-sm">Your first run is on Trawler.</p>
+        <p className="text-lg font-medium">Free: your first run is on Trawler.</p>
         <p className="text-sm text-muted">Trawler pays for the model: {FIRST_RUN_ON_US.modelName}, up to {usd(FIRST_RUN_ON_US.budgetUsd)}, for up to {FIRST_RUN_ON_US.maxPeople} people. No key needed. After this run, runs are paid with your own model key.</p>
       </div>
       {range ? (
@@ -194,6 +193,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
   useEffect(() => setRefusalAtAnswer(refusal?.message), [state]);
   const shownError = state.error && (!state.refused || refusalAtAnswer === refusal?.message) ? state.error : null;
   const notice = refusal && shownError !== refusal.message ? refusal : null;
+  const going = refusal?.activeRun ? "One run at a time. Reload this page when it ends." : undefined;
   const estimate = price ? estimateUsd(range?.low ?? price, goalsPerTurn, range?.high ?? price) : null;
   const label = provider && provider !== "custom" ? PROVIDER_LABEL[provider] : null;
 
@@ -284,7 +284,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
       )}
       {personas > 1 && (
         <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="conversation" className="mt-1 accent-[var(--action)]" />
+          <input type="checkbox" name="conversation" className="mt-1" />
           <span>People work at the same time and talk to each other</span>
         </label>
       )}
@@ -292,15 +292,15 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
         <p className="text-sm text-muted">Confirmed when this product&apos;s first run started: it may be tested, and it is not a production system with real people&apos;s data.</p>
       ) : (
         <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="authorised" required checked={authorised} onChange={(e) => setAuthorised(e.target.checked)} className="mt-1 accent-[var(--action)]" />
+          <input type="checkbox" name="authorised" required checked={authorised} onChange={(e) => setAuthorised(e.target.checked)} className="mt-1" />
           <span>I am authorised to test this product. It is not a production system with real people&apos;s data.</span>
         </label>
       )}
       <LegalLinks lead="Hosted runs follow" />
       {shownError && <p role="alert" id="start-error" className="border-l-2 border-bad pl-3 text-sm text-bad">{shownError}<OpenRun run={state.activeRun} /></p>}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {(blocked ?? noKey) && <p id="start-blocked" className="text-sm text-muted">{blocked ?? noKey}</p>}
-        <Submit blocked={blocked ?? noKey} pending={pending} noticed={Boolean(notice)} checksKey={!onUs} />
+        {(blocked ?? noKey ?? going) && <p id="start-blocked" className="text-sm text-muted">{blocked ?? noKey ?? going}</p>}
+        <Submit blocked={blocked ?? noKey ?? going} pending={pending} noticed={Boolean(notice)} checksKey={!onUs} />
       </div>
     </form>
   );

@@ -37,7 +37,7 @@ export default async function ProjectHome({ params }: { params: Promise<{ id: st
       workspaceRuns(tx, orgId, { projectId: id, active: true, size: 10 }),
       workspaceRuns(tx, orgId, { projectId: id, size: 1 }),
       openFindings(tx, orgId, id),
-      projectPullRequests(tx, orgId, id, 3),
+      projectPullRequests(tx, orgId, id, 20),
     ]);
     return runState && { project, runState, counts, going: going.runs, latest: latest.runs[0], findings, pullRequests };
   });

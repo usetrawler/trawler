@@ -83,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <Link href={`/projects/${project.id}/features?plan=${planId}`} className="-my-2 inline-block py-2.5 underline underline-offset-4 hover:text-muted">Change features</Link>
             </div>
           </div>
-          {prPlans.length > 0 && <p className="text-sm text-muted">Pull request plans are written by the lead for each pull request and are read-only. Find them under <a href={`/projects/${id}/pull-requests`} className="text-ink underline underline-offset-4">Pull requests</a>.</p>}
+          {prPlans.length > 0 && <p className="text-sm text-muted">Pull request plans are written by Trawler for each pull request and are read-only. Find them under <a href={`/projects/${id}/pull-requests`} className="text-ink underline underline-offset-4">Pull requests</a>.</p>}
         </div>
         <PlanWorkspace
           key={planId}

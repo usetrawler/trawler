@@ -32,7 +32,7 @@ test("the estimate spans OpenRouter's providers, names the turns, and says how m
   const listed = { promptUsdPerMtok: 0.3, completionUsdPerMtok: 1.2 };
   const range = { low: { promptUsdPerMtok: 0.035, completionUsdPerMtok: 0.29 }, high: { promptUsdPerMtok: 0.375, completionUsdPerMtok: 1.2 } };
   expect(text({ price: listed, range, goalsPerTurn: [6, 6, 6, 6], personas: 4, modelChosen: true })).toBe(
-    "Estimated run $0.15–$2.55 4 people, plus about $0.08 for each defect that gets replayed. A turn gets 20 steps for each of its goals and 10 more, 120 at most.",
+    "Estimated run $0.15–$2.55 4 people, plus about $0.08 for each defect that gets replayed.",
   );
   expect(text({ price: listed, range: null, goalsPerTurn: [2, 1, 1], personas: 2, modelChosen: true })).toContain("2 people taking 3 turns");
   expect(text({ price: null, range: null, goalsPerTurn: [1], personas: 1, modelChosen: true })).toContain("the run stops after 3 million tokens instead");
@@ -43,11 +43,12 @@ test("the cap's hint says the last call can take a run slightly past it, as the 
   expect(html).toContain("Hard cap (USD). The run stops once it reaches it, and the last call can take it slightly past; findings so far are kept.");
 });
 
-test("a refusal known when the page opens is said above the form, with the live run to open, and Start still asks again", () => {
+test("a refusal known when the page opens is said above the form, with the live run to open, and Start waits for that run", () => {
   const html = renderToStaticMarkup(createElement(StartRun, { projectId: "p1", planId: "pl1", projectName: "Acme Invoices", personas: 2, keyHint: null, canManageKey: true, authorisedBefore: true, refusal: { message: "Run 0007 is still going on this project. Wait for it to finish or stop it, then start again.", activeRun: { id: "live-run", number: 7 } } }));
   expect(html).toContain('Run 0007 is still going on this project. Wait for it to finish or stop it, then start again. <a href="/runs/0007"');
   expect(html).toContain(">Open Run 0007</a>");
-  expect(html.match(/<button type="submit"[^>]*>/)?.[0]).not.toMatch(/\sdisabled=""/);
+  expect(html.match(/<button type="submit"[^>]*>/)?.[0]).toMatch(/\sdisabled=""/);
+  expect(html).toContain("One run at a time. Reload this page when it ends.");
 });
 
 test("while the first run on Trawler is left, Start offers it without key, model or cap fields, and even a member who cannot add a key may start it", () => {
@@ -58,7 +59,7 @@ test("while the first run on Trawler is left, Start offers it without key, model
   expect(html).not.toContain("Ask an owner or admin");
   expect(html).not.toMatch(/<button type="submit" disabled=""/);
   expect(html).not.toContain("Pay with your own model key instead");
-  expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Your first run is on Trawler.");
+  expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Free: your first run is on Trawler.");
 });
 
 test("the first run on Trawler says Trawler pays, what after, the fixed cap, and an estimate once the model's price is read", () => {

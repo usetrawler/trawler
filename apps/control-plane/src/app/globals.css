@@ -101,6 +101,11 @@
   }
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ink);
+}
+
 select {
   appearance: none;
   background-image: var(--chevron);

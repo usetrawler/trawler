@@ -204,7 +204,7 @@ describe("a whole run", () => {
       expect(before.report.couldNotJudge[0]).toMatchObject({ action: "judge_again", replayedAsDefect: true, reason: "Model error: No output generated." });
       expect(keys_(before.report.friction)).toEqual(["ana:f2", "lee:f1"]);
       expect(before.reported).toBe(0);
-      expect(before.headline).toMatch(/^No defects found/);
+      expect(before.headline).toMatch(/^No defects /);
       expect(await historyOf(summary.id)).toMatchObject({ confirmed: 0, unchecked: false });
 
       const after = await judgedAgain(summary.id, "confirmed");

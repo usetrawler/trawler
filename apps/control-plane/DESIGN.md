@@ -72,7 +72,8 @@ All from [`controls.ts`](src/components/controls.ts); never hand-roll a control 
   - `secondaryButton`: everything else, including every Save in Settings, Copy as issue, Not a bug, Run again, Revoke and Disconnect.
   - `dangerButton`: only the confirming step of something that cannot be undone (Remove the key, Revoke, Pause and stop Run 0017). The first click asks; the red button confirms; a quiet text button keeps.
   - `textButton` and plain underlined links: navigation and small actions inside text.
-- **Chips**: `chipOn` / `chipOff` for filters and the plan picker, 32px high.
+- **Chips**: `chipOn` / `chipOff` for filters and the plan picker, 32px high, 40px on a phone.
+- **Checkboxes and radios** are ink when checked, never orange; the rule is in `globals.css`.
 - **Focus**: a 2px ink outline with a 2px offset on every focusable element; fields show a darker border and a soft ring instead.
 - **Hit areas**: on a phone every link and button is at least 40px tall. A small inline link keeps its look and grows its hit area with `-my-2 inline-block py-2.5`.
 

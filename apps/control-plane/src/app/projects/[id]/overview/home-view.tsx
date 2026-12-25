@@ -10,6 +10,8 @@ const SHOWN_PULL_REQUESTS = 3;
 
 const sourceOf = (run: RunLine) => run.savedPlan?.name ?? run.planName;
 
+const confirmedFirst = (lines: PullRequestLine[]) => [...lines].sort((a, b) => Number(b.run.confirmed > 0) - Number(a.run.confirmed > 0));
+
 function Findings({ findings }: { findings: OpenFinding[] }) {
   if (findings.length === 0) return null;
   return (
@@ -73,7 +75,7 @@ export function ProjectHomeView({ projectId, runs, finished, findings, going, la
         {going.length > 0 ? <GoingRuns runs={going} /> : <Latest run={latest} />}
       </div>
       <Findings findings={findings} />
-      <PullRequests projectId={projectId} lines={pullRequests.slice(0, SHOWN_PULL_REQUESTS)} total={pullRequestCount} />
+      <PullRequests projectId={projectId} lines={confirmedFirst(pullRequests).slice(0, SHOWN_PULL_REQUESTS)} total={pullRequestCount} />
       {runs > 0 && <a href={`/projects/${projectId}/runs`} className="-my-2 w-fit py-2.5 text-sm underline underline-offset-4">View run history</a>}
     </div>
   );

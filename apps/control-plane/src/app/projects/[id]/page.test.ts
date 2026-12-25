@@ -108,7 +108,7 @@ test("the plan is the project's Plan tab, next to its Runs with their number, wi
   expect(tabs).toMatch(new RegExp(`<a href="/projects/${ID}/runs" class="[^"]*">Runs<span[^>]*>3</span></a>`));
   expect(state.counted).toEqual([["org-1", ID]]);
   expect(html).not.toContain('aria-label="Progress"');
-  expect(html).toMatch(new RegExp(`<a href="/runs/new\\?project=${ID}&amp;plan=[0-9a-f-]+"[^>]*>Start run<`));
+  expect(html).not.toContain(">Start run<");
   expect(html).toMatch(/<a href="https:\/\/app\.acme\.test\/"[^>]*>app\.acme\.test</);
   expect(html).not.toContain("Invoices.");
 });
@@ -160,7 +160,7 @@ test("pull request plans are not on the plan page: a line says the lead writes t
   state.prPlans = [PR, { ...PR, id: "55555555-5555-4555-8555-555555555555", name: "PR #577", number: 577, version: 1 }];
   const html = await render();
   expect(html).not.toContain("PR #578");
-  expect(html).toMatch(new RegExp(`Pull request plans are written by the lead for each pull request and are read-only\\. Find them under <a href="/projects/${ID}/pull-requests"[^>]*>Pull requests</a>`));
+  expect(html).toMatch(new RegExp(`Pull request plans are written by Trawler for each pull request and are read-only\\. Find them under <a href="/projects/${ID}/pull-requests"[^>]*>Pull requests</a>`));
   expect(html.match(/<nav aria-label="Project">.*?<\/nav>/)?.[0]).toMatch(/>Pull requests<span[^>]*>2<\/span>/);
   expect(html).toContain("Add plan");
 });

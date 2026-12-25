@@ -35,8 +35,8 @@ export function ProjectHead({ project, address, tab, counts, runState, planId, e
         flush
         action={editing ? undefined : (
           <>
-            <PauseRuns projectId={project.id} paused={runState.paused} liveRun={runState.liveRun} />
-            {!runState.paused && <PrimaryLink href={`/runs/new?project=${project.id}${planId ? `&plan=${planId}` : ""}`}>{onPrivateNetwork(project.targetUrl) ? "Run from CI" : "Start run"}</PrimaryLink>}
+            {(counts.runs > 0 || runState.paused) && <PauseRuns projectId={project.id} paused={runState.paused} liveRun={runState.liveRun} />}
+            {!runState.paused && tab !== "plan" && <PrimaryLink href={`/runs/new?project=${project.id}${planId ? `&plan=${planId}` : ""}`}>{onPrivateNetwork(project.targetUrl) ? "Run from CI" : "Start run"}</PrimaryLink>}
           </>
         )}
       />

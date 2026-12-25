@@ -20,7 +20,7 @@ test("a row leads with what was tested, then the run, project, plan, goals and c
   const [row] = rows(html);
   expect(row).toContain('href="/runs/0017"');
   expect(row).toContain('<time dateTime="2026-09-25T12:32:00.000Z">2026-09-25 12:32 UTC</time>');
-  expect(words(row!)).toContain("Filter invoices by cycle Run 0017 · Acme Invoices · PR #24 v5 · 2 of 3 goals · $3.08 3 confirmed");
+  expect(words(row!)).toContain("Filter invoices by cycle Run 0017 · Acme Invoices · PR #24 v5 · 2 of 3 goals worked · $3.08 3 confirmed");
 });
 
 test("a plan without its own title is the headline, inside the project the project is left out, and an absent plan is labelled", () => {
@@ -45,7 +45,7 @@ test("the result follows the run's state, with its tone, and the rows keep their
 
 test("unchecked findings remain distinct from zero, and a token cap displays usage in tokens", () => {
   const [row] = rows(render([line({ confirmed: 0, unchecked: true, tokenCap: 2_000_000, tokensUsed: 1_234_567 })]));
-  expect(words(row!)).toContain("2 of 3 goals · 1.23M tokens Not checked: every replay failed");
+  expect(words(row!)).toContain("2 of 3 goals worked · 1.23M tokens Not checked: every replay failed");
   expect(row).not.toContain("0 confirmed");
   expect(row).not.toContain("$");
 });

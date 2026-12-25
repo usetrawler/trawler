@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "../../../../components/app-shell.tsx";
+import { DocsLink } from "../../../../components/docs-link.tsx";
 import { ProjectHead } from "../../../../components/project-head.tsx";
 import { withOrg } from "../../../../db/tenancy.ts";
 import { projectHead } from "../../../../projects/overview.ts";
@@ -44,7 +45,7 @@ export default async function PullRequestsPage({ params }: { params: Promise<{ i
       <ProjectHead project={project} address={shell.workspace.projects.find((p) => p.id === id)?.address} tab="pull-requests" counts={counts} runState={runState} />
       <div className="flex flex-col gap-6">
         <p className="max-w-3xl text-muted">
-          Each pull request gets its own plan, written by the lead from the change and read-only. The project&apos;s own plans run on a pull request only with <code className="font-mono text-sm">--plan-mode regression</code> or <code className="font-mono text-sm">both</code>.
+          Trawler writes a plan for each pull request from what it changes. To run the project&apos;s own plans as well, <DocsLink page="docs/testing/pull-request-plans/#the-three-modes" className="text-ink underline underline-offset-4">change the mode in your CI job</DocsLink>.
         </p>
         <PullRequestTable projectId={id} lines={lines} />
         {earlier.length > 0 && (

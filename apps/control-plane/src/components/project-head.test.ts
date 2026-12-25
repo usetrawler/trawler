@@ -45,8 +45,15 @@ test("a new run opens the start page for this project", () => {
   expect(render("runs")).toMatch(/<a href="\/runs\/new\?project=p1"[^>]*>Start run<\/a>/);
 });
 
+test("before the first run there is nothing to pause, and the plan page leaves Start run to the plan itself", () => {
+  const fresh = renderToStaticMarkup(createElement(ProjectHead, { project, tab: "home", counts: { runs: 0, pullRequests: 0 }, runState: running }));
+  expect(fresh).not.toContain("Pause runs");
+  expect(fresh).toContain(">Start run<");
+  expect(render("plan")).not.toContain(">Start run<");
+});
+
 test("runs can be paused from the head, and a paused project says so above everything and offers Resume runs instead of a new run", () => {
-  const open = render("plan");
+  const open = render("runs");
   expect(open).toMatch(/<button type="button"[^>]*>Pause runs<\/button>/);
   expect(open).toContain(">Start run<");
   expect(open).not.toContain("are paused");

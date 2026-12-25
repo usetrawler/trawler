@@ -1,3 +1,4 @@
+import { primaryButton, secondaryButton } from "../../components/controls.ts";
 import { PageHead } from "../../components/page-head.tsx";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -25,7 +26,7 @@ export default async function NewProjectPage() {
       <AppShell shell={shell} current="new">
         <div className="flex max-w-3xl flex-col gap-4">
           <PageHead flush eyebrow={shell.workspace.name} title="New project" subtitle={<>This workspace has reached its project limit. {projectLimitMessage(limit.plan, limit.projects)}</>} />
-          <p><Link href="/" className="underline underline-offset-4 hover:text-ink">Go to Overview</Link></p>
+          <p className="flex flex-wrap gap-3"><Link href="/settings?section=billing" className={primaryButton}>See plans</Link><Link href="/" className={secondaryButton}>Go to Overview</Link></p>
         </div>
       </AppShell>
     );

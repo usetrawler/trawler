@@ -6,7 +6,7 @@ import { Icon } from "../../../components/icon.tsx";
 import { pageTitle } from "../../../components/page-head.tsx";
 import type { runView, StageState, PersonaState } from "../../../runs/report.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
-import { checkedLine } from "../../../runs/coverage.ts";
+import { workedLine } from "../../../runs/coverage.ts";
 import type { GoalBlocker } from "@usetrawler/protocol";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
 import { SEVERITY_TONE } from "../../../runs/severity.ts";
@@ -50,6 +50,8 @@ const label = "text-xs";
 
 type Person = View["personas"][number];
 
+const triedNothing = (p: Person) => p.state === "finished" && p.goals.every((g) => g.status === null);
+
 export function personLine(p: Person): string {
   const reached = p.goals.filter((g) => g.status === "reached").length;
   if (p.state === "reached") return p.goals.length === 1 ? "Reached the goal." : `Reached all ${p.goals.length} goals.`;
@@ -61,6 +63,7 @@ export function personLine(p: Person): string {
   if (p.state === "failed") return p.error ? `Could not finish: ${p.error}` : "Could not finish.";
   if (p.state === "cancelled") return p.hadTurn ? "Stopped before the end." : "Stopped before their turn.";
   if (p.state === "waiting") return p.hadTurn ? `Reached ${p.goals.filter((g) => g.status === "reached").length} of ${p.goals.length} so far; waiting for their next turn.` : "Waiting for their turn.";
+  if (triedNothing(p)) return "Left without trying a goal.";
   if (p.state === "standby") return "Goals done; on standby for the others.";
   if (p.state === "exploring") {
     const next = p.goals.find((g) => !g.status);
@@ -76,7 +79,7 @@ export function outcome(view: View): { people: string; goals: string } {
   const people = view.personas.length;
   return {
     people: `${everyGoal} of ${plural(people, "person", "people")} reached every goal.`,
-    goals: checkedLine(view.coverage, view.coverage.total, (n) => plural(n, "goal", "goals")),
+    goals: workedLine(view.coverage, view.coverage.total, (n) => plural(n, "goal", "goals")),
   };
 }
 
@@ -513,7 +516,7 @@ function RunMeta({ run, view, host, when }: { run: RunSummary; view: View; host:
   const confirmed = view.report.confirmed.length;
   const checked = view.live || status === "succeeded" || confirmed > 0;
   const parts = [
-    hasGoals && `${view.coverage.checked} of ${plural(view.coverage.total, "goal", "goals")} checked`,
+    hasGoals && `${view.coverage.reached} of ${plural(view.coverage.total, "goal", "goals")} worked`,
     checked && view.reported > 0 && `${confirmed} of ${view.reported} reported ${view.live ? "confirmed so far" : "confirmed"}`,
     !view.live && spentLine(run),
     host,
@@ -612,7 +615,7 @@ function PeopleColumn({ view, steps, onShow, title = view.live ? "Right now" : "
       {!view.live && <p className="text-sm text-muted">{outcome(view).people} {outcome(view).goals}</p>}
       <ul aria-label="People" className="mt-3">
         {view.personas.map((p, i) => {
-          const [state, tone] = PERSONA_LABEL[p.state];
+          const [state, tone] = triedNothing(p) ? ["No goal tried", "text-muted"] : PERSONA_LABEL[p.state];
           const reached = p.goals.filter((g) => g.status === "reached").length;
           const colour = toneOf(i);
           return (
@@ -831,7 +834,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
       </nav>
       <div id="run-findings" hidden={skipped || panel !== "findings"} className="pt-6">
         {nothingReported ? (
-          <PeopleColumn view={view} steps={stepsOf(run)} title="What was checked" intro="Nobody reported a defect. Open a person to see what they typed, clicked and got back." onShow={showPerson} />
+          <PeopleColumn view={view} steps={stepsOf(run)} title="What was checked" intro={run.status === "failed" ? "The run ended before anyone could report a defect, so it says nothing about the product." : "Nobody reported a defect. Open a person to see what they typed, clicked and got back."} onShow={showPerson} />
         ) : (
         <div className="flex min-w-0 flex-col gap-10">
           <Group title="Confirmed" hint="Reproduced independently: a fresh agent followed the steps without seeing the report, and the judge agreed. Fix these." runNumber={run.number} numbers={numbers} openFirst={!view.live}
