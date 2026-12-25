@@ -1,4 +1,5 @@
 "use client";
+import { errorNote, primaryButton, rowTitle, secondaryButton } from "../../components/controls.ts";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
@@ -34,10 +35,9 @@ async function reloadable(action: () => Promise<ChoiceState>): Promise<ChoiceSta
 export const joinWorkspace = (previous: ChoiceState, form: FormData) => reloadable(() => joinWorkspaceAction(previous, form));
 export const startOwnWorkspace = () => reloadable(() => startOwnWorkspaceAction());
 
-const choiceButton = "flex min-h-12 w-full items-center justify-center gap-2 rounded-md px-5 py-3 text-center text-sm aria-disabled:cursor-wait aria-disabled:opacity-60 sm:w-auto sm:whitespace-nowrap";
-const primary = `${choiceButton} bg-action text-[#17191c] transition hover:brightness-110`;
-const secondary = `${choiceButton} border border-line hover:border-ink`;
-const alert = "border-l-2 border-bad pl-3 text-sm text-bad focus:outline-none";
+const primary = `${primaryButton} w-full aria-disabled:cursor-wait sm:w-auto`;
+const secondary = `${secondaryButton} w-full aria-disabled:cursor-wait sm:w-auto`;
+const alert = `${errorNote} focus:outline-none`;
 
 export function WorkspaceChoice({ invitations }: { invitations: InvitationRow[] }) {
   const [joined, join, joining] = useActionState<ChoiceState, FormData>(joinWorkspace, {});
@@ -55,9 +55,9 @@ export function WorkspaceChoice({ invitations }: { invitations: InvitationRow[] 
       {invitations.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Invitations">
           {invitations.map((i) => (
-            <li key={i.id} className="flex flex-col gap-4 border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between">
+            <li key={i.id} className="flex flex-col gap-4 rounded-card bg-panel p-5 shadow-[0_0_0_1px_var(--line)] sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <h2 className="text-lg font-medium wrap-anywhere">{i.orgName}</h2>
+                <h2 className={rowTitle}>{i.orgName}</h2>
                 <p className="mt-1 text-sm text-muted wrap-anywhere">{invitedBy(i)}</p>
               </div>
               <form action={join} onSubmit={() => setSentFor(i.id)} className="sm:shrink-0">

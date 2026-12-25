@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { updatedSinceOpened } from "../../../components/updated-since-opened.ts";
 import { runPath, runTitle } from "../../../runs/status.ts";
 import { runAgainAction, type RunAgainState } from "./actions.ts";
-import { secondaryButton } from "../../../components/controls.ts";
+import { errorNote, secondaryButton } from "../../../components/controls.ts";
 
 export async function runAgain(previous: RunAgainState, form: FormData): Promise<RunAgainState> {
   try {
@@ -36,7 +36,7 @@ export function RunAgainButton({ runId, again }: { runId: string; again: RunAgai
 
 export function RunAgainError({ again }: { again: RunAgain }) {
   return again.error ? (
-    <p role="alert" className="max-w-md border-l-2 border-bad pl-3 text-sm text-bad">
+    <p role="alert" className={`max-w-md ${errorNote}`}>
       {again.activeRun ? <>{again.error} <a href={runPath(again.activeRun.number)} className="underline underline-offset-4 hover:text-ink">Open {runTitle(again.activeRun.number)}</a></> : again.error}
     </p>
   ) : null;

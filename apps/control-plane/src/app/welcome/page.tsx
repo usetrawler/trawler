@@ -1,4 +1,4 @@
-import { pageTitle } from "../../components/page-head.tsx";
+import { pageTitle } from "../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";

@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { primaryButton } from "../../../components/controls.ts";
+import { errorNote, primaryButton } from "../../../components/controls.ts";
 import { LocalTime } from "../../../components/local-time.tsx";
 import { confirmTestingAction } from "./actions.ts";
 
@@ -19,10 +19,10 @@ export function CiOnlyPanel({ projectId, projectName, host, confirmedAt }: { pro
       ) : (
         <>
           <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" name="authorised" required className="mt-1 accent-[var(--action)]" />
+            <input type="checkbox" name="authorised" required className="mt-1" />
             <span>I am authorised to test this product. It is not a production system with real people&apos;s data.</span>
           </label>
-          {state.error && <p role="alert" className="border-l-2 border-bad pl-3 text-sm text-bad">{state.error}</p>}
+          {state.error && <p role="alert" className={errorNote}>{state.error}</p>}
           <div>
             <button type="submit" disabled={pending} className={primaryButton}>
               Allow runs from CI

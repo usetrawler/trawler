@@ -129,8 +129,8 @@ test("a refuted defect is ruled out, tagged Refuted, and carries no reproduced m
 test("in Timeline, each person is listed with a mark, one line on how far they got, and every goal in view with its note", () => {
   const html = render(finished);
   const aside = text(html.slice(html.indexOf('id="run-timeline"')));
-  expect(aside).toContain("Goals 1 of 2 people reached every goal. 3 of 4 goals worked, 1 stopped by the product. A Ana Goal reached 2 of 2 goals Reached all 2 goals. ✓ Reached: Get an account. ✓ Reached: Send an invoice.");
-  expect(aside).toContain("L Lee Park Goal not reached 1 of 2 goals The invoice form never saved. ✓ Reached: Get an account. ✕ Not reached: Send an invoice. · the product stopped them — The invoice form never saved.");
+  expect(aside).toContain("Goals 1 of 2 people reached every goal. 3 of 4 goals worked, 1 stopped by the product. Ana Goal reached 2 of 2 goals Reached all 2 goals. ✓ Reached: Get an account. ✓ Reached: Send an invoice.");
+  expect(aside).toContain("Lee Park Goal not reached 1 of 2 goals The invoice form never saved. ✓ Reached: Get an account. ✕ Not reached: Send an invoice. · the product stopped them — The invoice form never saved.");
   expect(aside).not.toContain("Each goal");
 });
 
@@ -139,8 +139,8 @@ test("a live run shows its cost against the cap, the four stages, each person an
   expect(text(head(html))).toContain("app.acme.test · started 2026-09-25 19:40 UTC");
   expect(text(html)).toContain("Live cost $0.84 of $2.00 cap");
   expect(text(html)).toContain("Use : In progress Replay : Waiting Judge : Waiting Report : Waiting");
-  expect(text(html)).toContain("Right now A Ana Goal reached 2 of 2 goals Reached all 2 goals.");
-  expect(text(html)).toContain("L Lee Park Exploring 0 of 2 goals Working on: Get an account.");
+  expect(text(html)).toContain("Right now Ana Goal reached 2 of 2 goals Reached all 2 goals.");
+  expect(text(html)).toContain("Lee Park Exploring 0 of 2 goals Working on: Get an account.");
   expect(text(html)).toContain("Safe to leave. The run keeps going in the background.");
   expect(html).toMatch(/<button type="button"[^>]*>Stop run<\/button>/);
   expect(html).not.toContain("Run again");
@@ -442,7 +442,7 @@ test("an account the beta list will refuse is told so in place of Run again and 
   const html = renderToStaticMarkup(createElement(RunLive, { initial: JSON.parse(JSON.stringify({ run, view: runView(run) })), closedBeta: message }));
   expect(html).not.toMatch(/>Run again/);
   expect(html).toContain(">Start run</a>");
-  expect(html).toContain(`<p class="mt-3 max-w-md self-end border-l-2 border-warn pl-3 text-sm max-wide:self-start">${message}</p>`);
+  expect(html).toContain(`<p class="mt-3 max-w-md self-end max-wide:self-start notice notice-warn text-sm">${message}</p>`);
   const [unjudged] = rows(html, "Unverified");
   expect(unjudged).not.toContain(">Judge again</button>");
   expect(unjudged).toContain(`<p class="text-sm text-muted">${message}</p>`);

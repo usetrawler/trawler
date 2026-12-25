@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { BrandMark } from "../components/brand-mark.tsx";
-import { primaryButton } from "../components/controls.ts";
-import { pageTitle } from "../components/page-head.tsx";
+import { pageTitle, primaryButton } from "../components/controls.ts";
 import { ThemeToggle } from "../components/theme-toggle.tsx";
 import { RequestedPath } from "./requested-path.tsx";
 
@@ -14,7 +13,7 @@ export default function NotFound() {
     <div className="flex min-h-dvh flex-col">
       <title>{TITLE}</title>
       <header className="flex items-center justify-between gap-4 px-4 py-4 md:px-8">
-        <a href="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+        <a href="/" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight">
           <BrandMark className="size-6" />
           trawler
         </a>

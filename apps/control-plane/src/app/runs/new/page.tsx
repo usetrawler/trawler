@@ -1,3 +1,4 @@
+import { sectionTitle, warnNote } from "../../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -32,7 +33,7 @@ function WhoSignsIn({ people, accounts, planHref, fromCi }: { people: Person[]; 
   return (
     <section aria-labelledby="who-signs-in" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="who-signs-in" className="font-medium">Who signs in</h2>
+        <h2 id="who-signs-in" className={sectionTitle}>Who signs in</h2>
         <a href={planHref} className="-my-2 inline-block py-2.5 text-sm text-muted underline underline-offset-4 hover:text-ink">Edit people and accounts</a>
       </div>
       {fromCi ? (
@@ -90,7 +91,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
         {ciOnly ? (
           <CiOnlyPanel key={id} projectId={id} projectName={project.name} host={new URL(project.target_url).host} confirmedAt={confirmedAt?.toISOString() ?? null} />
         ) : runState.paused ? (
-          <p role="status" className="border-l-2 border-warn pl-3 text-sm">
+          <p role="status" className={warnNote}>
             Runs on this project are paused{runState.liveRun ? <>, and <a href={runPath(runState.liveRun.number)} className="underline underline-offset-4">{runTitle(runState.liveRun.number)}</a> is still stopping</> : null}. Resume them from the <a href={`/projects/${id}/overview`} className="underline underline-offset-4">project</a> to start one.
           </p>
         ) : (

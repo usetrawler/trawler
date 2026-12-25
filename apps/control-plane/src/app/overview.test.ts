@@ -15,14 +15,13 @@ const fresh: ProjectLine = { id: "p2", name: "Globex", targetUrl: "https://shop.
 const finding = (projectId: string, key = "f1"): OpenFinding => ({ projectId, key, title: "Totals are wrong", severity: "high", person: "Maya", source: "Plan 1", runNumber: 9, reportedAt: new Date("2026-09-25T12:40:00Z") });
 
 const render = (projects: ProjectLine[], recent: RunLine[] = [], findings: OpenFinding[] = [], going: RunLine[] = []) =>
-  renderToStaticMarkup(createElement(Overview, { workspace: "acme-org", projects, recent, findings, going }));
+  renderToStaticMarkup(createElement(Overview, { projects, recent, findings, going }));
 
 describe("Overview", () => {
-  it("names the workspace, says what is open and lists projects with their latest result", () => {
+  it("says what is open and lists projects with their latest result", () => {
     const html = render([acme, fresh], [], [finding("p1")]);
-    expect(html).toContain(">acme-org</div>");
     expect(html).toContain(">1 confirmed defect is open, in Acme Invoices.</h1>");
-    expect(html).toMatch(/<a href="\/findings"[^>]*>See all findings<\/a>/);
+    expect(html).toMatch(/<a href="\/findings"[^>]*>See all open defects<\/a>/);
     expect(html).toContain('<ul aria-label="Projects"');
     expect(html).toContain('href="/projects/p1/overview"');
     expect(html).toContain('href="/projects/p2/overview"');

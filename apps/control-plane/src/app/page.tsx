@@ -22,7 +22,7 @@ export default async function Home() {
   const shell = await shellFor(member);
   return (
     <AppShell shell={shell} current="overview">
-      <Overview workspace={member.orgName} projects={projects} recent={recent.runs} findings={findings} going={going.runs} />
+      <Overview projects={projects} recent={recent.runs} findings={findings} going={going.runs} />
     </AppShell>
   );
 }

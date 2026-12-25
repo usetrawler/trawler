@@ -1,12 +1,13 @@
 "use client";
+import { Cursor } from "../../../components/person.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chipOff, chipOn } from "../../../components/controls.ts";
+import { chipOff, chipOn, secondaryButton, sectionTitle } from "../../../components/controls.ts";
 import { ClockTime } from "../../../components/local-time.tsx";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
 import type { Trail, TrailEntry, TrailTurn } from "../../../runs/trail.ts";
 import { mergeEarlier, mergeNewest, shownEntry, TOOL_LABEL, trailAnchor, turnEnd } from "./trail-helpers.ts";
-import { letterOf, toneOf, type PersonTone } from "./person-tones.ts";
+import { toneOf, type PersonTone } from "./person-tones.ts";
 
 export type StoryFilter = { person: string } | "everyone" | "conversation" | "milestones";
 
@@ -148,11 +149,11 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
       <li>
         <div className={`${cell} text-muted`}>
           <span className="pt-0.5 font-mono text-xs"><ClockTime iso={row.at} /></span>
-          <span className="min-w-0 break-words">{what}{row.page && <> on <span className="font-mono text-[13px]">{row.page}</span></>}</span>
+          <span className="min-w-0 break-words">{what}{row.page && <> on <span className="font-mono text-xs">{row.page}</span></>}</span>
           {row.count > 1 ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-xs underline-offset-4 hover:text-ink hover:underline">{open ? "Hide" : "Show"}</button> : <span className="text-xs">step</span>}
         </div>
         {open && (
-          <ol className="border-b border-line py-1 pl-[4.25rem] text-[13px] text-muted">
+          <ol className="border-b border-line py-1 pl-[4.25rem] text-xs text-muted">
             {row.entries.map((e) => <li key={e.id} className="py-0.5"><span className="font-mono text-xs">Step {e.step}</span> {e.tool ? TOOL_LABEL[e.tool] ?? e.tool : "No tool"}</li>)}
           </ol>
         )}
@@ -163,7 +164,7 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
   const tone = people.find((p) => p.id === e.personaKey)?.tone;
   const kindLabel = e.kind === "message" ? "said" : e.kind === "note" ? "note" : e.kind === "finding" ? "open" : "";
   return (
-    <li className={`${cell} ${e.kind === "goal" || e.kind === "finding" ? "text-[15px]" : ""}`}>
+    <li className={`${cell} ${e.kind === "goal" || e.kind === "finding" ? "text-sm" : ""}`}>
       <span className="pt-0.5 font-mono text-xs text-muted"><ClockTime iso={e.at} /></span>
       <span className="min-w-0 break-words">
         {e.kind === "message" && <><span aria-hidden className="font-semibold" style={{ color: tone?.text }}>“</span>{e.text}<span aria-hidden className="font-semibold" style={{ color: tone?.text }}>”</span></>}
@@ -195,7 +196,7 @@ export function StoryList({ groups, people, ref }: { groups: StoryGroup[]; peopl
         return (
           <li key={g.key} className="relative pb-5 pl-[42px]">
             <span aria-hidden className="absolute top-[34px] bottom-0 left-[14px] w-0.5 rounded" style={{ background: who?.tone.tint }} />
-            <span aria-hidden className="absolute top-0 left-0 grid size-[30px] place-items-center rounded-full text-xs font-semibold" style={{ background: who?.tone.bar, color: who?.tone.onBar }}>{letterOf(who?.name ?? "?")}</span>
+            <span aria-hidden className="absolute top-1 left-1.5"><Cursor tone={who?.tone} className="size-[18px]" /></span>
             <p className="pt-1 text-sm text-muted">
               <b className="font-medium text-ink">{who?.name ?? "Someone"}</b>
               {g.turn && several && <> · turn {g.turn.number}</>} · <ClockTime iso={g.from} />{g.to !== g.from && <>–<ClockTime iso={g.to} /></>}
@@ -225,12 +226,12 @@ export function Story({ run, live, pulse, active, filter, onFilter }: { run: Run
   const personFilter = typeof filter === "object" ? filter.person : null;
   return (
     <section aria-labelledby="story" className="flex flex-col gap-3">
-      <h2 id="story" className="font-medium">What happened, step by step</h2>
+      <h2 id="story" className={sectionTitle}>What happened, step by step</h2>
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={filter === "everyone"} onClick={() => onFilter("everyone")} className={chip(filter === "everyone")}>Everyone</button>
         {people.map((p) => (
           <button key={p.id} id={trailAnchor(p.id)} type="button" aria-pressed={personFilter === p.id} onClick={() => onFilter({ person: p.id })} className={`${chip(personFilter === p.id)} scroll-mt-24`}>
-            <span aria-hidden className="size-2 rounded-full ring-1 ring-current/40" style={{ background: p.tone.bar }} />{p.name}
+            <Cursor tone={p.tone} className="size-3" />{p.name}
           </button>
         ))}
         {run.conversation && <button type="button" aria-pressed={filter === "conversation"} onClick={() => onFilter("conversation")} className={chip(filter === "conversation")}>Only the conversation</button>}
@@ -239,7 +240,7 @@ export function Story({ run, live, pulse, active, filter, onFilter }: { run: Run
       {failed.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span role="alert" className="text-bad">What {failed.map((id) => people.find((p) => p.id === id)?.name ?? id).join(" and ")} did could not be loaded.</span>
-          <button type="button" onClick={() => { list.current?.focus(); void load(); }} className="h-10 rounded-md border border-line bg-panel px-4 hover:border-muted">Try again</button>
+          <button type="button" onClick={() => { list.current?.focus(); void load(); }} className={secondaryButton}>Try again</button>
         </div>
       )}
       {earlierFailed && <p role="alert" className="text-sm text-bad">Earlier steps could not be loaded. Choose Show earlier to try again.</p>}

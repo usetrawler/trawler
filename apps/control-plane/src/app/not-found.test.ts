@@ -11,7 +11,7 @@ const header = (html: string) => html.match(/<header[^>]*>(?:(?!<\/header>).)*<\
 test("a missing page says so in one calm title, shows the address asked for, and leads back into the app first", () => {
   const html = render();
   expect(html).toContain(">Error 404</p>");
-  expect(html).toMatch(/<h1 class="[^"]*\bmd:text-\[28px\][^"]*">This page does not exist\.<\/h1>/);
+  expect(html).toMatch(/<h1 class="[^"]*\btext-3xl\b[^"]*">This page does not exist\.<\/h1>/);
   expect(html).toContain(">The address may be wrong, or the page may have moved.</p>");
   expect(html).toMatch(/<code [^>]*class="[^"]*\bfont-mono\b/);
   expect([...html.matchAll(/<a href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((m) => [m[1], m[2]!.replace(/<[^>]+>/g, "")])).toEqual([

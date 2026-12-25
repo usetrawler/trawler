@@ -2,7 +2,7 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { startTransition, useActionState, useEffect, useReducer, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { field } from "../../components/controls.ts";
+import { field, rowTitle } from "../../components/controls.ts";
 import { LocalTime } from "../../components/local-time.tsx";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { changeRoleAction, inviteMemberAction, removeMemberAction, revokeInvitationAction, type MembersState } from "./actions.ts";
@@ -202,7 +202,7 @@ export function Members({ members, invitations, canManage, signInAt }: { members
 
       {invitations.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-line pt-4">
-          <h3 className="font-medium">Invited</h3>
+          <h3 className={rowTitle}>Invited</h3>
           <ul className="flex flex-col gap-2">
             {invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -284,7 +284,7 @@ export function InviteForm({ state, shown, action, held, inviting, onSent, signI
         startTransition(() => action(data));
       }}
       className="flex flex-col gap-3 border-t border-line pt-4">
-      <h3 className="font-medium">Invite someone</h3>
+      <h3 className={rowTitle}>Invite someone</h3>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 basis-64 flex-col gap-2">
           <span className="text-sm text-muted">Email</span>

@@ -23,7 +23,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
   return (
     <AppShell shell={shell} current="runs">
       <RunsView
-        head={<PageHead eyebrow={shell.workspace.name} title="All runs" action={<PrimaryLink href={shell.workspace.projects.length > 0 ? "/runs/new" : "/new"}>Start run</PrimaryLink>} />}
+        head={<PageHead title="All runs" action={<PrimaryLink href={shell.workspace.projects.length > 0 ? "/runs/new" : "/new"}>Start run</PrimaryLink>} />}
         basePath="/runs"
         show={show} origin={origin} counts={counts} runs={history.runs} olderThan={history.olderThan} paged={before !== undefined}
       />

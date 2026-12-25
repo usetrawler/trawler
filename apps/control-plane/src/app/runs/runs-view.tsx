@@ -57,8 +57,8 @@ export function RunsView({ head, basePath, show, origin = "any", counts, runs, o
       {runs.length === 0 ? <p className="py-6 text-muted">{paged ? "There are no older runs here." : origin !== "any" ? "No run here was started this way." : (scope === "project" ? EMPTY_PROJECT : EMPTY)[show]}</p> : <RunTable runs={runs} project={scope === "workspace"} />}
       {(paged || olderThan !== null) && (
         <nav aria-label="Run history pages" className="mt-5 flex flex-wrap justify-between gap-3">
-          {paged ? <a href={href(show)} className="underline underline-offset-4 hover:text-action-ink">Newest runs</a> : <span />}
-          {olderThan !== null && <a href={href(show, olderThan)} className="underline underline-offset-4 hover:text-action-ink">Older runs</a>}
+          {paged ? <a href={href(show)} className="underline underline-offset-4 hover:text-muted">Newest runs</a> : <span />}
+          {olderThan !== null && <a href={href(show, olderThan)} className="underline underline-offset-4 hover:text-muted">Older runs</a>}
         </nav>
       )}
     </div>

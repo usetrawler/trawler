@@ -1,3 +1,4 @@
+import { sectionTitle } from "../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -27,7 +28,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </p>
       </section>
       <section aria-labelledby="sign-in-heading" className="flex flex-col gap-4 rounded-xl bg-panel p-6 shadow-[0_0_0_1px_var(--line)]">
-        <h2 id="sign-in-heading" className="font-medium">Sign in</h2>
+        <h2 id="sign-in-heading" className={sectionTitle}>Sign in</h2>
         {error && <p role="alert" className="text-sm text-bad">Signing in did not work. Please try again.</p>}
         <SignInButtons providers={signInProviders()} />
         <LegalLinks lead="By signing in you accept" />

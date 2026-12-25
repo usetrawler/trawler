@@ -41,7 +41,7 @@ export interface NavProject {
   id: string;
   name: string;
   address: string;
-  live?: boolean;
+  going?: { number: number; live: boolean };
 }
 
 export const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
@@ -164,19 +164,18 @@ export async function runCounts(tx: Tx, orgId: string, projectId?: string, planI
 }
 
 export async function workspaceNav(tx: Tx, orgId: string): Promise<{ projects: NavProject[] }> {
-  const projects = await tx
-    .selectFrom("projects as p")
-    .where("p.org_id", "=", orgId)
-    .select((eb) => [
-      "p.id", "p.name", "p.target_url",
-      eb.exists(eb.selectFrom("runs as r").select("r.id").whereRef("r.project_id", "=", "p.id").where("r.status", "in", ["queued", "running"])).as("live"),
-    ])
-    .execute();
+  const projects = await tx.selectFrom("projects").where("org_id", "=", orgId).select(["id", "name", "target_url"]).execute();
+  const active = await tx.selectFrom("runs").where("org_id", "=", orgId).where("status", "in", ["queued", "running"]).select(["project_id", "number", "status"]).orderBy("number", "desc").execute();
+  const going = (projectId: string) => {
+    const own = active.filter((r) => r.project_id === projectId);
+    const run = own.find((r) => r.status === "running") ?? own[0];
+    return run ? { going: { number: run.number, live: run.status === "running" } } : {};
+  };
   const named = namesUsed(projects);
   return {
     projects: projects
       .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.target_url.localeCompare(b.target_url) || a.id.localeCompare(b.id))
-      .map((p) => ({ id: p.id, name: p.name, address: named.get(p.name)! > 1 ? siteOf(p.target_url) : hostOf(p.target_url), ...(p.live ? { live: true } : {}) })),
+      .map((p) => ({ id: p.id, name: p.name, address: named.get(p.name)! > 1 ? siteOf(p.target_url) : hostOf(p.target_url), ...going(p.id) })),
   };
 }
 

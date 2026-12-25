@@ -139,7 +139,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
   const content = await CONTENT[section]({ member });
   return (
     <AppShell shell={await shellFor(member)} current="settings">
-      <PageHead eyebrow={member.orgName} title="Settings" flush />
+      <PageHead title="Settings" flush />
       <SettingsNav current={section} />
       <div className="flex max-w-3xl min-w-0 flex-col gap-8">
         {content}

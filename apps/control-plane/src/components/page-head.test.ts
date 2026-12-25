@@ -7,5 +7,5 @@ test("a title and eyebrow without spaces break anywhere rather than push the pag
   const html = renderToStaticMarkup(createElement(PageHead, { eyebrow: "Runs · a-very-long-preview-host.vercel.app", title: "PaymentsDashboardStaging" }));
   expect(html).toMatch(/<div class="[^"]*\bwrap-anywhere\b[^"]*">Runs · a-very-long-preview-host\.vercel\.app<\/div>/);
   expect(html).toMatch(/<h1 class="[^"]*\bwrap-anywhere\b[^"]*">PaymentsDashboardStaging<\/h1>/);
-  expect(html).toMatch(/<h1 class="min-w-0 [^"]*">PaymentsDashboardStaging<\/h1>/);
+  expect(html).toMatch(/<div class="min-w-0"><h1/);
 });

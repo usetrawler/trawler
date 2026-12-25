@@ -18,8 +18,8 @@ test("the home leads with how many confirmed defects are open, then lists each, 
   expect(html).toContain(">2 confirmed defects are open, from PR #21 and Plan 1.</p>");
   expect(html).toMatch(/<h2 id="open-findings"[^>]*>Findings <span[^>]*>2<\/span><\/h2>/);
   expect(html).toContain('href="/runs/0292#finding-maya%3Af1"');
-  expect(html).toMatch(/>Title maya:f1<\/span>[\s\S]*?high<span class="sr-only"> severity<\/span><\/span><span aria-hidden="true">·<\/span>PR #21<span aria-hidden="true">·<\/span>Run 0292<span aria-hidden="true">·<\/span>Maya/);
-  expect(html).toMatch(/Plan 1<span aria-hidden="true">·<\/span>Run 0293<\/span>/);
+  expect(html).toMatch(/>Title maya:f1<\/span>[\s\S]*?high<span class="sr-only"> severity<\/span><\/span><span class="ml-1.5">PR #21<\/span><span aria-hidden="true">·<\/span>Run 0292<span aria-hidden="true">·<\/span>Maya/);
+  expect(html).toMatch(/Plan 1<\/span><span aria-hidden="true">·<\/span>Run 0293<\/span>/);
 });
 
 test("with nothing open the home says so, and a project without runs points at its plan", () => {

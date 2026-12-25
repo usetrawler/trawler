@@ -2,117 +2,218 @@
 
 How the app at app.usetrawler.com looks, reads and behaves. This file is the one place for these rules: change it in the same pull request as a UI change that breaks one of them. The code it points to is the implementation; when they disagree, fix one of them.
 
+The stage, the evidence window and the defect card described here arrive with the run report, the live run and the overview; until a screen has them, it keeps its rows. New words arrive with the screen they belong to.
+
+## The idea
+
+Trawler sends AI people into a customer's app and comes back with proof. The proof is the largest thing we show.
+
+- **The window.** Evidence is a browser window holding the real capture of the customer's app.
+- **The lights go down when people go in.** The dark stage appears only where something is happening now or was recorded. Everything else is light, flat and quiet.
+- **People are cursors.** The cursors with name flags on the landing page are the people in the app.
+
 ## Principles
 
-- **One focus per screen.** Each page answers one question first (what is open, what this run found, who tries what). Everything else is quieter.
-- **Orange once.** At most one orange button per screen: the page's main forward action. Everything else is secondary or a text link.
-- **No boxes by default.** Lists are rows divided by hairlines, not cards. A border appears only on a control, a callout or a chosen state.
-- **Status first.** A run page leads with its verdict in plain words; numbers and details follow.
-- **Same thing, same name, same look.** A label, a button or a message that means one thing is written and drawn one way on every page.
+1. **The headline is the conclusion.** "2 defects confirmed", "Your sign-in page answered 502". Never the name of the page when there is something to conclude.
+2. **One hero per screen.** One display headline, then at most one stage. A second stage on a page needs a reason.
+3. **Orange once.** Orange means "this is your next click" and nothing else. Which button is orange depends on the state of the page: with open defects the Overview's orange button opens the worst defect, not a new run.
+4. **Proof before decision.** A defect shows its capture, then what happened, then steps, then the buttons.
+5. **A frame is a promise.** The browser frame appears only around a real picture of the customer's app. Text without a picture goes in a plain panel, with no tabs and no address bar.
+6. **Rows by default.** Lists are rows and hairlines. A border or a filled surface belongs to a control, a notice, a defect card or a stage.
+7. **Numbers add up on the same screen.** If the headline says 6 reports, the groups below it hold 6.
 
 ## Tokens
 
-Colours are CSS variables in [`src/app/globals.css`](src/app/globals.css), exposed to Tailwind as `bg-paper`, `text-ink` and so on. Never write a hex colour in a component; the two exceptions are the text on an orange surface (`#171717`, readable in both themes) and the severity dots in [`src/runs/severity.ts`](src/runs/severity.ts).
+CSS variables in [`src/app/globals.css`](src/app/globals.css), exposed to Tailwind as `bg-paper`, `text-ink` and so on. No hex values in components. Dark mode follows the system unless the account menu sets it.
 
-| Token | Light | Dark | Use |
+### Base
+
+| Token | Light | Dark | On a stage | Use |
+| --- | --- | --- | --- | --- |
+| `paper` | `#f6f6f7` | `#0b0d13` | the stage | Page background |
+| `panel` | `#ffffff` | `#141822` | `#1d212b` (dark theme: `#222838`) | Fields, menus, defect cards, words panel |
+| `ink` | `#171717` | `#eceef3` | `#eceef3` | Text, focus ring |
+| `muted` | `#5c5c63` | `#a3a9b8` | `#a3a9b8` | Secondary text |
+| `line` | `rgb(23 23 23 / .12)` | `rgb(236 238 243 / .14)` | as dark | Hairlines |
+| `soft` | `rgb(23 23 23 / .05)` | `rgb(236 238 243 / .07)` | as dark | Hover, chosen row, disabled button |
+| `edge` | `#85858d` | `#737a8c` | as dark | Borders of fields and secondary buttons |
+| `stage` | `#12141a` | `#171c29` | | Stage background |
+| `stage-rim` | transparent | `rgb(236 238 243 / .1)` | | 1px inner line that lifts the stage off dark paper |
+
+A stage always uses the dark token set, in both themes: put the class `stage` on it and every token inside follows.
+
+The evidence window shows the customer's app, so its colours never change with the theme: `window` `#ffffff`, `window-bar` `#dfe2e8`, `window-tint` `#f7f8fa`, `window-line` `#dcdfe6`, `window-edge` `#838a99`, `window-ink` `#1e2230`, `window-muted` `#4a5060`.
+
+### Four meanings, four sets
+
+A colour from one set never stands for something in another.
+
+| Set | Token | Light | Dark and stage | Means |
+| --- | --- | --- | --- | --- |
+| Action | `action` | `#ff6b3d` | `#ff7a4f` | The next click. Text on it: `on-action` `#171717` |
+| State | `ok` | `#1d7a4a` | `#5ec48f` | It worked |
+| State | `warn` | `#8a5a00` | `#e5b450` | It waits for you |
+| Severity, failure | `bad` | `#b42318` | `#f2766b` | A defect's severity, a refusal, a destructive button. Text on it: `on-bad` `#ffffff` / `#171717` |
+| Person | `p1` | `#2b59d9` | `#8fb0ff` | First person |
+| Person | `p2` | `#a3297d` | `#f08bcb` | Second |
+| Person | `p3` | `#0b7285` | `#5cc9dc` | Third |
+| Person | `p4` | `#6b46c9` | `#b9a2ff` | Fourth |
+| Person | `p5` | `#66660f` | `#c6c65a` | Fifth |
+| Person | `p6` | `#8a4b2a` | `#d9a283` | Sixth |
+| Second try | `second` | `#3d4250` | `#c4c9d6` | The second agent, never a person |
+
+Text on a person's flag is `on-p`: `#ffffff` light, `#12141a` dark. Orange is never a text colour, and "running" has no colour, only a pulse and the word.
+
+`warn` marks something the reader has to do. "Finished this turn" is not that; it is plain text.
+
+### Measured contrast
+
+The lower of `paper` and `panel`. Text needs 4.5, borders of controls need 3.
+
+| Pair | Light | Dark | Stage |
 | --- | --- | --- | --- |
-| `paper` | `#f6f6f7` | `#0b0d13` | Page background, around the content panel |
-| `panel` | `#ffffff` | `#151925` | The content panel, fields, menus |
-| `ink` | `#171717` | `#eceef3` | Text, the focus ring, a chosen chip |
-| `muted` | `#5c5c63` | `#a3a9b8` | Secondary text, meta lines, inactive tabs |
-| `line` | ink at 10% | ink at 12% | Hairlines and field borders |
-| `soft` | ink at 4.5% | ink at 6% | Hover, a chosen row, a disabled primary button |
-| `action` | `#ff6b3d` | `#ff7a4f` | The one primary button, high severity, the first person |
-| `action-ink` | `#c2410c` | `#ff8a63` | Orange used as text |
-| `ok` / `warn` / `bad` / `info` | `#1d7a4a` / `#8a5a00` / `#b42318` / `#2f5f9e` | `#5ec48f` / `#e5b450` / `#f2766b` / `#8ab4ff` | Meaning only: done, attention, error, live |
+| `ink` | 16.6 | 15.3 | 13.9 |
+| `muted` | 6.1 | 7.5 | 6.8 |
+| `ok` | 4.9 | 8.3 | 7.5 |
+| `warn` | 5.5 | 9.3 | 8.4 |
+| `bad` | 6.1 | 6.4 | 5.8 |
+| `p1` … `p6`, lowest | 5.2 | 7.8 | 7.1 |
+| `edge` | 3.4 | 4.1 | 3.7 |
+| `on-action` on `action` | 6.3 | 7.0 | 7.0 |
+| `on-bad` on `bad` | 6.6 | 6.5 | 6.5 |
+| `on-p` on a person, lowest | 5.6 | 8.1 | 8.1 |
 
-Dark mode follows the system unless the account menu sets it; every screen is checked in both.
+[`contrast.test.ts`](src/app/contrast.test.ts) checks these pairs.
 
-Type is Geist for everything and Geist Mono only for code-like strings: URLs, API keys and tokens, model ids, clock times on the timeline. Run numbers, plan names, counts and money are in Geist with `tabular-nums`. The body is 15px with a 1.6 line height.
+## Type
 
-People in a run get a colour from [`person-tones.ts`](src/app/runs/[id]/person-tones.ts), in order: action, ink, muted, then three mixes. Use `toneOf(index)` and `letterOf(name)`; the letter on a tone uses its `onBar` colour, which keeps 4.5:1 in both themes.
+Geist for everything, Geist Mono for addresses, keys and code. The body sets `tabular-nums`. The classes are in [`controls.ts`](src/components/controls.ts); Tailwind's `text-xs` to `text-5xl` are set to these sizes in `globals.css`, so no other size exists.
+
+| Class | Size / line | Tracking | Weight | Phone | Use |
+| --- | --- | --- | --- | --- | --- |
+| `display` | 52 / 54 | -0.04em | 600 | 36 / 38, -0.035em | A headline that concludes something |
+| `pageTitle` | 30 / 34 | -0.028em | 600 | 26 / 30 | A page with nothing to conclude: Settings |
+| `stageTitle` | 26 / 31 | -0.024em | 600 | 26 / 31 | The defect on a stage |
+| `sectionTitle` | 22 / 28 | -0.018em | 600 | same | Sections of a page |
+| `rowTitle` | 17 / 26 | -0.006em | 500 | same | Row titles; also `lead` (400, muted; 16 / 25 on a phone) |
+| `text-sm`, the body | 15 / 24 | 0 | 400 | same | Text |
+| `text-xs` | 13 / 20 | 0 | 400 | same | Meta. Nothing is smaller |
+
+One `display` or `pageTitle` per page. Text lines stop at 68 characters. Fields use 16px or more on a phone so iOS does not zoom.
+
+## Space and shape
+
+- Steps: 4, 8, 12, 16, 24, 32, 48, 64. Between sections 64, inside a section at most 24.
+- Radius: 6 control, 12 window, 14 card, 20 stage (16 on a phone).
+- No shadows except under an open menu.
 
 ## Layout
 
-- **The shell** ([`app-shell.tsx`](src/components/app-shell.tsx)) holds every signed-in page: the sidebar from 1024px (`lg`), a row of links across the top below that, and one content container, `max-w-[1100px]`, centred in the panel. Pages never set their own outer width or centre themselves.
-- **One left edge.** Everything on a page — eyebrow, title, tabs, lists, forms — starts at the container's left edge (x=313 at 1440px wide). Nothing inside the shell is centred.
-- **Two widths inside it.** Lists, tables, timelines and the plan editor take the full width. Forms, key-value tables and prose stop at `max-w-3xl` (768px), aligned left.
-- **Phone (under 640px)** stacks everything in reading order. Rows of tabs or links that do not fit scroll sideways with `phoneEdgeFade`; nothing wraps into ragged rows and nothing scrolls the page sideways.
-- **Pages outside the shell** — sign-in, welcome, the 404 page, MCP consent — have their own simple layout on `paper`, with the logo, and use the same tokens, controls and words.
+- [`AppShell`](src/components/app-shell.tsx) holds every signed-in page: a 232px sidebar from 1024px, and content up to 1240px starting at one left edge. Pages never set their own outer width or centre themselves. Forms and prose stop at 768px.
+- Use [`PageHead`](src/components/page-head.tsx) for every page title. Above it, only a way back: the product's address on a project, the breadcrumb on a run. The workspace is named in the sidebar. Its actions sit on the right, the orange one last.
+- Pages outside the shell (sign-in, welcome, the 404 page, MCP consent) have their own simple layout on `paper` and use the same tokens, controls and words.
+- **The right side has one job: what to do about the left side.** If a page has nothing to say there, the main column takes the full width.
 
-## The page head
-
-Use [`PageHead`](src/components/page-head.tsx) for every page title; [`ProjectHead`](src/components/project-head.tsx) wraps it for project pages and the run page follows the same anatomy.
-
-1. **Eyebrow**, 14px muted: where you are. The workspace name on workspace pages (Overview, Findings, All runs, New project, Settings), the product's address on project pages, the breadcrumb on a run and its plan (`Overview › Project › Plan › Run 0017`).
-2. **Title row**: the `h1` (`pageTitle`, 28px semibold, 24px on a phone) and, on the right, the page's actions. The row is at least 40px high, so tabs below sit at the same height whether a page has actions or not. The orange action goes last.
-3. **Subtitle**, muted, optional: one sentence or one meta line.
-4. **Tabs** where a page has sections: project (Home · Plan · Pull requests · Runs · Product), run (Findings · Timeline · Details), Settings (General · Members · Model & budget · API tokens & MCP · Billing). Use `tabRow`, `tab(on)` and `tabCount`: 15px medium for every tab, the open one marked by ink and a 2px bar so nothing shifts, at least 44px high. A count shows only when it is above zero.
-
-A sentence that sums a page up (the Overview headline, the project Home headline) is the `h1` on a workspace page and one step below it, 22px medium, under a project's name.
-
-## Headings
-
-Two levels below the page title, from [`controls.ts`](src/components/controls.ts):
-
-| Class | Size | Use |
+| Page | Left | Right |
 | --- | --- | --- |
-| `sectionTitle` (or plain `font-medium` at body size) | 15px medium | Every section of a page: Findings, People, Order of play, Confirmed, Goals |
-| `formTitle` | 18px medium | The one title of a form step or a Settings panel: Members, Model key, Confirm the context. |
+| Run report | Window with the capture | 356px: severity, person, what happened, steps, buttons |
+| Live run | Current action | 356px: who is where, goals |
+| Overview | Defects, then recent runs | 320px: projects |
+| Settings | 300px: what this setting does | The fields |
 
-No other heading sizes. A count next to a heading is 14px muted with `tabular-nums`.
+- A stage stacks into one column when the window is 1180px wide or less.
+- **Phone.** A `Menu` button opens the full list of pages. Nothing scrolls the page sideways. Facts become a two-column list. The stage runs 12px wider than the text on each side. A capture shows whole; `Enlarge` makes it 980px wide inside its own scrolling box. Every target is at least 40px high, buttons 44px.
 
-## Controls
+## People
 
-All from [`controls.ts`](src/components/controls.ts); never hand-roll a control class.
+- Use [`Cursor`, `Person` and `PersonFlag`](src/components/person.tsx) with `toneOf(index)` from [`person-tones.ts`](src/app/runs/[id]/person-tones.ts).
+- A person is a **coloured cursor, a name and a role**: `Maya household owner`. The colour follows the order in the plan and is the same on the plan, live, in a defect and in messages.
+- Two forms: the **flag** (cursor and filled name, for introductions: the plan, an empty state) and the **inline** form (small cursor, bold name, muted role, everywhere else).
+- Colour is never the only sign. The name is always there.
+- From the seventh person the six colours repeat with an outlined cursor. A plan holds at most 12.
+- The second try is a graphite cursor with the words "Second try". It has no name and no role.
+- Two cursors together, a person's and the graphite one, mean "Confirmed" and always stand next to that word.
 
-- **Fields**: `field` (40px high, 12px padding, 14px text, 16px on a phone so iOS does not zoom), `area` for text areas, `keyField` for keys and URLs, `invalidField` while the server refuses the value. Every select gets the app's chevron from `globals.css`. A field has a visible label above it, never a placeholder instead of one.
-- **Buttons**, 40px high, 6px radius:
-  - `primaryButton`, orange: only the page's main forward action (Start run, Analyse product, Meet the test users). Disabled, it turns `soft` with muted text in both themes.
-  - `secondaryButton`: everything else, including every Save in Settings, Copy as issue, Not a bug, Run again, Revoke and Disconnect.
-  - `dangerButton`: only the confirming step of something that cannot be undone (Remove the key, Revoke, Pause and stop Run 0017). The first click asks; the red button confirms; a quiet text button keeps.
-  - `textButton` and plain underlined links: navigation and small actions inside text.
-- **Chips**: `chipOn` / `chipOff` for filters and the plan picker, 32px high, 40px on a phone.
-- **Checkboxes and radios** are ink when checked, never orange; the rule is in `globals.css`.
-- **Focus**: a 2px ink outline with a 2px offset on every focusable element; fields show a darker border and a soft ring instead.
-- **Hit areas**: on a phone every link and button is at least 40px tall. A small inline link keeps its look and grows its hit area with `-my-2 inline-block py-2.5`.
+**Needs an engine change:** `PersonaSchema` has no role. Until an optional `role` (40 characters at most) exists, show the name alone. Do not cut one out of the brief.
 
-## Feedback
+## A defect
 
-- **Forms are `noValidate`.** The app checks the value and says what is wrong in its own words; the browser's bubbles never appear. The server checks again.
-- **One look per meaning**, a 2px bar on the left and 14px text:
-  - `errorNote`: what failed and what to do, right under the form or the control it belongs to.
-  - `warnNote`: why an action is held (Devon needs a test account to sign in.) and page-level states (Runs on Acme are paused.).
-  - `infoNote`: a neutral note about the content (Trawler could not tell from the page what the product does.).
-- **Success** is one short green line next to the button that did it: Saved., Invited …, Disconnected.
-- A message says what happened and what to do next; it never apologises and never repeats itself in a second place on the same screen.
-- An empty state says what is not there yet and the one step that fills it. A section's explanation shows only when it has content.
+One component, three sizes, the same order of content: severity and person, title, what happened, proof, decision.
 
-## Words
+| Size | Where | Holds |
+| --- | --- | --- |
+| Row | Lists, Open defects | Title, severity, person, where and when, Confirmed |
+| Card | Second and later defects of a run, Overview | Row plus a 300px capture, one sentence and `Show steps` |
+| Stage | The worst defect of a run, a defect's own page | Everything: window, both captures, steps, buttons |
 
-Sentence case everywhere, no exclamation marks, no full stop on buttons and labels. The same thing has one name:
+- **Severity** ([`Severity`](src/components/severity.tsx)) is one red in three weights, always with its word: High filled, Medium outlined, Low neutral outline.
+- **The window** has a tab for the person and one for the second try, the address, and `Enlarge`. Under the picture, both captures stay visible as thumbnails with what each agent said. The second try is never only behind a tab.
+- **Buttons:** `Copy as issue` is orange on the worst defect only; `Not a bug` is secondary.
+- Groups on a report: confirmed (no heading, they lead), **Not settled**, **Rough edges**, **Ruled out**. Ruled-out titles are muted, never struck through, and always give the reason and who decided.
+- Never draw "expected against actual" or a marked spot on the capture. The engine records neither.
 
-| Use | Not |
-| --- | --- |
-| **Start run** — the button that opens the start page; **Run from CI** on a product on a private network | New run, Start a run, Start another run, Set up runs from CI |
-| **Run again** — repeats this run's plan with its model and cap | Rerun |
-| **Change features** | Choose features and propose people |
-| **Overview** for the workspace home, **Home** for a project's first tab | Projects, Dashboard |
-| Run states: **Queued**, **Live**, **Complete**, **Stopped at cap**, **Stopped**, **Failed**, **Skipped** | Cancelled, Running, Done |
-| Finding groups: **Confirmed**, **Unverified**, **Rough edges**, **Ruled out**; **Not a bug** for a dismissal | Friction, Inbox, False positive |
-| **Findings** for open confirmed defects across projects | Inbox |
-| **MCP** for runs an assistant started | Assistant |
-| **a former member** for someone who left | someone no longer in this workspace |
-| `Run 0017`, `PR #21`, `Plan 1` | run #17, PR 21 |
+## States
 
-Times are local, `8 Nov 2026, 18:11`, from [`LocalTime`](src/components/local-time.tsx); a time on a run says which it is (started, finished). Money is `$0.20 of $10.00 cap`. Counts agree with their noun (1 goal, 2 goals).
+- **Notice:** one shape, a tinted surface with an icon and text: `errorNote`, `warnNote`, `okNote` and `infoNote`. The first sentence says what happened, the button fixes it. No bars down the side.
+- **Empty:** says what will appear here and has the one button that makes it appear. On New project it is a real example of a defect.
+- **Loading:** pages are drawn on the server and arrive whole. There is no `loading.tsx` on purpose: it would send the page before a redirect or a missing page is known, so both would answer 200. A part that loads later draws its own shape in `soft`, without a shimmer.
+- **Page error:** what failed, that runs keep going, `Try again`.
+- **Failed run:** the headline is the cause. Then the steps to fix it, and that this says nothing about defects in the product. No stage. People who never got in are not "Finished".
+- **Clean run:** says what was checked, and lists what was not tried yet.
+
+## Buttons and fields
+
+- All from [`controls.ts`](src/components/controls.ts); never hand-roll a control class. 44px high, 6px radius; `bigPrimaryButton` is 52px (fields 56px) for the one step that starts something.
+- A field has a visible label above it, never a placeholder instead of one. Forms are `noValidate`: the app says what is wrong in its own words, and the server checks again.
+- `primaryButton` orange, once per page. `secondaryButton` with an `edge` border. `dangerButton` outlined in `bad`. Links are underlined.
+- A disabled button looks disabled. If a button waits for a tick, it stays clickable and says what is missing next to itself.
+- A consent box is never ticked in advance.
+- Focus is a 2px ink outline, 2px away.
 
 ## Motion
 
-Only to show what changed: a 150–200ms colour or border transition on hover, the live dot, the "now" line on a live timeline, the spinner while setup works. Nothing slides in, nothing animates on page load, and `motion-safe:` guards every animation.
+- **One moment:** when the second try sees the same thing, the `Confirmed` stamp lands: 420ms, `cubic-bezier(.23, 1, .32, 1)`, from scale 1.55 and -9° to its resting tilt. It plays once, live, and never on opening an old report.
+- A pulse marks what is running now.
+- Colours and borders change in 150ms on hover; a button presses to 0.98.
+- With `prefers-reduced-motion: reduce` the stamp appears in place, nothing pulses and nothing presses.
+
+## Words
+
+Sentence case, no exclamation marks, no full stop on buttons and labels. Times are local, `8 Nov 2026, 18:11`, from [`LocalTime`](src/components/local-time.tsx), and say which time they are (started, finished). Money is `$0.20 of $10.00`. Counts agree with their noun. `Run 0017`, `PR #21`, `Plan 1`.
+
+| On screen | Replaces | Means |
+| --- | --- | --- |
+| **AI people**, then people | People, unexplained | AI models with a role and goals, in a real browser |
+| **Second try** | Replay, Reproduced | A second agent repeats the steps without knowing what was wrong |
+| **Confirmed** | Confirmed by replay, Seen again | The second try saw the same |
+| **Not settled** | Unverified, Could not be judged, Inconclusive | The second try gave no answer |
+| **Ruled out** | Refuted, Not a bug (as a group) | Nothing to fix, with the reason |
+| **Not a bug** | | Only the button |
+| **Check again** | Judge again | Compare both tries once more |
+| **Who goes when** | Order of play | Order of people |
+| **Spending limit**, "Stops at $2.00" | Cap | The amount at which a run stops |
+| **Your AI key** | Model key | Key to a model provider |
+| **Trawler** | The lead | Writes goals from a pull request |
+| **Goals worked** | Goals checked, reached | The goal was achieved. One number across the app |
+| **What they did** | Timeline | Steps, messages and defects in one story |
+| **Add a project** | New project | Also the page's title |
+| **Open defects** | Findings, Inbox | Confirmed and not fixed yet |
+
+The first use of "AI people" and "Confirmed" on a page explains itself in the same sentence.
+
+## Not possible with today's data
+
+Do not draw these before the engine records them.
+
+| Wanted | Missing |
+| --- | --- |
+| A live picture of the customer's app | A capture after each step; today captures exist only for a report and at the end of the second try |
+| A person's role | `role` in `PersonaSchema` |
+| Proof of what should have been there | A capture of the expected state, such as the full list that does show the charge |
 
 ## Checking a change
 
-- Unit tests render the markup and pin the important classes and words; update them with the rule, not around it.
-- Before a UI pull request, open every screen it touches at 1440, 820 and 390 wide and in dark mode, and check: one left edge, no sideways scroll, no text under 12px, at most one orange button, no console errors, and hit areas on a phone.
-- For a larger change, ask someone — or an agent — who does not know what changed to click through every page and list what disagrees between screens. Fix what they find, or change this file if the rule was wrong.
+- Markup tests pin classes and words; update them with the rule.
+- Open every touched screen at 1440, 820 and 390 in both themes. No sideways scroll, contrast at the values above, nothing under 13px, targets at least 40px on a phone, one orange button, no console errors.
+- Turn on reduced motion once. Go through the page with the keyboard once.
+- For a larger change, let someone who does not know what changed say what the page is and what they would click.

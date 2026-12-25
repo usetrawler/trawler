@@ -1,7 +1,7 @@
+import { Severity } from "./severity.tsx";
 import type { RunLine } from "../projects/overview.ts";
 import type { OpenFinding } from "../projects/project-home.ts";
 import { findingAnchor } from "../runs/finding-anchor.ts";
-import { SEVERITY_TONE } from "../runs/severity.ts";
 import { runPath, runTitle } from "../runs/status.ts";
 import { LocalTime } from "./local-time.tsx";
 
@@ -18,7 +18,7 @@ export function GoingRuns({ runs, withProject = false }: { runs: RunLine[]; with
             <span aria-hidden className="size-2 rounded-full bg-ok" />
             <span className="font-medium">{withProject ? `${run.projectName} · ` : ""}{runTitle(run.number)} is {run.status === "queued" ? "queued" : "running"}</span>
             {source && <span className="text-muted">{source}</span>}
-            <a href={runPath(run.number)} className="ml-auto underline underline-offset-4">Watch<span className="sr-only"> {runTitle(run.number)}</span></a>
+            <a href={runPath(run.number)} className="-my-2 ml-auto inline-block py-2 underline underline-offset-4">Watch<span className="sr-only"> {runTitle(run.number)}</span></a>
           </li>
         );
       })}
@@ -35,9 +35,8 @@ export function FindingRows({ findings }: { findings: OpenFinding[] }) {
             <span className="min-w-0 flex-1">
               <span className="block break-words">{f.title}</span>
               <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
-                <span aria-hidden className={`size-2 rounded-full ${SEVERITY_TONE[f.severity] ?? "bg-soft"}`} />
-                <span className="capitalize">{f.severity}<span className="sr-only"> severity</span></span>
-                <span aria-hidden>·</span>{f.source}
+                <Severity severity={f.severity} />
+                <span className="ml-1.5">{f.source}</span>
                 <span aria-hidden>·</span>{runTitle(f.runNumber)}
                 {f.person && <><span aria-hidden>·</span>{f.person}</>}
               </span>
