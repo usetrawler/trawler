@@ -44,7 +44,7 @@ let server: Server;
 let openRouter: Server;
 let base = "";
 let openRouterBase = "";
-const seen: Array<{ auth: string | undefined; body: Record<string, unknown> }> = [];
+const seen: Array<{ url?: string; auth: string | undefined; key?: unknown; body: Record<string, unknown> }> = [];
 let replies: unknown[] = [];
 
 const usage = { prompt_tokens: 1200, completion_tokens: 30, total_tokens: 1230, cost: 0.001 };
@@ -55,7 +55,7 @@ const toolReply = (name: string, args: unknown) => ({
 });
 const textReply = (content: string) => ({ id: "gen", object: "chat.completion", created: 1, model: "m/judge", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content } }], usage });
 const upstreamError = (status: number, message: string) => ({ status, body: { error: { code: status, message } } });
-const viaFakeUpstream: typeof fetch = (url, init) => fetch(String(url).replace("https://api.openai.com/v1", openRouterBase), init);
+const viaFakeUpstream: typeof fetch = (url, init) => fetch(String(url).replace(/^https:\/\/api\.(openai|anthropic)\.com\/v1/, openRouterBase), init);
 
 beforeAll(async () => {
   server = createServer(async (req, res) => {
@@ -77,7 +77,7 @@ beforeAll(async () => {
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({ data: [{ id: "deepseek/deepseek-v4.1-flash", pricing: { prompt: "0.0000003", completion: "0.0000012" } }] }));
     }
-    seen.push({ auth: req.headers.authorization, body: JSON.parse(Buffer.concat(chunks).toString()) });
+    seen.push({ url: req.url, auth: req.headers.authorization, key: req.headers["x-api-key"], body: JSON.parse(Buffer.concat(chunks).toString()) });
     const reply = replies.shift();
     if (reply && typeof reply === "object" && "delayMs" in reply) await new Promise((r) => setTimeout(r, (reply as { delayMs: number }).delayMs));
     if (reply && typeof reply === "object" && "status" in reply) {
@@ -637,4 +637,29 @@ test("when the run's model declines a person, the proxy lets its stand-in play t
   expect(summary!.goals).toEqual([expect.objectContaining({ goal: "g", status: "reached" })]);
   const { rows } = await sql<{ model: string }>`select usage->>'model' as model from jobs where run_id = ${run.id}`.execute(t.db);
   expect(rows).toEqual([{ model: "anthropic/claude-sonnet-5" }]);
+});
+
+test("on a direct Anthropic key a run speaks the Messages API, marks its history for the cache, pays each kind of token its own price, and still brings in the stand-in", async () => {
+  await sql`insert into organization (id, name, slug, "createdAt") values ('org-ant', 'Ant', 'ant', now())`.execute(t.db);
+  const key = "sk-ant-api03-" + "z".repeat(80);
+  await withOrg(t.db, "org-ant", (tx) => setModelKey(tx, "org-ant", { provider: "anthropic", key }, "u", keys));
+  const config = ProjectConfigSchema.parse({ name: "Acme", targetUrl: "https://app.acme.test/", personas: [{ id: "ana", name: "Ana", brief: "b" }], goals: [{ id: "g", instruction: "Save an invoice." }] });
+  const project = await withOrg(t.db, "org-ant", (tx) => createProject(tx, "org-ant", config, keys));
+  const run = await withOrg(t.db, "org-ant", (tx) => startRun(tx, "org-ant", project, keys, { budgetUsd: 1, agentModel: "claude-sonnet-5-6", judgeModel: "claude-sonnet-5-6", maxSteps: 10, replaySteps: 10, createdBy: "u", provider: "anthropic", price: { promptUsdPerMtok: 2, completionUsdPerMtok: 10 } }));
+  const says = (model: string, name: string, input: unknown) => ({ id: "msg", type: "message", role: "assistant", model, stop_reason: "tool_use", content: [{ type: "tool_use", id: `toolu_${name}`, name, input }], usage: { input_tokens: 100, cache_creation_input_tokens: 1_000, cache_read_input_tokens: 10_000, output_tokens: 20 } });
+  replies = [
+    says("claude-sonnet-5-6", "browser_snapshot", {}),
+    { id: "msg", type: "message", role: "assistant", model: "claude-sonnet-5-6", stop_reason: "refusal", content: [], usage: { input_tokens: 100, output_tokens: 1 } },
+    says("claude-sonnet-5", "goal_status", { goal: "g", status: "reached", note: "saved" }),
+    says("claude-sonnet-5", "finish", { summary: "done" }),
+  ];
+  seen.length = 0;
+  expect(await workOnce(worker())).toBe("done");
+  expect(seen.map((c) => [c.url, c.key, c.auth, c.body.model])).toEqual(["claude-sonnet-5-6", "claude-sonnet-5-6", "claude-sonnet-5", "claude-sonnet-5"].map((model) => ["/api/v1/messages", key, undefined, model]));
+  const marks = seen.map((c) => JSON.stringify(c.body).split('"cache_control"').length - 1);
+  expect(marks).toEqual([1, 1, 1, 2]);
+  expect(JSON.stringify((seen[1]!.body.messages as unknown[]).at(-1))).toContain('"tool_use_id":"toolu_browser_snapshot"');
+  const spent = await sql<{ model: string; input_tokens: number; cost_usd: string }>`select model, input_tokens, cost_usd from llm_usage where run_id = ${run.id} order by id`.execute(t.db);
+  expect(spent.rows.map((r) => [r.model, Number(r.input_tokens), Number(r.cost_usd)])).toEqual([["claude-sonnet-5-6", 11_100, 0.0039], ["claude-sonnet-5-6", 100, 0.00021], ["claude-sonnet-5", 11_100, 0.0049], ["claude-sonnet-5", 11_100, 0.0049]]);
+  expect((await withOrg(t.db, "org-ant", (tx) => runSummary(tx, "org-ant", run.id)))!.goals).toEqual([expect.objectContaining({ goal: "g", status: "reached" })]);
 });
