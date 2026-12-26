@@ -554,7 +554,7 @@ test("a run skipped because nothing in the change shows in the UI says so in a s
 
 test("the details list the cost, models, times, who started the run and how long it took", () => {
   const html = text(activity(render(summary({ ...finished, judgeModel: "anthropic/claude-sonnet-5.5", execution: "own" }))));
-  expect(html).toContain("Spent $0.35 of $2.00 Model deepseek/deepseek-v4.1-flash Judge model anthropic/claude-sonnet-5.5 Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes Started by Your CI job");
+  expect(html).toContain("Spent $0.35 of $2.00 Model deepseek/deepseek-v4.1-flash Model that compares the tries anthropic/claude-sonnet-5.5 Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes Started by Your CI job");
   expect(text(activity(render(live)))).not.toContain("Finished");
 });
 

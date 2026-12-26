@@ -23,7 +23,7 @@ describe("renderComment", () => {
     expect(md).toContain("Found by Ana, Lee (high severity). A 500 error appeared.");
     expect(md).toContain("<details>\n<summary>Steps to reproduce</summary>\n\n1. Open /settings\n2. Click Save\n\n</details>");
     expect(md).toContain("#### Logo overlaps menu\n");
-    expect(md).toContain("3 people used the product and reached 5 of 6 goals. Cost $0.42.");
+    expect(md).toContain("3 people used the product. 5 of 6 goals worked. Cost $0.42.");
     expect(md).toContain("[Full report](https://app.trawler.test/runs/0012)");
   });
 
@@ -36,7 +36,7 @@ describe("renderComment", () => {
     const md = renderComment({ ...base, people: 2, goalsReached: 1, goalsTotal: 7, unreachedGoals: ["You invite Maya to the team", "You open the board"] });
     expect(md).toContain("### Trawler could check only part of this change");
     expect(md).not.toContain("found no confirmed defects");
-    expect(md).toContain("2 people used the product and reached 1 of 7 goals.");
+    expect(md).toContain("2 people used the product. 1 of 7 goals worked.");
     expect(md).toContain("finding no defect is not proof that the change works. Not checked:\n- You invite Maya to the team\n- You open the board");
     expect(renderComment({ ...base, goalsReached: 3, goalsTotal: 6 })).toContain("### Trawler found no confirmed defects");
     const withDefect = renderComment({ ...base, goalsReached: 1, goalsTotal: 7, defects: { confirmed: 1, refuted: 0, inconclusive: 0 }, confirmed: [{ title: "T", page: null, severity: "low", person: "Ana", observed: "x", steps: ["a"] }] });

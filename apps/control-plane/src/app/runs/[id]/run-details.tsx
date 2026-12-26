@@ -61,7 +61,7 @@ export function RunDetails({ run, live, startedBy = null }: { run: RunSummary; l
   const rows: Array<[string, React.ReactNode]> = [
     ["Spent", `${spentLine(run)}${run.tokenCap ? ", price unknown" : ""}`],
     ["Model", <span key="model" className="font-mono text-sm">{run.agentModel}</span>],
-    ...(run.judgeModel && run.judgeModel !== run.agentModel ? [["Judge model", <span key="judge" className="font-mono text-sm">{run.judgeModel}</span>] as [string, React.ReactNode]] : []),
+    ...(run.judgeModel && run.judgeModel !== run.agentModel ? [["Model that compares the tries", <span key="judge" className="font-mono text-sm">{run.judgeModel}</span>] as [string, React.ReactNode]] : []),
     [run.startedAt ? "Started" : "Created", <LocalTime key="started" iso={new Date(started).toISOString()} />],
   ];
   if (run.finishedAt) rows.push(["Finished", <LocalTime key="finished" iso={new Date(run.finishedAt).toISOString()} />]);

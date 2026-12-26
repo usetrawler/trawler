@@ -19,7 +19,7 @@ function goalsLine(r: CommentInput): string {
   const goals = r.goalsTotal === 1 ? "goal" : "goals";
   const people = count(r.people, "person", "people");
   const c = r.coverage;
-  if (!c) return `${people} used the product and reached ${r.goalsReached} of ${r.goalsTotal} ${goals}.`;
+  if (!c) return `${people} used the product. ${r.goalsReached} of ${r.goalsTotal} ${goals} worked.`;
   return `${people} used the product. ${checkedLine(c, r.goalsTotal, (n) => `${n} ${n === 1 ? "goal" : "goals"}`)}`;
 }
 
