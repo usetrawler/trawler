@@ -15,9 +15,9 @@ function pictureBlock(url: string): Block {
 }
 
 function blocksOf(content: unknown): Block[] {
-  if (typeof content === "string") return content ? [{ type: "text", text: content }] : [];
+  if (typeof content === "string") return content.trim() ? [{ type: "text", text: content }] : [];
   return objects(content).flatMap((part): Block[] => {
-    if (part.type === "text") return typeof part.text === "string" && part.text ? [{ type: "text", text: part.text, ...cachedLike(part) }] : [];
+    if (part.type === "text") return typeof part.text === "string" && part.text.trim() ? [{ type: "text", text: part.text, ...cachedLike(part) }] : [];
     if (part.type === "image_url" && isObject(part.image_url) && typeof part.image_url.url === "string") return [{ ...pictureBlock(part.image_url.url), ...cachedLike(part) }];
     return [];
   });

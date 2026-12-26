@@ -34,8 +34,8 @@ test("instructions, tool calls, their results, pictures and cache marks keep the
   });
 });
 
-test("an empty text or an empty turn, which the API refuses, is left out", () => {
-  const { messages } = toMessagesRequest({ messages: [{ role: "user", content: "go" }, { role: "assistant", content: null }, { role: "user", content: [{ type: "text", text: "" }, { type: "text", text: "on" }] }] }) as { messages: unknown };
+test("an empty or blank text or an empty turn, which the API refuses, is left out", () => {
+  const { messages } = toMessagesRequest({ messages: [{ role: "user", content: "go" }, { role: "assistant", content: null }, { role: "assistant", content: "\n\n" }, { role: "user", content: [{ type: "text", text: "" }, { type: "text", text: " " }, { type: "text", text: "on" }] }] }) as { messages: unknown };
   expect(messages).toEqual([{ role: "user", content: [{ type: "text", text: "go" }, { type: "text", text: "on" }] }]);
 });
 
