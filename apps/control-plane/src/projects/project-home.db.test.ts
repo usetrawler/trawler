@@ -84,19 +84,6 @@ test("open findings are the confirmed defects of the latest finished run of each
   expect(everywhere.map((f) => [f.projectId, f.key])).toEqual([[acme, "lee:pr21"], [other, "ana:other"], [acme, "ana:pr22"], [acme, "ana:plan"]]);
 });
 
-test("a run that is going names the people inside the product, leaving out those on standby", async () => {
-  const run = await withOrg(t.db, "org-a", (tx) => startRun(tx, "org-a", other, keys, options));
-  const jobs = await asSystem(t.db, async (tx) => {
-    await tx.updateTable("runs").set({ status: "running" }).where("id", "=", run.id).execute();
-    return await tx.updateTable("jobs").set({ status: "leased" }).where("run_id", "=", run.id).where("kind", "=", "role_session").returning(["id", "persona_key"]).execute();
-  });
-  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", other))).map((r) => [r.number, [...r.inside].sort()])).toEqual([[run.number, ["Ana", "Lee"]]]);
-  await asSystem(t.db, (tx) => tx.insertInto("run_events").values({ org_id: "org-a", run_id: run.id, job_id: jobs.find((j) => j.persona_key === "ana")!.id, seq: 1, at: new Date(), type: "standby", payload: JSON.stringify({ type: "standby" }) }).execute());
-  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a")))[0]!.inside).toEqual(["Lee"]);
-  expect(await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", acme))).toEqual([]);
-  await asSystem(t.db, (tx) => tx.updateTable("runs").set({ status: "cancelled" }).where("id", "=", run.id).execute());
-});
-
 test("each pull request is listed once, newest run first, with its title, the plan the run used and the run's result", async () => {
   const skipped = await seedRun(acme, { status: "cancelled", cancelReason: "nothing_to_test", pr: { number: 23, title: "chore: store amounts as grosze", repository: "acme/app" } });
   const latest21 = await seedRun(acme, { status: "succeeded", pr: { number: 21, title: "feat: filter by cycle", repository: "acme/app", url: "https://github.com/acme/app/pull/21" }, prPlan: { id: prPlan, version: 3 }, findings: [{ key: "ana:x" }] });
@@ -126,4 +113,17 @@ test("a run's result reads the way the pull request list shows it", () => {
   expect(runResult(run({ status: "failed" }))).toBe("Failed");
   expect(runResult(run({ status: "cancelled" }))).toBe("Stopped");
   expect(runResult(run({ status: "queued" }))).toBe("Queued");
+});
+
+test("a run that is going names the people inside the product, leaving out those on standby", async () => {
+  const run = await withOrg(t.db, "org-a", (tx) => startRun(tx, "org-a", other, keys, options));
+  const jobs = await asSystem(t.db, async (tx) => {
+    await tx.updateTable("runs").set({ status: "running" }).where("id", "=", run.id).execute();
+    return await tx.updateTable("jobs").set({ status: "leased", together: true }).where("run_id", "=", run.id).where("kind", "=", "role_session").returning(["id", "persona_key"]).execute();
+  });
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", other))).map((r) => [r.number, [...r.inside].sort()])).toEqual([[run.number, ["Ana", "Lee"]]]);
+  await asSystem(t.db, (tx) => tx.insertInto("run_events").values({ org_id: "org-a", run_id: run.id, job_id: jobs.find((j) => j.persona_key === "ana")!.id, seq: 1, at: new Date(), type: "standby", payload: JSON.stringify({ type: "standby" }) }).execute());
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a")))[0]!.inside).toEqual(["Lee"]);
+  expect(await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", acme))).toEqual([]);
+  await asSystem(t.db, (tx) => tx.updateTable("runs").set({ status: "cancelled" }).where("id", "=", run.id).execute());
 });
