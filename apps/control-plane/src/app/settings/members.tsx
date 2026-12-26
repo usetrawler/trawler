@@ -6,7 +6,8 @@ import { field, rowTitle } from "../../components/controls.ts";
 import { LocalTime } from "../../components/local-time.tsx";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { changeRoleAction, inviteMemberAction, removeMemberAction, revokeInvitationAction, type MembersState } from "./actions.ts";
-import { alert, button, danger, heading, keepButton, panel } from "./styles.ts";
+import { SettingsSection } from "./settings-section.tsx";
+import { alert, button, danger, done, keepButton, label, row, rows } from "./styles.ts";
 
 export interface MemberRow {
   id: string;
@@ -86,7 +87,7 @@ export const revokeInvitation = (previous: MembersState, form: FormData) => relo
 export const inviteSomeone = (previous: MembersState, form: FormData) => reloadable(inviteMemberAction, previous, form, "Reload the page to invite them.");
 
 const ROLE_LABEL: Record<string, string> = { owner: "Owner", admin: "Admin", member: "Member" };
-const tag = "text-sm text-muted";
+const tag = "text-muted";
 
 export const roleLabel = (role: string) => role.split(",").map((r) => ROLE_LABEL[r.trim()] ?? r.trim()).join(", ");
 const roles = (role: string) => role.split(",").map((r) => r.trim());
@@ -148,22 +149,21 @@ export function Members({ members, invitations, canManage, signInAt }: { members
   }, [invited]);
 
   return (
-    <section aria-labelledby="members-heading" className={panel}>
-      <h2 id="members-heading" ref={headingRef} tabIndex={-1} className={heading}>Members</h2>
-      <p role="status" className="text-sm wrap-anywhere text-ok empty:-mt-4">{shown.done ?? ""}</p>
+    <SettingsSection id="members-heading" title="Members" headingRef={headingRef} about={<p>{canManage ? "An admin can invite and remove people, rename the workspace and manage its AI key." : "Only an owner or admin of this workspace can invite people or change who is in it."}</p>}>
+      <p role="status" className={`${done} wrap-anywhere empty:-mb-4`}>{shown.done ?? ""}</p>
       {shown.error && !refusalHasItsPlace && <p role="alert" className={alert}>{shown.error}</p>}
 
-      <ul className="flex flex-col">
+      <ul className={rows}>
         {members.map((m) => (
-          <li key={m.id} className="flex flex-col gap-3 border-t border-line py-3 first:border-t-0 first:pt-0">
+          <li key={m.id} className="flex flex-col gap-3 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-medium wrap-anywhere">{nameOf(m)}{m.you && <span className="font-normal text-muted"> (you)</span>}</p>
-                {m.name.trim() && <p className="text-sm wrap-anywhere text-muted">{m.email}</p>}
+                <p className={rowTitle}>{nameOf(m)}{m.you && <span className="font-normal text-muted"> (you)</span>}</p>
+                {m.name.trim() && <p className="wrap-anywhere text-muted">{m.email}</p>}
               </div>
               <div className="ml-auto flex flex-col items-end gap-1 text-right">
                 <span className={tag}>{roleLabel(m.role)}</span>
-                <span className="text-sm text-muted">Joined <LocalTime iso={m.joinedAt} /></span>
+                <span className="text-muted">Joined <LocalTime iso={m.joinedAt} /></span>
               </div>
             </div>
             {canManage && canChange(m) && (flow.confirming === m.id ? (
@@ -201,15 +201,15 @@ export function Members({ members, invitations, canManage, signInAt }: { members
       </ul>
 
       {invitations.length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-line pt-4">
+        <div className="mt-4 flex flex-col gap-3.5">
           <h3 className={rowTitle}>Invited</h3>
-          <ul className="flex flex-col gap-2">
+          <ul className={rows}>
             {invitations.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <li key={i.id} className={row}>
                 <span className="min-w-0 wrap-anywhere">{i.email} <span className={tag}>{roleLabel(i.role)}</span></span>
-                {canManage && i.addressHasWorkspace && <span className="order-last basis-full text-xs text-muted">This address has since signed in and belongs to a workspace, so it can no longer use this invitation.</span>}
+                {canManage && i.addressHasWorkspace && <span className="order-last basis-full text-muted">This address has since signed in and belongs to a workspace, so it can no longer use this invitation.</span>}
                 <span className="ml-auto flex items-center gap-3">
-                  <span className="text-sm text-muted">Expires <LocalTime iso={i.expiresAt} /></span>
+                  <span className="text-muted">Expires <LocalTime iso={i.expiresAt} /></span>
                   {canManage && (
                     <form action={revoke} onSubmit={send("revoke", revoked)}>
                       <input type="hidden" name="invitationId" value={i.id} />
@@ -223,7 +223,7 @@ export function Members({ members, invitations, canManage, signInAt }: { members
         </div>
       )}
 
-      {canManage ? (
+      {canManage && (
         <InviteForm
           state={invited}
           shown={shown.change === "invite" ? shown : {}}
@@ -233,10 +233,8 @@ export function Members({ members, invitations, canManage, signInAt }: { members
           onSent={send("invite", invited)}
           signInAt={signInAt}
         />
-      ) : (
-        <p className="text-sm text-muted">Only an owner or admin of this workspace can invite people or change who is in it.</p>
       )}
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -249,7 +247,7 @@ export function ConfirmRemoval({ member, action, held, removing, error, onSent, 
     keep.current?.focus();
   }, []);
   return (
-    <form action={action} onSubmit={onSent} className="flex flex-col gap-3 text-sm">
+    <form action={action} onSubmit={onSent} className="flex flex-col gap-3">
       <input type="hidden" name="memberId" value={member.id} />
       <p id={`remove-${member.id}`} className="wrap-anywhere">Remove {who}? They lose access to this workspace at once, in every browser they use.</p>
       <div className="flex flex-wrap items-center gap-3">
@@ -283,25 +281,25 @@ export function InviteForm({ state, shown, action, held, inviting, onSent, signI
         const data = new FormData(e.currentTarget);
         startTransition(() => action(data));
       }}
-      className="flex flex-col gap-3 border-t border-line pt-4">
+      className="flex flex-col gap-3.5 pt-4">
       <h3 className={rowTitle}>Invite someone</h3>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 basis-64 flex-col gap-2">
-          <span className="text-sm text-muted">Email</span>
+          <span className={label}>Email</span>
           <input name="email" type="email" placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" spellCheck={false} maxLength={254} readOnly={inviting} aria-invalid={addressRefused || undefined} aria-describedby={addressRefused ? "invite-hint invite-error" : "invite-hint"} className={`${field} font-sans`} />
         </label>
         <label className="flex flex-col gap-2">
-          <span className="text-sm text-muted">Role</span>
+          <span className={label}>Role</span>
           <select name="role" value={role} onChange={(e) => { if (!inviting) setRole(e.target.value); }} aria-disabled={inviting || undefined} className={`${field} aria-disabled:cursor-wait`}>
             <option value="member">Member</option>
             <option value="admin">Admin</option>
           </select>
         </label>
       </div>
-      <p id="invite-hint" className="text-sm text-muted">The address they sign in with, on GitHub or Google. An admin can also rename the workspace, manage its model key and change who is in it.</p>
+      <p id="invite-hint" className="text-muted">The address they sign in with, on GitHub or Google.</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" {...hold(held)} className={button}>{inviting ? "Inviting…" : "Invite"}</button>
-        <span role="status" className="min-w-0 text-sm wrap-anywhere text-ok">{shown.invited ? invitedStatus(shown.invited, signInAt) : ""}</span>
+        <span role="status" className={`${done} min-w-0 wrap-anywhere`}>{shown.invited ? invitedStatus(shown.invited, signInAt) : ""}</span>
       </div>
       {shown.error && <p id="invite-error" role="alert" className={alert}>{shown.error}</p>}
     </form>

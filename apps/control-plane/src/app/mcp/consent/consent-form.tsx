@@ -15,7 +15,7 @@ export interface ConsentFormProps {
 }
 
 const RUN_CONTROL = "trawler:runs:write";
-const choice = "flex items-start gap-3 border border-line p-3 text-sm has-[:checked]:border-ink";
+const choice = "flex items-start gap-3 rounded-md border border-line p-3.5 text-sm has-[:checked]:border-ink";
 const link = "inline-block py-2 underline underline-offset-4 hover:text-ink";
 
 export function ConsentForm({ query, requestedScopes, account, workspace, controlOffered, controlNote, projects }: ConsentFormProps) {
@@ -72,10 +72,10 @@ export function ConsentForm({ query, requestedScopes, account, workspace, contro
       This connection will act in <strong className="wrap-anywhere">{workspace}</strong>, and stays there when you switch workspaces in Trawler. Wrong workspace? Cancel, switch it in Trawler, then connect again.
     </p>
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-xs text-muted">Access</legend>
+      <legend className="mb-2 font-medium">Access</legend>
       <label className={choice}>
         <input type="radio" name="access" value="read" checked={access === "read"} onChange={() => !busy && setAccess("read")} aria-labelledby="access-read" aria-describedby="access-read-help" className="mt-1" />
-        <span><strong id="access-read">Read access</strong><span id="access-read-help" className="block text-muted">Read projects, plans, runs and their findings.</span></span>
+        <span><strong id="access-read">Read access</strong><span id="access-read-help" className="block text-muted">Read projects, plans, runs and what they found.</span></span>
       </label>
       {controlOffered && (
         <label className={choice}>
@@ -92,8 +92,8 @@ export function ConsentForm({ query, requestedScopes, account, workspace, contro
     </fieldset>
     {access === "control" && (
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-xs text-muted">Spending limit</legend>
-        <p className="text-sm text-muted">In any 24 hours this connection can start at most this many runs, and its runs can spend about this much: each run counts its whole cap until it has finished, then what it actually cost. This is on top of this workspace&apos;s own limits. Choose it now; a higher limit needs a new connection.</p>
+        <legend className="mb-2 font-medium">Spending limit</legend>
+        <p className="text-sm text-muted">In any 24 hours this connection can start at most this many runs, and its runs can spend about this much: each run counts its whole spending limit until it has finished, then what it actually cost. This is on top of this workspace&apos;s own limits. Choose it now; a higher limit needs a new connection.</p>
         <div className="flex flex-wrap gap-4">
           <label className="flex flex-col gap-1 text-sm">
             <span>Runs per 24 hours</span>
@@ -108,7 +108,8 @@ export function ConsentForm({ query, requestedScopes, account, workspace, contro
     )}
     {projects.length > 0 && (
       <label className="flex flex-col gap-2 text-sm">
-        <span className="text-muted">Which projects it can reach. This limits reading and run control alike.</span>
+        <span className="font-medium">Which projects it can reach</span>
+        <span className="text-muted">This limits reading and run control alike.</span>
         <select value={projectId} onChange={(e) => !busy && setProjectId(e.target.value)} className={field}>
           <option value="">All projects in {workspace}</option>
           {projects.map((p) => <option key={p.id} value={p.id}>Only {p.name}</option>)}
@@ -120,7 +121,7 @@ export function ConsentForm({ query, requestedScopes, account, workspace, contro
       {requestedScopes.includes("offline_access")
         ? "It stays connected while it is in use; a connection nobody has used for 30 days stops working."
         : "It works for about 15 minutes, and then the assistant has to ask you again."}{" "}
-      You can disconnect it any time under <a href="/settings?section=tokens" className="underline underline-offset-4 hover:text-ink">Settings, API tokens &amp; MCP</a>.
+      You can disconnect it any time under <a href="/settings?section=tokens" className="underline underline-offset-4 hover:text-ink">Settings, Connections</a>.
     </p>
     <div className="flex flex-wrap gap-3">
       <button type="button" aria-disabled={busy || undefined} onClick={() => decide(true)} className={primaryButton}>{access === "control" ? "Allow with run control" : "Allow read access"}</button>

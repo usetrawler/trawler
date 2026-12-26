@@ -39,7 +39,7 @@ test("a signed-in person is a member of the workspace the membership check retur
   expect(state.checked).toEqual([found.session]);
 });
 
-test("a plain member stays a plain member, and does not manage the model key", async () => {
+test("a plain member stays a plain member, and does not manage the AI key", async () => {
   state.found = found;
   state.workspace = { orgId: "org-1", orgName: "Acme", role: "member" };
   const member = await signedInMember(new Headers());
@@ -67,7 +67,7 @@ test("a member is a member to the person check too, and a visitor is nobody", as
   expect(await signedInPerson(new Headers())).toBeNull();
 });
 
-test("owners and admins manage the model key, by the role the membership check found", () => {
+test("owners and admins manage the AI key, by the role the membership check found", () => {
   const as = (role: string) => canManageBilling({ userId: "u1", name: "Ana Lopez", email: "ana@acme.test", orgId: "org-1", orgName: "Acme", role });
   expect([as("owner"), as("admin"), as("member, admin"), as("member"), as("")]).toEqual([true, true, true, false, false]);
 });

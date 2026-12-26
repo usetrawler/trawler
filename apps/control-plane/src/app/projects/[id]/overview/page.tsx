@@ -5,7 +5,7 @@ import { AppShell } from "../../../../components/app-shell.tsx";
 import { ProjectHead } from "../../../../components/project-head.tsx";
 import { withOrg } from "../../../../db/tenancy.ts";
 import { projectHead, workspaceRuns } from "../../../../projects/overview.ts";
-import { openFindings, projectCounts, projectPullRequests } from "../../../../projects/project-home.ts";
+import { goingRuns, openFindings, projectCounts, projectPullRequests } from "../../../../projects/project-home.ts";
 import { projectRunState } from "../../../../runs/runs.ts";
 import { signedInMember } from "../../../../server/auth.ts";
 import { getDb } from "../../../../server/db.ts";
@@ -34,12 +34,12 @@ export default async function ProjectHome({ params }: { params: Promise<{ id: st
     const [runState, counts, going, latest, findings, pullRequests] = await Promise.all([
       projectRunState(tx, orgId, id),
       projectCounts(tx, orgId, id),
-      workspaceRuns(tx, orgId, { projectId: id, active: true, size: 10 }),
+      goingRuns(tx, orgId, id),
       workspaceRuns(tx, orgId, { projectId: id, size: 1 }),
       openFindings(tx, orgId, id),
       projectPullRequests(tx, orgId, id, 20),
     ]);
-    return runState && { project, runState, counts, going: going.runs, latest: latest.runs[0], findings, pullRequests };
+    return runState && { project, runState, counts, going, latest: latest.runs[0], findings, pullRequests };
   });
   if (!result) notFound();
   const { project, runState, counts, going, latest, findings, pullRequests } = result;

@@ -60,7 +60,7 @@ export async function modelsForKeyAction(input: KeyInput): Promise<ModelList> {
   const { orgId } = member;
   const refusal = betaRefusal(member.email);
   if (refusal) return { ok: false, error: refusal };
-  if ((input.key ?? "").trim() && !canManageBilling(member)) return { ok: false, error: "Only an owner or admin of this workspace can change its model key." };
+  if ((input.key ?? "").trim() && !canManageBilling(member)) return { ok: false, error: "Only an owner or admin of this workspace can change its AI key." };
   if (!withinListingLimit(member.userId)) return { ok: false, error: "Too many model lookups. Wait a few minutes, or type a model name." };
   const resolved = await endpointFrom(orgId, input);
   if ("error" in resolved) return { ok: false, error: resolved.error };
@@ -116,7 +116,7 @@ export async function startRunAction(_previous: StartState, form: FormData): Pro
   const resolved = await endpointFrom(orgId, { key: String(form.get("apiKey") ?? ""), provider: String(form.get("provider") ?? ""), baseUrl: String(form.get("baseUrl") ?? "") });
   if ("error" in resolved) return { error: resolved.error, ...(resolved.field ? { field: resolved.field } : {}) };
   const { endpoint, fresh } = resolved;
-  if (fresh && !canManageBilling(member)) return { error: "Only an owner or admin of this workspace can change its model key." };
+  if (fresh && !canManageBilling(member)) return { error: "Only an owner or admin of this workspace can change its AI key." };
   const tooOften = runCheckRefusal(member);
   if (tooOften) return { error: tooOften };
   const checkRefusal = await modelCheckRefusal(endpoint, modelId);
@@ -138,7 +138,7 @@ export async function startRunAction(_previous: StartState, form: FormData): Pro
     const keyHint = await withOrg(getDb(), orgId, (tx) => modelKeyHint(tx, orgId));
     if (err instanceof KeyGone) {
       revalidatePath(`/projects/${projectId}`);
-      return { error: "The workspace's model key was removed or changed while the run was starting. Check the key and start again.", ...(keyHint ? { keyHint } : {}) };
+      return { error: "The workspace's AI key was removed or changed while the run was starting. Check the key and start again.", ...(keyHint ? { keyHint } : {}) };
     }
     if (err instanceof NeedsAccount) return { error: err.message, ...(keyHint ? { keyHint } : {}) };
     if (err instanceof RunRefused) return { ...refusedState(err), ...(keyHint ? { keyHint } : {}) };
@@ -154,7 +154,7 @@ const runOptions = (model: string, budgetUsd: number, createdBy: string, provide
 });
 
 async function startOnUs(orgId: string, projectId: string, planId: string, userId: string, conversation: boolean): Promise<StartState> {
-  if (!readEnv().setup) return { error: "Trawler cannot pay for runs on this server. Add a model key to start." };
+  if (!readEnv().setup) return { error: "Trawler cannot pay for runs on this server. Add an AI key to start." };
   if (!(await withOrg(getDb(), orgId, (tx) => firstRunOnUsLeft(tx, orgId)))) return { error: new FirstRunOnUsUsed().message };
   const price = await priceFor("openrouter", FIRST_RUN_ON_US.model, readEnv().openRouterUrl);
   let runNumber: number;

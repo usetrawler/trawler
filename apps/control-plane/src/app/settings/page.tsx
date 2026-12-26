@@ -23,9 +23,9 @@ import { McpConnections } from "./mcp-connections.tsx";
 import { ModelKey } from "./model-key.tsx";
 import { MonthlyBudget } from "./monthly-budget.tsx";
 import { sectionOf, SettingsNav, type Section } from "./settings-nav.tsx";
+import { SettingsSection } from "./settings-section.tsx";
 import { WorkspaceName } from "./workspace-name.tsx";
 import { WorkspacePlan } from "./workspace-plan.tsx";
-import { heading, panel } from "./styles.ts";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Settings" };
@@ -39,16 +39,14 @@ function roleText(role: string): string {
 function You({ member }: { member: Member }) {
   const manages = canManageBilling(member);
   return (
-    <section aria-labelledby="you-heading" className={panel}>
-      <h2 id="you-heading" className={heading}>You</h2>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
+    <SettingsSection id="you-heading" title="You" about={<p>{manages ? "You can rename the workspace and manage its members, AI key, budget and API tokens." : "An owner or admin manages the members, the AI key, the budget and the API tokens. You can run every project's plans."}</p>}>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)]">
         <dt className="text-muted">Signed in as</dt>
-        <dd className="wrap-anywhere">{member.name.trim() ? `${member.name} · ${member.email}` : member.email}</dd>
+        <dd className="wrap-anywhere">{member.name.trim() ? `${member.name}, ${member.email}` : member.email}</dd>
         <dt className="mt-2 text-muted sm:mt-0">Role</dt>
         <dd>{roleText(member.role)}</dd>
       </dl>
-      <p className="text-sm text-muted">{manages ? "You can rename the workspace and manage its members, model key, budget and API tokens." : "An owner or admin manages the members, the model key, the budget and the API tokens. You can run every project's plans."}</p>
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -141,7 +139,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
     <AppShell shell={await shellFor(member)} current="settings">
       <PageHead title="Settings" flush />
       <SettingsNav current={section} />
-      <div className="flex max-w-3xl min-w-0 flex-col gap-8">
+      <div className="min-w-0">
         {content}
       </div>
     </AppShell>

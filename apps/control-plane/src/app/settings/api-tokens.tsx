@@ -5,7 +5,8 @@ import { field, keyField, okNote } from "../../components/controls.ts";
 import { LocalTime } from "../../components/local-time.tsx";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { createApiTokenAction, revokeApiTokenAction, type ApiTokenState } from "./actions.ts";
-import { alert, button, danger, heading, keepButton, panel } from "./styles.ts";
+import { SettingsSection } from "./settings-section.tsx";
+import { alert, button, danger, keepButton, label, row, rows } from "./styles.ts";
 
 export interface TokenView {
   id: string;
@@ -36,13 +37,9 @@ export async function revokeToken(previous: ApiTokenState, form: FormData): Prom
 
 export function ApiTokens({ tokens, projects, canManage }: { tokens: TokenView[]; projects: Array<{ id: string; name: string }>; canManage: boolean }) {
   return (
-    <section aria-labelledby="tokens-heading" className={panel}>
-      <h2 id="tokens-heading" className={heading}>API tokens</h2>
-      <p className="text-sm text-muted">
-        A token lets a CI job start runs and read their results without anyone signing in. It acts for this workspace, or for one project, with the same limits and budget as <strong className="font-semibold text-ink">Start run</strong>. It is shown once, when it is created; only a part of its start is kept to recognise it.
-      </p>
-      {canManage ? <TokenManager tokens={tokens} projects={projects} /> : <p className="text-sm text-muted">Only an owner or admin of this workspace can create or revoke API tokens.</p>}
-    </section>
+    <SettingsSection id="tokens-heading" title="API tokens" about={<><p>Let a CI job start runs and read results without anyone signing in. The limits and the budget are the same as for a run you start yourself.</p><p>A token is shown once.</p></>}>
+      {canManage ? <TokenManager tokens={tokens} projects={projects} /> : <p>Only an owner or admin of this workspace can create or revoke API tokens.</p>}
+    </SettingsSection>
   );
 }
 
@@ -79,44 +76,44 @@ function TokenManager({ tokens, projects }: { tokens: TokenView[]; projects: Arr
     <div className="flex flex-col gap-4">
       {shown && (
         <div role="status" className={`flex flex-col gap-2 ${okNote}`}>
-          <p className="text-sm"><strong className="font-semibold">{shown.name}</strong> was created. Copy the token now: it is not shown again.</p>
+          <p><strong className="font-semibold">{shown.name}</strong> was created. Copy the token now: it is not shown again.</p>
           <div className="flex flex-wrap gap-2">
             <input ref={tokenBox} readOnly aria-label={`Token ${shown.name}`} value={shown.token} className={`${keyField} flex-1`} onFocus={(e) => e.currentTarget.select()} />
             <button type="button" onClick={copy} className={button}>Copy</button>
             <button type="button" onClick={() => { setShown(null); nameInput.current?.focus(); }} className={button}>I have copied it</button>
           </div>
-          <p aria-live="polite" className="text-xs text-muted">{copied === "yes" ? "Copied." : copied === "no" ? "Your browser refused to copy; the token is selected, copy it with the keyboard." : ""}</p>
+          <p aria-live="polite" className="text-muted">{copied === "yes" ? "Copied." : copied === "no" ? "Your browser refused to copy; the token is selected, copy it with the keyboard." : ""}</p>
         </div>
       )}
-      <form action={create} noValidate className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-2">
-          <span className="text-sm text-muted">Name, such as the CI it is for</span>
-          <input ref={nameInput} name="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="GitHub Actions" className={`${field} w-56`} />
+      <form action={create} noValidate className="flex flex-wrap items-end gap-3.5">
+        <label className="flex min-w-0 flex-1 basis-52 flex-col gap-2">
+          <span className={label}>Name</span>
+          <input ref={nameInput} name="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="GitHub Actions" className={field} />
         </label>
-        <label className="flex flex-col gap-2">
-          <span className="text-sm text-muted">Acts for</span>
-          <select name="project" defaultValue="" className={`${field} w-56`}>
-            <option value="">The whole workspace</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>Only {p.name}</option>)}
+        <label className="flex min-w-0 flex-1 basis-52 flex-col gap-2">
+          <span className={label}>Works in</span>
+          <select name="project" defaultValue="" className={field}>
+            <option value="">Every project</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
         <button type="submit" aria-disabled={creating || undefined} onClick={(e) => { if (creating) e.preventDefault(); }} className={button}>{creating ? "Creating…" : "Create token"}</button>
       </form>
       {error && <p role="alert" className={alert}>{error}</p>}
       {tokens.length === 0 ? (
-        <p className="text-sm text-muted">No API tokens yet.</p>
+        <p className="text-muted">No API tokens yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line border border-line">
+        <ul className={rows}>
           {tokens.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <li key={t.id} className={row}>
               <div className="min-w-0">
-                <p className="truncate font-semibold">{t.name}</p>
-                <p className="text-xs text-muted">
-                  <span className="font-mono">{t.prefix}…</span> · {t.projectName ? `only ${t.projectName}` : "whole workspace"} · created <LocalTime iso={t.createdAt} /> · {t.lastUsedAt ? <>last used <LocalTime iso={t.lastUsedAt} /></> : "never used"}
+                <p className="truncate text-lg font-medium">{t.name}</p>
+                <p className="wrap-anywhere text-muted">
+                  {t.projectName ? `Only ${t.projectName}` : "Every project"}, created <LocalTime iso={t.createdAt} />, {t.lastUsedAt ? <>last used <LocalTime iso={t.lastUsedAt} /></> : "never used"}. Starts with <span className="font-mono">{t.prefix}</span>
                 </p>
               </div>
               {asking === t.id ? (
-                <form action={revoke} className="flex flex-wrap items-center gap-3 text-sm">
+                <form action={revoke} className="flex flex-wrap items-center gap-3">
                   <input type="hidden" name="id" value={t.id} />
                   <span>Revoke {t.name}? Jobs that use it stop working.</span>
                   <button type="submit" aria-disabled={revoking || undefined} onClick={(e) => { if (revoking) e.preventDefault(); }} className={danger}>{revoking ? "Revoking…" : "Revoke"}</button>

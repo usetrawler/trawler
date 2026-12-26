@@ -44,8 +44,8 @@ function freeIn(recent: number[], now: number): string {
 export function runCheckRefusal(member: { userId: string; orgId: string }, now = Date.now()): string | null {
   const person = recentIn(`run-check:${member.userId}`, now);
   const workspace = recentIn(`run-check-org:${member.orgId}`, now);
-  if (person.length >= LISTINGS_PER_WINDOW) return `You have checked the model key too often in the last 10 minutes. Try again in ${freeIn(person, now)}.`;
-  if (workspace.length >= RUN_CHECKS_PER_WORKSPACE) return `This workspace's model key was checked too often in the last 10 minutes. Try again in ${freeIn(workspace, now)}.`;
+  if (person.length >= LISTINGS_PER_WINDOW) return `You have checked the AI key too often in the last 10 minutes. Try again in ${freeIn(person, now)}.`;
+  if (workspace.length >= RUN_CHECKS_PER_WORKSPACE) return `This workspace's AI key was checked too often in the last 10 minutes. Try again in ${freeIn(workspace, now)}.`;
   listings.set(`run-check:${member.userId}`, [...person, now]);
   listings.set(`run-check-org:${member.orgId}`, [...workspace, now]);
   return null;

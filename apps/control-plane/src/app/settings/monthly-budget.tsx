@@ -4,7 +4,8 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { field } from "../../components/controls.ts";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { removeMonthlyBudgetAction, setMonthlyBudgetAction, type BudgetState } from "./actions.ts";
-import { alert, button, heading, panel } from "./styles.ts";
+import { SettingsSection } from "./settings-section.tsx";
+import { alert, button, done, label } from "./styles.ts";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
@@ -28,21 +29,22 @@ export async function removeMonthlyBudget(previous: BudgetState, _form: FormData
 
 export function MonthlyBudget({ limitUsd, spentUsd, month, canManage }: { limitUsd: number | null; spentUsd: number; month: string; canManage: boolean }) {
   return (
-    <section aria-labelledby="budget-heading" className={panel}>
-      <h2 id="budget-heading" className={heading}>Monthly budget</h2>
-      <p className="text-sm">
+    <SettingsSection id="budget-heading" title="Monthly budget" about={
+      <>
+        <p>{limitUsd === null
+          ? "No budget is set, so only each run's own spending limit holds back what runs spend."
+          : "When the workspace reaches it, the runs that are going stop and new runs are refused until the next month or a higher budget. What a stopped run found is kept."}</p>
+        <p>Outside OpenRouter, calls to a model with no known price cannot be priced, so they do not count toward the budget; such runs stop at their token limit instead.</p>
+        {!canManage && <p>Only an owner or admin of this workspace can change the budget.</p>}
+      </>
+    }>
+      <p>
         <span className="text-muted">Spent on runs since {month} 1 (UTC): </span>
-        <span className="font-medium tabular-nums">{usd(spentUsd)}</span>
+        <span className="font-semibold tabular-nums">{usd(spentUsd)}</span>
         {limitUsd !== null && <span className="text-muted"> of <span className="text-ink tabular-nums">{usd(limitUsd)}</span></span>}
       </p>
-      <p className="text-sm text-muted">
-        {limitUsd === null
-          ? "No budget is set, so only each run's own cap limits what runs spend."
-          : "When the workspace reaches it, the runs that are going stop and new runs are refused until the next month or a higher budget. What a stopped run found is kept."}
-      </p>
-      {canManage ? <BudgetForm limitUsd={limitUsd} /> : <p className="text-sm text-muted">Only an owner or admin of this workspace can change the budget.</p>}
-      <p className="text-sm text-muted">Outside OpenRouter, calls to a model with no known price cannot be priced, so they do not count toward the budget; such runs stop at their token cap instead.</p>
-    </section>
+      {canManage && <BudgetForm limitUsd={limitUsd} />}
+    </SettingsSection>
   );
 }
 
@@ -71,11 +73,12 @@ function BudgetForm({ limitUsd }: { limitUsd: number | null }) {
     <div className="flex flex-col gap-3">
       <form action={action} noValidate className="flex flex-col gap-3">
         <label className="flex flex-col gap-2">
-          <span className="text-sm text-muted">The most the workspace&apos;s runs may spend in a month, in USD, from $1 to $100,000.</span>
+          <span className={label}>The most this workspace&apos;s runs may spend in a month</span>
+          <span id="budget-range" className="text-muted">In USD, from $1 to $100,000.</span>
           <input
             ref={input} name="monthly" type="number" inputMode="decimal" min={1} max={100000} step={0.01} value={value} placeholder="No budget"
             onChange={(e) => { setValue(e.target.value); setSaid(""); }}
-            aria-invalid={badValue || undefined} aria-describedby={badValue ? "budget-error" : undefined} className={`${field} w-48`}
+            aria-invalid={badValue || undefined} aria-describedby={badValue ? "budget-range budget-error" : "budget-range"} className={`${field} w-48`}
           />
         </label>
         <div className="flex flex-wrap items-center gap-3">
@@ -83,7 +86,7 @@ function BudgetForm({ limitUsd }: { limitUsd: number | null }) {
           {limitUsd !== null && (
             <button type="submit" formAction={remove} formNoValidate aria-disabled={busy || undefined} onClick={(e) => { if (busy) e.preventDefault(); }} className={button}>{removing ? "Removing…" : "Remove budget"}</button>
           )}
-          <span role="status" className="text-sm text-ok">{busy ? "" : said}</span>
+          <span role="status" className={done}>{busy ? "" : said}</span>
         </div>
       </form>
       {failed && <p id="budget-error" role="alert" className={alert}>{error?.text}</p>}

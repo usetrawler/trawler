@@ -72,7 +72,7 @@ const rawMcp = (token: string) => fetch(`${stack.origin}/api/mcp`, {
 
 const access = (on: Page) => on.locator("section[aria-labelledby=mcp-heading]");
 const connections = (on: Page) => on.locator("section[aria-labelledby=connections-heading]");
-const connectBox = (on: Page) => access(on).getByRole("checkbox", { name: /^Allow AI assistants to connect/ });
+const connectBox = (on: Page) => access(on).getByRole("checkbox", { name: /^Assistants can connect/ });
 const controlBox = (on: Page) => access(on).getByRole("checkbox", { name: /start and stop runs/ });
 
 async function saveAccess(on: Page) {
@@ -154,10 +154,10 @@ describe("connecting an assistant, seeing it in Settings and disconnecting it", 
     await page.goto(`${stack.origin}/settings?section=tokens`);
     const section = connections(page);
     const row = section.getByRole("listitem").filter({ hasText: "E2E assistant" });
-    await expect.poll(() => row.textContent()).toContain("read and run control · only Checkout");
+    await expect.poll(() => row.textContent()).toContain("Can start and stop runs, only Checkout");
     expect(await row.textContent()).toContain("Last 24 hours: 0 of 3 runs, $0.00 of $7.50");
     expect(await row.textContent()).toContain("last used");
-    expect(await section.textContent()).toContain("separate from the API tokens above");
+    expect(await section.textContent()).toContain("These belong to you, not to the workspace.");
     const disconnect = row.getByRole("button", { name: /^Disconnect E2E assistant/ });
     await hydrated(disconnect);
     await disconnect.click();
@@ -191,7 +191,7 @@ describe("what the consent page offers and what a decision does", () => {
     const tokens = await redeem(clientId, verifier, await callback.next());
     expect((await connectionStatus(tokens.access_token!)).access.project).toBeNull();
     await page.goto(`${stack.origin}/settings?section=tokens`);
-    await expect.poll(() => connections(page).getByRole("listitem").filter({ hasText: "Careful assistant" }).textContent()).toContain("read only");
+    await expect.poll(() => connections(page).getByRole("listitem").filter({ hasText: "Careful assistant" }).textContent()).toContain("Can read only");
   });
 
   test("cancelling tells the assistant, and an unverified application is labelled as such", async () => {
@@ -272,7 +272,7 @@ describe("the consent page on a phone, with the keyboard, and when the wrong acc
           return (el?.getAttribute("aria-label") || el?.textContent || el?.getAttribute("value") || el?.tagName || "").trim().slice(0, 40);
         }));
       }
-      expect(reached).toEqual(["Not you? Switch account", "read", expect.stringContaining("All projects in"), "Settings, API tokens & MCP", "Allow read access", "Cancel"]);
+      expect(reached).toEqual(["Not you? Switch account", "read", expect.stringContaining("All projects in"), "Settings, Connections", "Allow read access", "Cancel"]);
       await mobile.keyboard.press("Shift+Tab");
       await mobile.keyboard.press("Enter");
       const tokens = await redeem(clientId, verifier, await callback.next());

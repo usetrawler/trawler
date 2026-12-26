@@ -59,7 +59,7 @@ function whyNotJudged(job: Job, runStatus: string, cancelReason: CancelReason | 
     return isModelFault(job, detail) ? `Model error: ${detail}` : `Failed: ${detail}`;
   }
   if (capSpent) return "The run's cap ran out before the judge answered.";
-  if (runStatus === "cancelled" && !job.requested) return cancelReason === "key_removed" ? "The model key was removed before the judge answered." : "The run was stopped before the judge answered.";
+  if (runStatus === "cancelled" && !job.requested) return cancelReason === "key_removed" ? "The AI key was removed before the judge answered." : "The run was stopped before the judge answered.";
   return job.error ? `Stopped: ${job.error}` : "The model call was refused before the judge answered.";
 }
 
@@ -154,7 +154,7 @@ export function runView(s: RunSummary) {
 
 const STOPPED_BECAUSE: Record<CancelReason, string> = {
   stopped: "Someone stopped this run.",
-  key_removed: "Stopped when the model key was removed.",
+  key_removed: "Stopped when the AI key was removed.",
   account_refused: "Stopped when the product refused a test account.",
   time_limit: `Stopped after ${RUN_TIME_LIMIT_HOURS} hours, the longest a run may take.`,
   workspace_budget: "Stopped when the workspace reached its monthly budget.",

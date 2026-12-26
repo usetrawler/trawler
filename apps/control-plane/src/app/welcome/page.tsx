@@ -34,7 +34,7 @@ export default async function WelcomePage() {
         <p className="max-w-xl text-muted">
           {rows.length === 0
             ? "It was revoked, it expired or it was already used. Ask for a new one, or start your own workspace."
-            : `Join only a workspace you know. What you add there belongs to it: everyone in it sees your projects and test accounts, and its runs are paid with the model key it holds.${rows.length > 1 ? " Joining one withdraws the other invitations." : ""}`}
+            : `Join only a workspace you know. What you add there belongs to it: everyone in it sees your projects and test accounts, and its runs are paid with the AI key it holds.${rows.length > 1 ? " Joining one withdraws the other invitations." : ""}`}
         </p>
         <WorkspaceChoice invitations={rows} />
       </main>

@@ -82,7 +82,7 @@ describe("starting runs for pull requests through the API", () => {
     expect((await post({ project })).status).toBe(201);
   });
 
-  test("marks refusals about the model key so a CI client can tell them from a problem with the pull request", async () => {
+  test("marks refusals about the AI key so a CI client can tell them from a problem with the pull request", async () => {
     const refusedKey = await post({ project }, { modelCheck: async () => ({ ok: false, reason: "key", detail: "No auth credentials found" }) });
     expect(refusedKey.status).toBe(422);
     expect(await refusedKey.json()).toEqual({ error: "OpenRouter did not accept this key (No auth credentials found).", code: "model_key" });
@@ -92,7 +92,7 @@ describe("starting runs for pull requests through the API", () => {
     const keylessToken = (await withOrg(t.db, KEYLESS, (tx) => createApiToken(tx, KEYLESS, "u1", { name: "ci" }))).token;
     const noKey = await post({ project: keyless }, undefined, keylessToken);
     expect(noKey.status).toBe(422);
-    expect(await noKey.json()).toEqual({ error: "Add a model key in Settings to start runs.", code: "model_key" });
+    expect(await noKey.json()).toEqual({ error: "Add an AI key in Settings to start runs.", code: "model_key" });
     const paused = await asSystem(t.db, (tx) => tx.updateTable("projects").set({ paused_at: new Date(), paused_by: "u1" }).where("id", "=", project).execute());
     expect(paused).toBeDefined();
     const pausedAnswer = await post({ project });

@@ -20,7 +20,7 @@ export function viaOf(json: unknown): ShownVia | null {
 
 export const viaClient = (via: ShownVia): string => (via.clientHost ? `${via.client} (${via.clientHost})` : via.client);
 
-export const viaLabel = (via: ShownVia): string => `MCP · ${viaClient(via)} · ${via.person}`;
+export const viaLabel = (via: ShownVia): string => `started by ${via.person} from ${viaClient(via)}`;
 
 export function originOf(createdBy: string, startedVia: unknown): RunOrigin {
   if (viaOf(startedVia) || createdBy.startsWith("mcp:")) return "mcp";

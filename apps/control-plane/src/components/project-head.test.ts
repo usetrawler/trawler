@@ -17,7 +17,7 @@ test("a project page names the project and its product, which opens in a new tab
 });
 
 test("a product on a private network says its runs only come from CI", () => {
-  expect(render("home", running, { ...project, targetUrl: "http://localhost:8080" })).toContain(" · Runs only from CI (private network)");
+  expect(render("home", running, { ...project, targetUrl: "http://localhost:8080" })).toContain(">Runs only from CI (private network)</span>");
 });
 
 test("the project tabs are Home, Plan, Pull requests, Runs and Product", () => {

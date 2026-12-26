@@ -231,7 +231,7 @@ test("after Trawler was updated, Stop and Judge again ask for a reload, since tr
 });
 
 test("a Run again refusal sits on its own line under the head, so the buttons stay where they were", () => {
-  react.again = { error: "The workspace has no model key any more. An owner or admin can add one in Settings." };
+  react.again = { error: "The workspace has no AI key any more. An owner or admin can add one in Settings." };
   const tree = draw(data("succeeded")) as unknown as Node;
   const [, headRow, errorLine] = tree.props!.children as Node[];
   expect(nodes(headRow).some((node) => node.type === RunAgainError)).toBe(false);

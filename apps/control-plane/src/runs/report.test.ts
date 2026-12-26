@@ -99,7 +99,7 @@ test("a finished run keeps refreshing while a session or judge is still out, or 
 
 test("a stopped run says why it stopped, and never that the person reading it stopped it", () => {
   const headline = (cancelReason: RunSummary["cancelReason"]) => runView(summary({ status: "cancelled", cancelReason })).headline;
-  expect([headline("stopped"), headline("key_removed"), headline(null)]).toEqual(["Someone stopped this run.", "Stopped when the model key was removed.", "Someone stopped this run."]);
+  expect([headline("stopped"), headline("key_removed"), headline(null)]).toEqual(["Someone stopped this run.", "Stopped when the AI key was removed.", "Someone stopped this run."]);
 });
 
 test("replays that were all cancelled by the cap count as skipped, not done", () => {
@@ -186,7 +186,7 @@ test("a judge stopped by the proxy or the cap says why, and offers judging again
     finished({ status: "cancelled", cancelReason, jobs: [judged("succeeded", { stopped_by: "budget", error: "the run is no longer active" })], findings: [finding("ana:f1", "ana", replayed)] }).report.couldNotJudge.map((f) => f.reason);
   expect([stopped("stopped"), stopped("key_removed"), stopped(null)]).toEqual([
     ["The run was stopped before the judge answered."],
-    ["The model key was removed before the judge answered."],
+    ["The AI key was removed before the judge answered."],
     ["The run was stopped before the judge answered."],
   ]);
   const spent = finished({ status: "stopped_budget", costUsd: 2, jobs: [judged("succeeded", { stopped_by: "budget", error: "the run has spent its budget" })], findings: [finding("ana:f1", "ana", replayed)] });

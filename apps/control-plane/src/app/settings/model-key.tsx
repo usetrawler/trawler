@@ -6,7 +6,8 @@ import { LocalTime } from "../../components/local-time.tsx";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { detectProvider, PROVIDER_LABEL, type Provider } from "../../llm/provider-kinds.ts";
 import { removeModelKeyAction, replaceModelKeyAction, type SettingsState } from "./actions.ts";
-import { alert, button, danger, heading, keepButton, panel } from "./styles.ts";
+import { SettingsSection } from "./settings-section.tsx";
+import { alert, button, danger, done, keepButton } from "./styles.ts";
 
 export interface SavedKey {
   provider: Provider;
@@ -115,24 +116,21 @@ export function ModelKey({ saved, addedBy, canManage }: { saved: SavedKey | null
   const editing = canManage && (step === "replacing" || !saved);
 
   return (
-    <section aria-labelledby="key-heading" className={panel}>
-      <h2 id="key-heading" ref={targets.heading} tabIndex={-1} className={heading}>Model key</h2>
-      <p role="status" className="text-sm text-ok empty:-mt-4">{status}</p>
+    <SettingsSection id="key-heading" title="AI key" headingRef={targets.heading} about={<p>Runs are paid with this key.{!canManage && " Only an owner or admin of this workspace can add or change it."}</p>}>
+      <p role="status" className={`${done} empty:-mb-4`}>{status}</p>
       {saved ? (
-        <div className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1">
           <p><span className="text-muted">{PROVIDER_LABEL[saved.provider]} key </span><span className="font-mono">{saved.hint}</span></p>
           {saved.baseUrl && <p className="break-all"><span className="text-muted">Base URL </span><span className="font-mono">{saved.baseUrl}</span></p>}
           <p className="text-muted">Added by {addedBy ?? "a former member"} on <LocalTime iso={saved.addedAt} /></p>
         </div>
       ) : canManage ? (
-        <p className="text-sm text-muted">No model key yet. Runs are paid with it: add one here, or when you start a run.</p>
+        <p className="text-muted">No AI key yet. Add one here, or when you start a run.</p>
       ) : (
-        <p className="text-sm text-muted">No model key yet. Runs are paid with it, and an owner or admin of this workspace adds it.</p>
+        <p className="text-muted">No AI key yet. An owner or admin of this workspace adds it.</p>
       )}
 
-      {!canManage ? (
-        saved && <p className="text-sm text-muted">Only an owner or admin of this workspace can change the key.</p>
-      ) : editing ? (
+      {!canManage ? null : editing ? (
         <ReplaceForm saved={saved} action={replace} pending={checking} refusal={refusal?.from === "replace" ? refusal : null} onSent={sent} onKeep={() => dispatch({ type: "back", to: "replace" })} />
       ) : step === "confirming" ? (
         <RemoveForm addedAt={saved?.addedAt ?? ""} action={remove} pending={removing} error={refusal?.from === "remove" ? refusal.error : ""} onSent={sent} onKeep={() => dispatch({ type: "back", to: "remove" })} />
@@ -142,7 +140,7 @@ export function ModelKey({ saved, addedBy, canManage }: { saved: SavedKey | null
           <button type="button" ref={targets.remove} onClick={() => dispatch({ type: "go", step: "confirming" })} className={button}>Remove</button>
         </div>
       )}
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -179,7 +177,7 @@ export function RemoveForm({ addedAt, action, pending, error, onSent, onKeep }: 
     keep.current?.focus();
   }, []);
   return (
-    <form action={action} onSubmit={onSent} className="flex flex-col gap-3 text-sm">
+    <form action={action} onSubmit={onSent} className="flex flex-col gap-3">
       <input type="hidden" name="addedAt" value={addedAt} />
       <p id="remove-warning">Remove the key? The workspace's runs that are going now stop, and Start asks for a new key.</p>
       <div className="flex flex-wrap items-center gap-3">

@@ -109,13 +109,13 @@ export class TooManyPeople extends RunRefused {
 
 export class FirstRunOnUsUsed extends RunRefused {
   constructor() {
-    super("This workspace has used its first run on Trawler. Add a model key to start more runs.");
+    super("This workspace has used its first run on Trawler. Add an AI key to start more runs.");
   }
 }
 
 export class TooManyForFirstRun extends RunRefused {
   constructor(readonly people: number) {
-    super(`The first run on Trawler takes up to ${FIRST_RUN_ON_US.maxPeople} people, and this plan has ${people}. Remove people from the plan, or pay with your own model key.`);
+    super(`The first run on Trawler takes up to ${FIRST_RUN_ON_US.maxPeople} people, and this plan has ${people}. Remove people from the plan, or pay with your own AI key.`);
   }
 }
 
@@ -408,7 +408,7 @@ export async function judgeAgain(tx: Tx, orgId: string, runId: string, findingKe
   if (capSpent(run)) throw new CannotJudgeAgain("This run has spent its cap, so it cannot be judged again.");
   const stored = run.paid_by === "trawler" ? null : await modelKey(tx, orgId, keys);
   if (run.paid_by !== "trawler" && (!stored || stored.provider !== run.provider || (run.provider === "custom" && stored.baseUrl !== run.provider_base_url))) {
-    throw new CannotJudgeAgain("The workspace model key was removed or changed since this run, so this run's model cannot be called. Start a new run instead.");
+    throw new CannotJudgeAgain("The workspace AI key was removed or changed since this run, so this run's model cannot be called. Start a new run instead.");
   }
   const { next } = await tx.selectFrom("jobs").select(sql<number>`coalesce(max(position), -1) + 1`.as("next")).where("run_id", "=", runId).executeTakeFirstOrThrow();
   await tx.insertInto("jobs").values({ org_id: orgId, run_id: runId, kind: "judge", position: next, finding_key: findingKey, requested_by: requestedBy }).execute();

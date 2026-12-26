@@ -169,6 +169,13 @@ One component, three sizes, the same order of content: severity and person, titl
 - The right side tells what happened so far; the strip below shows how far each person is.
 - There is no browser frame while there is no live picture. The full log stays behind `Show every step`, and an address that names a step opens it.
 
+## Overview, Open defects and Settings
+
+- With defects open, the orange button opens the worst one and `Start run` steps back. The worst defect is a card with its capture, the rest are rows.
+- A run that is going is a dark strip that names who is inside.
+- Projects stand on the right with one line on how each is doing.
+- Settings: what a part is for on the left (300px), its fields on the right. One tab per kind of decision.
+
 ## States
 
 - **Notice:** one shape, a tinted surface with an icon and text: `errorNote`, `warnNote`, `okNote` and `infoNote`. The first sentence says what happened, the button fixes it. No bars down the side.

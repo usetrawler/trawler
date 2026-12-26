@@ -16,7 +16,7 @@ export interface RunToolDeps extends ToolDeps {
 }
 
 const NOT_GRANTED = "This connection was not granted run control. Disconnect it under Settings, Your AI assistant connections, and connect again with \"Read access and run control\".";
-const COST_NOTE = "Each run spends money: up to its cap from this workspace's model key or budget, and it visits the project's target app. This connection also has its own spending limit.";
+const COST_NOTE = "Each run spends money: up to its cap from this workspace's AI key or budget, and it visits the project's target app. This connection also has its own spending limit.";
 const RunArg = z.union([z.number().int().min(1).max(2_147_483_647), z.string().min(1).max(36)]).describe("A run number such as 12, or a run id. Both come from list_runs.");
 
 type Refusal = Extract<Outcome<never>, { ok: false }>;
@@ -48,7 +48,7 @@ export function registerRunTools(server: McpServer, deps: RunToolDeps): void {
   start("start_run", {
     _meta: RUN_REPORT_META,
     title: "Start a run",
-    description: `Starts a run of a saved plan on an existing project and returns at once with the run number and report link; read progress later with get_run. ${COST_NOTE} Pass an idempotencyKey so that retrying never starts a second run. The cap is in dollars (at most ${MCP_MAX_CAP_USD}). Runs go to a hosted runner; with execution "own" a runner in your own network must already be available, since this connection never starts a local process. Some refusals (the first run of a project, an expired model key) can only be cleared by a person in the dashboard, and the error says where.`,
+    description: `Starts a run of a saved plan on an existing project and returns at once with the run number and report link; read progress later with get_run. ${COST_NOTE} Pass an idempotencyKey so that retrying never starts a second run. The cap is in dollars (at most ${MCP_MAX_CAP_USD}). Runs go to a hosted runner; with execution "own" a runner in your own network must already be available, since this connection never starts a local process. Some refusals (the first run of a project, an expired AI key) can only be cleared by a person in the dashboard, and the error says where.`,
     inputSchema: z.object({
       project: z.string().uuid().describe("Project id from list_projects."), plan: z.string().uuid().optional().describe("Plan id from list_plans; the project's first plan when left out."),
       cap: z.number().min(0.1).max(MCP_MAX_CAP_USD).optional().describe(`What this run may spend, in dollars. Reserved from this connection's limit until the run ends. Default 2.`),
