@@ -36,19 +36,19 @@ describe("PlanWorkspace", () => {
     expect(render([ama, kwame], accounts)).toMatch(/aria-live="polite"[^>]*>2 people · 2 steps · All changes saved<\/p>/);
   });
 
-  it("shows the order of play across people, marks each new turn, and hides it for a single person", () => {
+  it("shows who goes when across people, marks each new turn, and hides it for a single person", () => {
     const html = render([ama, kwame], accounts, [
       { id: "submit", instruction: "Submit a pitch.", personaId: "ama" },
       { id: "review", instruction: "Review Ama's pitch.", personaId: "kwame" },
       { id: "decision", instruction: "See the decision.", personaId: "ama" },
     ]);
-    const order = html.slice(html.indexOf('id="order-of-play"'));
+    const order = html.slice(html.indexOf('id="who-goes-when"'));
     expect(order).toMatch(/>1<\/span><span[^>]*><span[^>]*>Ama<\/span><span[^>]*>Submit a pitch\.[^]*>2<\/span><span[^>]*><span[^>]*>Kwame<\/span>[^]*>3<\/span><span[^>]*><span[^>]*>Ama<\/span>/);
     expect(order).toContain('aria-live="polite"');
     expect(order).toContain("3 turns.");
     expect(order).toMatch(/aria-label="Move step 1, Ama up" disabled=""/);
     expect(order).toMatch(/aria-label="Move step 3, Ama down" disabled=""/);
-    expect(render([ama], [])).not.toContain("Order of play");
+    expect(render([ama], [])).not.toContain("Who goes when");
   });
 
   it("shows each person's own goals on their card", () => {

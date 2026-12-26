@@ -1,9 +1,11 @@
 "use client";
-import { area, errorNote, field, sectionTitle, infoNote, keyField, primaryButton, secondaryButton } from "../../components/controls.ts";
+import { area, bigKeyField, bigPrimaryButton, display, errorNote, field, infoNote, lead, pageTitle, primaryButton, secondaryButton, sectionTitle } from "../../components/controls.ts";
 import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ProductSummary, SignUp } from "@usetrawler/core/setup";
+import { Tick } from "../../components/tick.tsx";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
+import { afterSetup } from "../../setup/after-setup.ts";
 import { WORKING_MINUTES, type SetupProgress } from "../../setup/progress.ts";
 import { describeProductAction, proposePeopleAction, readProductAction, setupProgressAction } from "./actions.ts";
 
@@ -75,7 +77,7 @@ type Settled = SetupProgress | "unreachable";
 
 export function afterLostProposal(progress: Settled): { open: string } | { error: string; back: "context" | "address" } {
   if (progress === "unreachable") return { error: LOST_MESSAGE.unreachable, back: "context" };
-  if (progress.state === "project") return { open: `/projects/${progress.projectId}${progress.planId ? `?plan=${progress.planId}` : ""}` };
+  if (progress.state === "project") return { open: afterSetup(progress.projectId, progress.planId) };
   if (progress.state === "gone") return { error: LOST_MESSAGE.gone, back: "address" };
   return { error: LOST_MESSAGE.notChosen, back: "context" };
 }
@@ -110,35 +112,19 @@ export function featuresFrom(summary: ProductSummary, chosenBefore: string[] = [
   return [...offered, ...kept];
 }
 
-function Working() {
-  return (
-    <span aria-hidden className="relative grid h-24 w-24 place-items-center self-center">
-      <span className="absolute inset-0 rounded-full border border-line" />
-      <span className="absolute inset-4 rounded-full border border-line" />
-      <span className="absolute inset-0 motion-safe:animate-spin [animation-duration:2.4s]">
-        <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-ink" />
-      </span>
-      <span className="absolute h-5 w-5 rounded-full bg-ink/30 motion-safe:animate-ping" />
-      <span className="h-5 w-5 rounded-full bg-ink" />
-    </span>
-  );
-}
-
 const BY_HAND_STEPS: typeof STEPS = [
   { step: "describe", title: "What the product does", working: "", done: "Written by you" },
   STEPS.find((s) => s.step === "propose")!,
 ];
 
-export function Progress({ step, host, checking = false, byHand = false }: { step: Step; host: string; checking?: boolean; byHand?: boolean }) {
+export function Progress({ step, host, checking = false, byHand = false, title: Title = "h1" }: { step: Step; host: string; checking?: boolean; byHand?: boolean; title?: "h1" | "h2" }) {
   const steps = byHand ? BY_HAND_STEPS : STEPS;
   const at = steps.findIndex((s) => s.step === step);
   const minutes = byHand || step === "propose" ? "1–2" : "2–3";
   return (
-    <div role="status" className="flex flex-col gap-6">
-      <Working />
+    <div role="status" className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted">Building your test plan</p>
-        <h2 className={`${sectionTitle} break-words`}>Understanding {host}</h2>
+        <Title className={pageTitle}>{step === "propose" ? "Choosing the people" : `Reading ${host}`}</Title>
         <p className="max-w-xl text-muted">{byHand ? "Trawler chooses people with different roles and goals from your description." : "Trawler reads the product's page, works out what it does, and then chooses people with different roles and goals."}{` This usually takes ${minutes} minutes; keep this page open.`}</p>
         {checking && <p className="max-w-xl text-sm text-muted">Trawler did not answer. Checking whether setup finished…</p>}
       </div>
@@ -146,7 +132,7 @@ export function Progress({ step, host, checking = false, byHand = false }: { ste
         {steps.map((s, i) => (
           <li key={s.step} aria-current={i === at ? "step" : undefined} className="flex items-start gap-3 border-b border-line py-3">
             <span aria-hidden className="grid h-5 w-4 place-items-center font-mono text-sm">
-              {i < at ? <span className="text-ok">✓</span> : i === at ? <span className="h-3.5 w-3.5 rounded-full border-2 border-action border-t-transparent motion-safe:animate-spin" /> : <span className="text-muted">·</span>}
+              {i < at ? <Tick className="mt-1 size-4 text-ok" /> : i === at ? <span className="h-3.5 w-3.5 rounded-full border-2 border-action border-t-transparent motion-safe:animate-spin" /> : <span className="text-muted">·</span>}
             </span>
             <span className="flex flex-col">
               <span className="text-sm font-medium">{s.title}</span>
@@ -159,7 +145,7 @@ export function Progress({ step, host, checking = false, byHand = false }: { ste
   );
 }
 
-export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost, chosenBefore = [], initialDescription }: { intro?: React.ReactNode; projectId?: string; planId?: string; newPlanName?: string; projectHost?: string; chosenBefore?: string[]; initialDescription?: string }) {
+export function SetupWizard({ intro, example, firstRunFree = false, projectId, planId, newPlanName, projectHost, chosenBefore = [], initialDescription }: { intro?: React.ReactNode; example?: React.ReactNode; firstRunFree?: boolean; projectId?: string; planId?: string; newPlanName?: string; projectHost?: string; chosenBefore?: string[]; initialDescription?: string }) {
   const [stage, setStage] = useState<Stage>({ kind: "address" });
   const [url, setUrl] = useState("");
   const [extra, setExtra] = useState("");
@@ -246,24 +232,30 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
 
   if (stage.kind === "address") {
     return (
-      <form noValidate className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); analyse(); }}>
-        {intro}
-        <label className="flex flex-col gap-2">
-          <span className="text-sm text-muted">Product URL</span>
-          <input
-            name="url" type="text" inputMode="url" autoComplete="url" aria-invalid={error ? true : undefined} value={url} onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://app.example.com"
-            className={keyField}
-          />
-        </label>
-        {error && <p role="alert" className={errorNote}>{error}</p>}
-        <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-line pt-6 sm:flex-row sm:items-center">
-          <p className="text-sm text-muted">Next: confirm what the product does and which features to try.</p>
-          <button type="submit" disabled={pending} className={primaryButton}>
-            Analyse product
-          </button>
+      <div className="grid items-start gap-x-14 gap-y-10 wide:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div>
+          <h1 className={display}>Where does your app run?</h1>
+          <p className={`mt-4 ${lead}`}>Paste the address of a staging or test copy, not the live product with real people&apos;s data. Trawler reads the page and suggests AI people who will use it, each with their own role and goals.</p>
+          <form noValidate className="mt-8 flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); analyse(); }}>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-medium">Address</span>
+              <input
+                name="url" type="text" inputMode="url" autoComplete="url" aria-invalid={error ? true : undefined} aria-describedby={error ? "address-problem" : undefined} value={url} onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://staging.example.com"
+                className={bigKeyField}
+              />
+            </label>
+            {error && <p role="alert" id="address-problem" className={errorNote}>{error}</p>}
+            <button type="submit" disabled={pending} className={`${bigPrimaryButton} self-start max-sm:self-stretch`}>Suggest people</button>
+          </form>
+          <ul className="mt-8 flex flex-col gap-2.5">
+            {["Takes 2 to 3 minutes. Nobody uses your app until you press Start.", ...(firstRunFree ? ["Your first run is free."] : []), "Behind a sign-in? You can add test accounts before the first run."].map((point) => (
+              <li key={point} className="grid grid-cols-[20px_minmax(0,1fr)] gap-2"><Tick className="mt-1 size-4 text-ok" />{point}</li>
+            ))}
+          </ul>
         </div>
-      </form>
+        {example}
+      </div>
     );
   }
 
@@ -281,11 +273,10 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
       });
     };
     return (
-      <form noValidate className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); describeByHand(); }}>
+      <form noValidate className="flex max-w-3xl flex-col gap-6" onSubmit={(e) => { e.preventDefault(); describeByHand(); }}>
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted">{typed.host} is on a private network</p>
-          <h2 className={`${sectionTitle} break-words`}>Describe it yourself.</h2>
-          <p className="max-w-xl text-muted">Trawler cannot read a page that only your network or a CI job can reach, so tell it what the product is. The people still use it at {typed.host}, through a runner that can reach it.</p>
+          <h1 className={pageTitle}>What does your app do?</h1>
+          <p className={lead}>{typed.host} is on a private network. Trawler cannot read a page that only your network or a CI job can reach, so tell it what the product is. The people still use it at {typed.host}, through a runner that can reach it.</p>
         </div>
         <label className="flex flex-col gap-2">
           <span className="text-sm text-muted">Product name</span>
@@ -306,7 +297,8 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
     );
   }
 
-  if (stage.kind === "working") return <Progress step={stage.step} host={stage.host} checking={stage.checking} byHand={stage.byHand} />;
+  if (stage.kind === "working") return <Progress step={stage.step} host={stage.host} checking={stage.checking} byHand={stage.byHand} title={projectId ? "h2" : "h1"} />;
+  const Title = projectId ? "h2" : "h1";
 
   const chosen = stage.features.filter((f) => f.chosen);
   const update = (patch: Partial<Extract<Stage, { kind: "context" }>>) => setStage({ ...stage, ...patch });
@@ -341,10 +333,9 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
 
   const blank = !stage.byHand && !stage.description.trim() && stage.features.length === 0;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted">{stage.byHand || blank ? "Your description" : "Trawler understood the product"}</p>
-        <h2 className={`${sectionTitle} break-words`}>Confirm the context.</h2>
+        <Title className={pageTitle}>{stage.byHand || blank ? "What should the people know?" : "Did Trawler get your app right?"}</Title>
         <p className="max-w-xl text-muted">{stage.byHand || blank ? "We use this only to choose the people and their goals." : "We use this only to choose the people and their goals. Edit it if we misunderstood anything."}</p>
       </div>
       {blank && (
@@ -352,13 +343,13 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
       )}
       <label className="flex flex-col gap-2">
         <span className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
-          <span>Product context</span><span className="text-muted">{stage.byHand ? "Written by you · editable" : "Trawler's draft · editable"}</span>
+          <span className="font-medium">What the app does</span><span className="text-muted">{stage.byHand ? "Written by you" : "Trawler's draft, change what is wrong"}</span>
         </span>
         <textarea aria-label="What the product does" value={stage.description} maxLength={2000} rows={4} onChange={(e) => update({ description: e.target.value })} className={`${area} resize-y`} />
       </label>
       <div className="flex flex-col gap-2">
         <label className="flex flex-col gap-2">
-          <span className="text-sm">Can new people create an account themselves?</span>
+          <span className="text-sm font-medium">Can new people create an account themselves?</span>
           <select aria-describedby="sign-up-note" value={stage.signUp} onChange={(e) => update({ signUp: e.target.value as SignUp })} className={field}>
             <option value="open">Yes, anyone can sign up</option>
             <option value="closed">No, accounts come from an invitation or an admin</option>
@@ -399,7 +390,7 @@ export function SetupWizard({ intro, projectId, planId, newPlanName, projectHost
         <button type="button" onClick={() => { setError(null); setStage({ kind: "address" }); }} className="-ml-2 min-h-11 px-2 text-sm text-muted hover:text-ink">← Back</button>
         <span className="text-sm text-muted">{chosen.length === 0 ? "Choose or add at least one feature" : chosen.length === 1 ? "1 feature selected" : `${chosen.length} features selected`}</span>
         <button type="button" onClick={propose} disabled={pending || chosen.length === 0} className={primaryButton}>
-          Meet the test users
+          Suggest people
         </button>
       </div>
     </div>

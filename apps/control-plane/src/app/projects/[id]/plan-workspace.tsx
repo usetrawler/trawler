@@ -113,7 +113,7 @@ function afterLastOf(goals: Goal[], personaId: string, goal: Goal): Goal[] {
   return [...goals.slice(0, at), goal, ...goals.slice(at)];
 }
 
-function OrderOfPlay({ personas, goals, onMove }: { personas: PlanPerson[]; goals: Goal[]; onMove: (from: number, to: number) => void }) {
+function WhoGoesWhen({ personas, goals, onMove }: { personas: PlanPerson[]; goals: Goal[]; onMove: (from: number, to: number) => void }) {
   const [moved, setMoved] = useState<{ id: string; dir: "up" | "down"; to: number } | null>(null);
   const name = new Map(personas.map((p, i) => [p.id, p.name.trim() || `Person ${i + 1}`]));
   const turns = turnsOf({ personas, goals }).length;
@@ -129,9 +129,9 @@ function OrderOfPlay({ personas, goals, onMove }: { personas: PlanPerson[]; goal
     setMoved({ id: goals[i]!.id, dir, to });
   };
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="order-of-play">
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="who-goes-when">
       <div className="flex flex-col gap-1">
-        <h2 id="order-of-play" className={sectionTitle}>Order of play</h2>
+        <h2 id="who-goes-when" className={sectionTitle}>Who goes when</h2>
         <p className="text-sm text-muted">People take turns in this order, one at a time, and each turn knows what happened before it. Put a step that needs someone else&apos;s work after it: submit, then review, then see the decision.{turns > personas.length ? ` ${turns} turns.` : ""}</p>
       </div>
       <p aria-live="polite" className="sr-only">{moved ? `Moved to step ${moved.to + 1}.` : ""}</p>
@@ -181,7 +181,7 @@ function StartLink({ href, ciOnly, blocked, held, closedBeta }: { href: string; 
         <h2 id="start-heading" className="sr-only">{ciOnly ? "Run from CI" : "Start run"}</h2>
         {closedBeta ? <p id="start-blocked" className={warnNote}>{closedBeta}</p>
           : blocked ? <p id="start-blocked" className={warnNote}>{blocked}</p>
-          : <p className="text-sm text-muted">{ciOnly ? "This product is on a private network, so its runs start from your CI job." : "Choose the model and the cap, then start this plan."}</p>}
+          : <p className="text-sm text-muted">{ciOnly ? "This product is on a private network, so its runs start from your CI job." : "See the price and the spending limit, then start."}</p>}
       </div>
       {held ? (
         <span role="link" aria-disabled="true" aria-describedby="start-blocked" className={`${secondaryButton} cursor-not-allowed text-muted opacity-60`}>{label}</span>
@@ -314,7 +314,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
             </p>
             {!error && problem && <p className={`basis-full ${errorNote}`}>{problem} Changes are not saved until it is fixed.</p>}
           </div>
-          <p className="text-sm text-muted">Each person has their own goals, so give an administrator what only an administrator can do.</p>
+          <p className="text-sm text-muted">Each person has their own goals. Give an administrator what only an administrator can do.</p>
           <ul className="divide-y divide-line border-y border-line">
             {personas.map((p, i) => {
               const own = goals.filter((g) => g.personaId === p.id);
@@ -369,7 +369,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
           {personas.length < MAX_PERSONAS && <AddButton onClick={addPerson}>Add a person</AddButton>}
         </section>
 
-        {personas.length > 1 && <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"><OrderOfPlay personas={personas} goals={goals} onMove={moveGoal} /></aside>}
+        {personas.length > 1 && <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"><WhoGoesWhen personas={personas} goals={goals} onMove={moveGoal} /></aside>}
       </div>
 
       <StartLink href={`/runs/new?project=${projectId}&plan=${planId}`} ciOnly={ciOnly} closedBeta={ciOnly ? undefined : closedBeta} held={Boolean(error || problem || dirty || saving)} blocked={error ? "Your last change is not saved yet. See above." : problem ? "Fix the plan above to start a run." : (dirty || saving ? "Saving your changes to the plan…" : withoutAccount && !ciOnly ? `${withoutAccount.name} needs a test account to sign in.` : overPlan)} />
