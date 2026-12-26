@@ -1,5 +1,5 @@
 "use client";
-import { sectionTitle } from "../../../components/controls.ts";
+import { link, panel, rows, sectionTitle } from "../../../components/controls.ts";
 import { Person } from "../../../components/person.tsx";
 import { isModelFault } from "../../../runs/model-fault.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
@@ -31,7 +31,6 @@ export function RunFailed({ run, view, host, headline, actions }: { run: RunSumm
   const causes = causesOf(run);
   const said = causes.length === 1 && causes[0]!.text.replace(/[.\s]+$/, "").toLowerCase() === headline.toLowerCase();
   const model = causes.length > 0 && causes.every((c) => c.model);
-  const link = "underline underline-offset-4 hover:text-muted";
   const steps = model
     ? [
         <><a href="/settings?section=model" className={link}>Open your AI key and model</a> in Settings.</>,
@@ -46,7 +45,7 @@ export function RunFailed({ run, view, host, headline, actions }: { run: RunSumm
   const untried = view.personas.map((p, i) => ({ ...p, tone: toneOf(i) })).filter((p) => p.goals.length > 0 && p.goals.every((g) => g.status === null));
   return (
     <div>
-      <section aria-labelledby="run-failed" className={`grid gap-x-14 gap-y-7 rounded-card bg-panel p-9 ring-1 ring-line max-md:px-[18px] max-md:py-[22px] ${said ? "" : "md:grid-cols-2"}`}>
+      <section aria-labelledby="run-failed" className={`grid gap-x-14 gap-y-7 p-9 max-md:px-4 max-md:py-6 ${panel} ${said ? "" : "md:grid-cols-2"}`}>
         {!said && <div className="flex min-w-0 flex-col gap-4">
           {causes.length === 0 && <p className="text-muted">Trawler did not record why the run stopped.</p>}
           {causes.map((c) => (
@@ -68,7 +67,7 @@ export function RunFailed({ run, view, host, headline, actions }: { run: RunSumm
         <section aria-labelledby="untried" className="mt-16 max-md:mt-12">
           <h2 id="untried" className={sectionTitle}>Nobody got to these</h2>
           <p className="mt-0.5 text-muted">Nothing was lost. The next run tries all of them.</p>
-          <ul className="mt-3.5 divide-y divide-line border-y border-line">
+          <ul className={`mt-3.5 ${rows}`}>
             {untried.map((p) => <li key={p.id} className="flex items-center justify-between gap-6 py-4"><Person tone={p.tone} name={p.name} /><span className="shrink-0 text-muted">{plural(p.goals.length, "goal", "goals")}</span></li>)}
           </ul>
         </section>

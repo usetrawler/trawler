@@ -50,7 +50,7 @@ function McpAccessForm({ orgId, connectionsAllowed, runControlAllowed }: { orgId
   const takingControl = !disconnecting && runControlAllowed && !runControl;
   return (
     <form
-      className="flex flex-col gap-[18px]"
+      className="flex flex-col gap-4"
       onChange={() => setTouched(true)}
       onSubmit={(e) => {
         e.preventDefault();

@@ -1,7 +1,7 @@
 "use client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { area, dangerButton, primaryButton, secondaryButton } from "../../../components/controls.ts";
+import { area, dangerButton, mutedLink, primaryButton, secondaryButton } from "../../../components/controls.ts";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
 import { runPath, runTitle } from "../../../runs/status.ts";
 import { LocalTime } from "../../../components/local-time.tsx";
@@ -133,7 +133,7 @@ export function UndoNotABug({ runId, f, onDone, onRefused }: { runId: string; f:
       <p className="break-words"><span className="text-muted">Not a bug, because: </span>{f.dismissal.reason}</p>
       <div className="flex flex-wrap items-center gap-3">
         {f.dismissal.matched ? (
-          <span className="min-w-0 wrap-anywhere text-muted">Marked by Trawler: it matches a finding marked not a bug in <a href={`${runPath(f.dismissal.matched.runNumber)}#${findingAnchor(f.dismissal.matched.findingKey)}`} className="underline underline-offset-4 hover:text-ink">{runTitle(f.dismissal.matched.runNumber)}</a>.</span>
+          <span className="min-w-0 wrap-anywhere text-muted">Marked by Trawler: it matches a finding marked not a bug in <a href={`${runPath(f.dismissal.matched.runNumber)}#${findingAnchor(f.dismissal.matched.findingKey)}`} className={mutedLink}>{runTitle(f.dismissal.matched.runNumber)}</a>.</span>
         ) : (
           <span className="min-w-0 wrap-anywhere text-muted">Marked by {f.dismissal.by ?? "a former member"} on <LocalTime iso={new Date(f.dismissal.at).toISOString()} />.</span>
         )}

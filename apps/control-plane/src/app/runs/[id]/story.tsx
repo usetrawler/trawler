@@ -1,7 +1,7 @@
 "use client";
 import { Cursor } from "../../../components/person.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chipOff, chipOn, secondaryButton, sectionTitle } from "../../../components/controls.ts";
+import { chipOff, chipOn, link, secondaryButton, sectionTitle, tapArea } from "../../../components/controls.ts";
 import { ClockTime } from "../../../components/local-time.tsx";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
@@ -150,7 +150,7 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
         <div className={`${cell} text-muted`}>
           <span className="tabular-nums"><ClockTime iso={row.at} /></span>
           <span className="min-w-0 break-words">{what}{row.page && <> on <span className="font-mono text-xs">{row.page}</span></>}</span>
-          {row.count > 1 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-my-2 py-2 font-medium text-ink underline underline-offset-4 hover:text-muted">{open ? "Hide" : "Show"}</button>}
+          {row.count > 1 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`font-medium text-ink ${tapArea} ${link}`}>{open ? "Hide" : "Show"}</button>}
         </div>
         {open && (
           <ol className="border-b border-line py-1.5 pl-16 text-muted">
@@ -169,7 +169,7 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
         {e.kind === "message" && <><span aria-hidden className="font-semibold" style={{ color: tone?.text }}>“</span>{e.text}<span aria-hidden className="font-semibold" style={{ color: tone?.text }}>”</span></>}
         {e.kind === "note" && e.text}
         {e.kind === "goal" && <><b className={`font-semibold ${e.status === "reached" ? "text-ok" : e.status === "failed" ? "text-bad" : "text-muted"}`}>{e.status === "reached" ? "Worked: " : e.status === "failed" ? "Did not work: " : "Left without an answer: "}</b>{e.goal}{e.note && <span className="block text-muted">{e.note}</span>}</>}
-        {e.kind === "finding" && <a href={`#${findingAnchor(e.findingKey)}`} className="font-semibold underline underline-offset-4 hover:text-muted">{e.findingKind === "defect" ? "Reported a problem: " : "Noted a rough edge: "}{e.title}</a>}
+        {e.kind === "finding" && <a href={`#${findingAnchor(e.findingKey)}`} className={`font-semibold ${link}`}>{e.findingKind === "defect" ? "Reported a problem: " : "Noted a rough edge: "}{e.title}</a>}
         {e.kind === "blocked" && !e.cause && <span className="text-muted">Trawler blocked a request to {e.address}, outside the product.</span>}
         {e.kind === "blocked" && e.cause && <span className="text-warn">The browser could not load {e.address}: <span className="font-mono break-all">{e.cause}</span>.</span>}
         {e.kind === "bot_protection" && <span className="text-warn">{e.captcha ? <>{e.vendor} held back the form{e.page ? ` at ${e.page}` : ""}.</> : <>{e.vendor}&apos;s bot protection stopped the browser{e.page ? ` at ${e.page}` : ""}.</>}</span>}

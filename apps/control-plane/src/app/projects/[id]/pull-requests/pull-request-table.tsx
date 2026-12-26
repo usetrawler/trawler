@@ -2,6 +2,7 @@ import type { PullRequestLine } from "../../../../projects/project-home.ts";
 import { runResult } from "../../../../runs/run-result.ts";
 import { webLink } from "../../../../lib/web-link.ts";
 import { runPath, runTitle } from "../../../../runs/status.ts";
+import { link, mutedLink, quietLink, tapArea } from "../../../../components/controls.ts";
 
 export function PullRequestTable({ projectId, lines }: { projectId: string; lines: PullRequestLine[] }) {
   if (lines.length === 0) {
@@ -25,15 +26,15 @@ export function PullRequestTable({ projectId, lines }: { projectId: string; line
           <tr key={pr.run.id} className="align-baseline">
             <td className="py-3.5 pr-4 text-sm text-muted tabular-nums">#{pr.number}</td>
             <td className="py-3.5 pr-4 break-words">
-              {href ? <a href={href} target="_blank" rel="noreferrer" className="hover:underline hover:underline-offset-4">{pr.title ?? `Pull request #${pr.number}`}<span className="sr-only"> (opens in a new tab)</span></a> : (pr.title ?? `Pull request #${pr.number}`)}
+              {href ? <a href={href} target="_blank" rel="noreferrer" className={quietLink}>{pr.title ?? `Pull request #${pr.number}`}<span className="sr-only"> (opens in a new tab)</span></a> : (pr.title ?? `Pull request #${pr.number}`)}
             </td>
             <td className="hidden py-3.5 pr-4 text-sm text-muted sm:table-cell">
-              {pr.plan.id ? <a href={`/projects/${projectId}?plan=${pr.plan.id}`} className="-my-2 inline-block py-2.5 underline underline-offset-4 hover:text-ink">{pr.plan.label}<span className="sr-only">{pr.plan.ofPullRequest ? `, the plan for pull request #${pr.number}` : ""}</span></a> : pr.plan.label}
+              {pr.plan.id ? <a href={`/projects/${projectId}?plan=${pr.plan.id}`} className={`${tapArea} ${mutedLink}`}>{pr.plan.label}<span className="sr-only">{pr.plan.ofPullRequest ? `, the plan for pull request #${pr.number}` : ""}</span></a> : pr.plan.label}
             </td>
             <td className={`py-3.5 pr-4 text-sm ${pr.run.confirmed > 0 && !pr.run.unchecked ? "font-medium text-ink" : "text-muted"}`}>
               {runResult(pr.run)}
             </td>
-            <td className="py-3.5 text-right text-sm whitespace-nowrap"><a href={runPath(pr.run.number)} className="-my-2 inline-block py-2.5 underline underline-offset-4">{runTitle(pr.run.number)}</a></td>
+            <td className="py-3.5 text-right text-sm whitespace-nowrap"><a href={runPath(pr.run.number)} className={`${tapArea} ${link}`}>{runTitle(pr.run.number)}</a></td>
           </tr>
           );
         })}

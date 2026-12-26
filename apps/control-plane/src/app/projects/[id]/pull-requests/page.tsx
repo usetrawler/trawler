@@ -1,4 +1,4 @@
-import { sectionTitle } from "../../../../components/controls.ts";
+import { link, sectionTitle } from "../../../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -46,14 +46,14 @@ export default async function PullRequestsPage({ params }: { params: Promise<{ i
       <ProjectHead project={project} address={shell.workspace.projects.find((p) => p.id === id)?.address} tab="pull-requests" counts={counts} runState={runState} />
       <div className="flex flex-col gap-6">
         <p className="max-w-3xl text-muted">
-          Trawler writes a plan for each pull request from what it changes. To run the project&apos;s own plans as well, <DocsLink page="docs/testing/pull-request-plans/#the-three-modes" className="text-ink underline underline-offset-4">change the mode in your CI job</DocsLink>.
+          Trawler writes a plan for each pull request from what it changes. To run the project&apos;s own plans as well, <DocsLink page="docs/testing/pull-request-plans/#the-three-modes" className={`text-ink ${link}`}>change the mode in your CI job</DocsLink>.
         </p>
         <PullRequestTable projectId={id} lines={lines} />
         {earlier.length > 0 && (
           <section aria-labelledby="earlier-plans" className="flex flex-col gap-2">
             <h2 id="earlier-plans" className={sectionTitle}>Earlier pull request plans</h2>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {earlier.map((p) => <li key={p.id}><a href={`/projects/${id}?plan=${p.id}`} className="underline underline-offset-4">{p.label}</a></li>)}
+              {earlier.map((p) => <li key={p.id}><a href={`/projects/${id}?plan=${p.id}`} className={link}>{p.label}</a></li>)}
             </ul>
           </section>
         )}

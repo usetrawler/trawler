@@ -12,6 +12,7 @@ import { getDb } from "../../../../server/db.ts";
 import { shellFor } from "../../../../server/shell.ts";
 import { projectPageTitle } from "../../../../server/titles.ts";
 import { DeleteProject } from "./delete-project.tsx";
+import { link, rows } from "../../../../components/controls.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +45,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <AppShell shell={shell} current={{ project: id }}>
       <ProjectHead project={{ id: project.id, name: project.name, targetUrl: project.target_url }} address={shell.workspace.projects.find((p) => p.id === id)?.address} tab="product" counts={counts} runState={runState} />
       <div className="flex max-w-3xl flex-col gap-6">
-        <dl className="divide-y divide-line border-y border-line">
-          <Row label="Address"><a href={project.target_url} target="_blank" rel="noreferrer" className="font-mono text-sm underline underline-offset-4">{project.target_url}<span className="sr-only"> (opens in a new tab)</span></a></Row>
+        <dl className={rows}>
+          <Row label="Address"><a href={project.target_url} target="_blank" rel="noreferrer" className={`font-mono text-sm ${link}`}>{project.target_url}<span className="sr-only"> (opens in a new tab)</span></a></Row>
           <Row label="What it does">{project.description || <span className="text-muted">No description yet.</span>}</Row>
           {project.focus && <Row label="Focus">{project.focus}</Row>}
-          {project.docs_url && <Row label="Docs"><a href={project.docs_url} target="_blank" rel="noreferrer" className="font-mono text-sm underline underline-offset-4">{project.docs_url}<span className="sr-only"> (opens in a new tab)</span></a></Row>}
+          {project.docs_url && <Row label="Docs"><a href={project.docs_url} target="_blank" rel="noreferrer" className={`font-mono text-sm ${link}`}>{project.docs_url}<span className="sr-only"> (opens in a new tab)</span></a></Row>}
         </dl>
-        <p className="text-sm text-muted">The people and goals of each plan are proposed from this description. To change it, open the <a href={`/projects/${id}`} className="text-ink underline underline-offset-4">plan</a> and choose Change features.</p>
+        <p className="text-sm text-muted">The people and goals of each plan are proposed from this description. To change it, open the <a href={`/projects/${id}`} className={`text-ink ${link}`}>plan</a> and choose Change features.</p>
         <DeleteProject projectId={id} name={project.name} allowed={canManageBilling(member)} />
       </div>
     </AppShell>

@@ -3,7 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useEffect } from "react";
-import { pageTitle, primaryButton } from "../components/controls.ts";
+import { link, pageTitle, primaryButton } from "../components/controls.ts";
 import { ThemeScript } from "../components/theme-toggle.tsx";
 import { UPDATED_SINCE_OPENED } from "../components/updated-since-opened.ts";
 import "./globals.css";
@@ -27,7 +27,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <button type="button" onClick={updated ? () => window.location.reload() : reset} className={primaryButton}>
               {updated ? "Reload the page" : "Try again"}
             </button>
-            {!updated && <a href="/" className="text-sm underline underline-offset-4 hover:text-muted">Open the overview</a>}
+            {!updated && <a href="/" className={`text-sm ${link}`}>Open the overview</a>}
           </div>
         </main>
       </body>

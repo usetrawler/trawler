@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { rowTitle, sectionTitle } from "../../../components/controls.ts";
+import { link, panel, rowTitle, sectionTitle } from "../../../components/controls.ts";
 import { Icon } from "../../../components/icon.tsx";
 import { ConfirmedMark, Person } from "../../../components/person.tsx";
 import { Severity } from "../../../components/severity.tsx";
@@ -129,32 +129,32 @@ export function FindingRow({ f, host, tones, confirmed = false, landing, settled
   return (
     <li id={anchor} className={confirmed ? "scroll-mt-4" : "border-t border-line last:border-b"}>
       {confirmed ? (
-        <details ref={details} open={openedBySelf || undefined} data-opened={openedBySelf ? "auto" : undefined} data-wide={wide || undefined} data-pictured={sights.length > 0 || undefined} onToggle={keepInAddress} className="defect group rounded-card bg-panel ring-1 ring-line hover:not-open:ring-ink">
+        <details ref={details} open={openedBySelf || undefined} data-opened={openedBySelf ? "auto" : undefined} data-wide={wide || undefined} data-pictured={sights.length > 0 || undefined} onToggle={keepInAddress} className={`defect group hover:not-open:ring-ink ${panel}`}>
           <summary ref={summary} className="cursor-pointer list-none rounded-card [&::-webkit-details-marker]:hidden">
             <span className={`grid gap-1 p-3 group-open:block group-open:p-0 md:gap-6 ${thumb ? "md:grid-cols-[300px_minmax(0,1fr)]" : ""}`}>
-              {thumb && <img src={thumb.src} alt="" width={1280} height={720} loading="lazy" className="h-auto w-full self-start rounded-lg ring-1 ring-line group-open:hidden" />}
+              {thumb && <img src={thumb.src} alt="" width={1280} height={720} loading="lazy" className="h-auto w-full self-start rounded-md ring-1 ring-line group-open:hidden" />}
               <span className={`flex min-w-0 flex-col items-start gap-2.5 px-1.5 pt-3 pb-2 group-open:gap-3 group-open:p-0 md:py-2.5 md:pr-4 ${thumb ? "md:pl-0" : "md:pl-3"}`}>
-                <span className="flex flex-wrap items-center gap-x-[18px] gap-y-1"><Severity severity={f.severity} />{names}{!thumb && <span className="hidden group-open:contents"><ConfirmedMark tone={tone} second={SECOND_TRY} /></span>}</span>
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1"><Severity severity={f.severity} />{names}{!thumb && <span className="hidden group-open:contents"><ConfirmedMark tone={tone} second={SECOND_TRY} /></span>}</span>
                 <strong className="text-xl font-semibold text-balance wrap-anywhere group-open:text-2xl">{f.title}</strong>
                 <span className="line-clamp-2 wrap-anywhere group-open:hidden">{f.observed}</span>
-                <span className="flex flex-wrap items-center gap-x-[18px] gap-y-1 group-open:hidden"><ConfirmedMark tone={tone} second={SECOND_TRY} /><span className="font-medium underline underline-offset-4">Show steps</span></span>
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1 group-open:hidden"><ConfirmedMark tone={tone} second={SECOND_TRY} /><span className={`font-medium ${link}`}>Show steps</span></span>
               </span>
             </span>
           </summary>
           {evidence && <div className="defect-window min-w-0">{evidence}</div>}
-          <div className="defect-text flex max-w-[75ch] min-w-0 flex-col gap-5 wrap-anywhere">{text}{buttons}</div>
+          <div className="defect-text flex max-w-text min-w-0 flex-col gap-5 wrap-anywhere">{text}{buttons}</div>
         </details>
       ) : (
         <details ref={details} open={openedBySelf || undefined} data-opened={openedBySelf ? "auto" : undefined} onToggle={keepInAddress} className="group">
           <summary ref={summary} className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_20px] items-start gap-x-6 gap-y-1 py-4 [&::-webkit-details-marker]:hidden">
             <strong className={`${rowTitle} group-hover:not-group-open:underline group-hover:not-group-open:decoration-1 group-hover:not-group-open:underline-offset-4 ${settled ? "font-normal text-muted" : ""}`}>{f.title}</strong>
             <span aria-hidden className="mt-[3px] text-muted motion-safe:transition-transform group-open:rotate-180"><Icon name="chevron" className="size-5" /></span>
-            <span className="col-start-1 flex flex-wrap items-center gap-x-[18px] gap-y-1 text-muted">{!settled && <Severity severity={f.severity} />}{names}</span>
-            {note && <span className="col-start-1 line-clamp-2 max-w-[70ch] wrap-anywhere text-muted group-open:hidden">{note}</span>}
+            <span className="col-start-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">{!settled && <Severity severity={f.severity} />}{names}</span>
+            {note && <span className="col-start-1 line-clamp-2 max-w-text wrap-anywhere text-muted group-open:hidden">{note}</span>}
           </summary>
           <div className="flex flex-col gap-5 pt-2 pb-7 wrap-anywhere">
             {evidence && <div className={wide ? "" : "max-w-[760px]"}>{evidence}</div>}
-            <div className="flex max-w-[70ch] flex-col gap-4">{text}</div>
+            <div className="flex max-w-text flex-col gap-4">{text}</div>
             {buttons}
           </div>
         </details>
@@ -191,7 +191,7 @@ export function Group({ title, hint, lead = false, parts, host, tones, issueStat
   return (
     <section aria-labelledby={id} className={lead ? "" : "mt-16 max-md:mt-12"}>
       <h2 id={id} className={lead ? "sr-only" : sectionTitle}>{title}</h2>
-      {hint && !lead && <p className="mt-0.5 max-w-[68ch] text-muted">{hint}</p>}
+      {hint && !lead && <p className="mt-0.5 max-w-text text-muted">{hint}</p>}
       <ol className={lead ? "flex flex-col gap-4" : "mt-3.5"}>
         {parts.flatMap((p) => p.items.map((f) => {
           const first = openFirst && ++shown === 1;

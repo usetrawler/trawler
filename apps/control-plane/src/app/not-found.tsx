@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BrandMark } from "../components/brand-mark.tsx";
-import { pageTitle, primaryButton } from "../components/controls.ts";
+import { link, mutedLink, pageTitle, primaryButton } from "../components/controls.ts";
 import { ThemeToggle } from "../components/theme-toggle.tsx";
 import { RequestedPath } from "./requested-path.tsx";
 
@@ -26,9 +26,9 @@ export default function NotFound() {
         <RequestedPath />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <a href="/" className={primaryButton}>Open Trawler</a>
-          <a href="https://usetrawler.com/" className="text-sm underline underline-offset-4 hover:text-muted">usetrawler.com</a>
+          <a href="https://usetrawler.com/" className={`text-sm ${link}`}>usetrawler.com</a>
         </div>
-        <p className="text-sm text-muted">A link brought you here? <a href="mailto:contact@usetrawler.com" className="underline underline-offset-4 hover:text-ink">Report a broken link</a></p>
+        <p className="text-sm text-muted">A link brought you here? <a href="mailto:contact@usetrawler.com" className={mutedLink}>Report a broken link</a></p>
       </main>
     </div>
   );

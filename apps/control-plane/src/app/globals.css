@@ -154,6 +154,7 @@
   --text-5xl: 52px;
   --text-5xl--line-height: 54px;
   --text-5xl--letter-spacing: -0.04em;
+  --container-text: 68ch;
   --radius-window: 12px;
   --radius-card: 14px;
   --radius-stage: 20px;
@@ -238,7 +239,7 @@ body {
   --tone: var(--muted);
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='8'/%3E%3Cpath d='M10 9.2v5M10 6v.1'/%3E%3C/svg%3E");
   position: relative;
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 12px 18px 12px 48px;
   background: color-mix(in srgb, var(--tone) 10%, var(--paper));
   color: var(--ink);

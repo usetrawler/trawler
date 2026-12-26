@@ -1,6 +1,6 @@
 "use client";
 import { Cursor } from "../../../components/person.tsx";
-import { rowTitle, sectionTitle } from "../../../components/controls.ts";
+import { mutedLink, rows, rowTitle, sectionTitle } from "../../../components/controls.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
 import { runPath, runTitle } from "../../../runs/status.ts";
 import { toneOf } from "./person-tones.ts";
@@ -21,7 +21,7 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
   }
   const people = run.personas.map((p, i) => ({ ...p, tone: toneOf(i), goals: plan.goals.filter((g) => g.personaId === p.id) })).filter((p) => p.goals.length > 0);
   const unassigned = plan.goals.filter((g) => !run.personas.some((p) => p.id === g.personaId));
-  const origin = plan.reused ? (plan.createdByRun ? <>reused from <a href={runPath(plan.createdByRun)} className="underline underline-offset-4 hover:text-ink">{runTitle(plan.createdByRun)}</a></> : "reused") : "written in this run";
+  const origin = plan.reused ? (plan.createdByRun ? <>reused from <a href={runPath(plan.createdByRun)} className={mutedLink}>{runTitle(plan.createdByRun)}</a></> : "reused") : "written in this run";
   return (
     <section id="pr-plan" aria-labelledby="pr-plan-heading" className="mb-10 flex max-w-3xl flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -34,7 +34,7 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
           <figcaption className="text-sm text-muted">From {pr}, written by Trawler for the people</figcaption>
         </figure>
       )}
-      <ul aria-label="People and their goals" className="divide-y divide-line border-y border-line">
+      <ul aria-label="People and their goals" className={rows}>
         {people.map((p) => (
           <li key={p.id} className="flex gap-3 py-3">
             <Cursor tone={p.tone} className="mt-1 size-[18px]" />
@@ -57,7 +57,7 @@ export function PullRequestPlan({ run, live }: { run: RunSummary; live: boolean 
       </ul>
       {plan.version !== null && (
         <p className="text-sm text-muted">
-          <a href={`${runPath(run.number)}/plan`} className="underline underline-offset-4 hover:text-ink">{`${plan.number ? `PR #${plan.number}` : "Pull request plan"} v${plan.version}`}</a> · {origin}
+          <a href={`${runPath(run.number)}/plan`} className={mutedLink}>{`${plan.number ? `PR #${plan.number}` : "Pull request plan"} v${plan.version}`}</a> · {origin}
         </p>
       )}
     </section>

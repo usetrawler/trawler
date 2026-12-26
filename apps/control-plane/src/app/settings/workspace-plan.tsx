@@ -1,6 +1,7 @@
 import { PLAN_LABEL, type WorkspacePlan as Plan } from "../../runs/plan-limits.ts";
 import { SettingsSection } from "./settings-section.tsx";
 import { rows as ruled } from "./styles.ts";
+import { link } from "../../components/controls.ts";
 
 export function WorkspacePlan({ plan, projects, runsToday }: { plan: Plan; projects: number; runsToday: number }) {
   const rows = [
@@ -8,7 +9,7 @@ export function WorkspacePlan({ plan, projects, runsToday }: { plan: Plan; proje
     { label: "Hosted runs today (UTC)", used: runsToday, limit: plan.limits.runsPerDay, note: "Counted when a run starts, including Run again." },
     { label: "People in a run", used: null, limit: plan.limits.people, note: null },
   ];
-  const mail = <a href="mailto:contact@usetrawler.com" className="text-ink underline underline-offset-4">contact@usetrawler.com</a>;
+  const mail = <a href="mailto:contact@usetrawler.com" className={`text-ink ${link}`}>contact@usetrawler.com</a>;
   const more = plan.plan === "free"
     ? <>Past these limits, run the product on your own machine with the local runner, or write to {mail} about the Team plan.</>
     : <>Trawler sets the plan. Write to {mail} to change it or raise a limit.</>;

@@ -104,12 +104,12 @@ Geist for everything, Geist Mono for addresses, keys and code. The body sets `ta
 | `text-sm`, the body | 15 / 24 | 0 | 400 | same | Text |
 | `text-xs` | 13 / 20 | 0 | 400 | same | Meta. Nothing is smaller |
 
-One `display` or `pageTitle` per page. Text lines stop at 68 characters. Fields use 16px or more on a phone so iOS does not zoom.
+One `display` or `pageTitle` per page. Text lines stop at 68 characters: `max-w-text`. Fields use 16px or more on a phone so iOS does not zoom.
 
 ## Space and shape
 
 - Steps: 4, 8, 12, 16, 24, 32, 48, 64. Between sections 64, inside a section at most 24.
-- Radius: 6 control, 12 window, 14 card, 20 stage (16 on a phone).
+- Radius: 6 (`rounded-md`) control, notice, severity and thumbnail; 12 (`rounded-window`) window and a panel inside a stage; 14 (`rounded-card`) card, panel and menu; 20 (`rounded-stage`) stage, 16 on a phone. A chat bubble has its own shape, `bubble`. Only the small marks of the timeline and the evidence window go outside this list.
 - No shadows except under an open menu.
 
 ## Layout
@@ -192,7 +192,19 @@ One component, three sizes, the same order of content: severity and person, titl
 
 - All from [`controls.ts`](src/components/controls.ts); never hand-roll a control class. 44px high, 6px radius; `bigPrimaryButton` is 52px (fields 56px) for the one step that starts something.
 - A field has a visible label above it, never a placeholder instead of one. Forms are `noValidate`: the app says what is wrong in its own words, and the server checks again.
-- `primaryButton` orange, once per page. `secondaryButton` with an `edge` border. `dangerButton` outlined in `bad`. Links are underlined.
+- `primaryButton` orange, once per page. `secondaryButton` with an `edge` border. `dangerButton` outlined in `bad`.
+- Links, from the same file:
+
+| Style | Use |
+| --- | --- |
+| `link` | A link in ink, always underlined |
+| `mutedLink` | A link inside muted text; `textButton` adds the size and colour for a button that reads as one |
+| `quietLink` | Breadcrumbs and small additions such as `+ Add goal`: the underline comes on hover |
+| `removeLink` | Removing something small: turns `bad` on hover |
+| `rowLink` | The title of a row that is one link |
+| `tapArea` | Added to any of them to make the target 40px high without moving the text |
+
+- Surfaces, from the same file: `panel` (panel colour, hairline, card radius), `menuPanel` (the same with a shadow), `rows` (a list with hairlines). `quietButton` is the way out next to a `dangerButton`.
 - A disabled button looks disabled. If a button waits for a tick, it stays clickable and says what is missing next to itself.
 - A consent box is never ticked in advance.
 - Focus is a 2px ink outline, 2px away.

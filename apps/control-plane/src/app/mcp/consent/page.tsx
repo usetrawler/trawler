@@ -1,4 +1,4 @@
-import { errorNote, pageTitle } from "../../../components/controls.ts";
+import { errorNote, link, pageTitle, panel } from "../../../components/controls.ts";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getAuth } from "../../../server/auth.ts";
@@ -40,7 +40,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
   const canChangeSettings = ready ? /\b(owner|admin)\b/.test(ready.role) : false;
   return <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-6 px-4 py-12">
     <p className="flex items-center gap-2 text-2xl font-semibold"><BrandMark className="h-8 w-8" />trawler</p>
-    {consent && options ? <section className="flex flex-col gap-5 rounded-card bg-panel p-6 shadow-[0_0_0_1px_var(--line)]">
+    {consent && options ? <section className={`flex flex-col gap-5 p-6 ${panel}`}>
       <h1 className={pageTitle}>Connect {consent.client_name}</h1>
       <p className="text-sm text-muted">
         {consent.clientHost
@@ -50,11 +50,11 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
       </p>
       {!consent.settings.connectionsAllowed
         ? <>
-            <p className={errorNote}>{CONNECTIONS_OFF}{canChangeSettings && <> You can switch them on in <a href="/settings?section=tokens" className="underline underline-offset-4">Settings</a>.</>}</p>
+            <p className={errorNote}>{CONNECTIONS_OFF}{canChangeSettings && <> You can switch them on in <a href="/settings?section=tokens" className={link}>Settings</a>.</>}</p>
             <ConsentEscape query={query} />
           </>
         : <ConsentForm query={query} requestedScopes={consent.scopes} account={{ name: person!.user.name, email: person!.user.email }} workspace={consent.org_name} controlOffered={options.controlOffered} controlNote={options.controlNote} projects={projects} />}
-    </section> : <section className="flex flex-col gap-3 rounded-card bg-panel p-6 shadow-[0_0_0_1px_var(--line)]">
+    </section> : <section className={`flex flex-col gap-3 p-6 ${panel}`}>
       <h1 className={pageTitle}>Connection unavailable</h1>
       <p>{person && workspace === "choosing" ? UNAVAILABLE.setup : UNAVAILABLE.expired}</p>
       <ConsentEscape signedIn={Boolean(person)} />

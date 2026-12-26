@@ -57,7 +57,7 @@ export function ThemeScript() {
   return <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />;
 }
 
-export function ThemeToggle({ className = "grid size-9 shrink-0 place-items-center rounded-md border border-line bg-panel text-ink hover:border-muted/60", withLabel = false }: { className?: string; withLabel?: boolean } = {}) {
+export function ThemeToggle({ className = "grid size-9 shrink-0 place-items-center rounded-md border border-edge bg-panel text-ink hover:border-ink", withLabel = false }: { className?: string; withLabel?: boolean } = {}) {
   const choice = useSyncExternalStore(subscribe, shownChoice, (): ThemeChoice => "system");
   const systemDark = useSyncExternalStore(subscribe, () => window.matchMedia(DARK).matches, () => false);
   const next = nextChoice(choice, systemDark);

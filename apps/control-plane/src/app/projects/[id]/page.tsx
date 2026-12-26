@@ -21,6 +21,7 @@ import { signedInMember } from "../../../server/auth.ts";
 import { getDb } from "../../../server/db.ts";
 import { shellFor } from "../../../server/shell.ts";
 import { projectPageTitle } from "../../../server/titles.ts";
+import { link, quietLink, tapArea } from "../../../components/controls.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <AppShell shell={shell} current={{ project: id }}>
         <ProjectHead project={{ id: project.id, name: project.name, targetUrl: project.target_url }} address={shell.workspace.projects.find((p) => p.id === id)?.address} tab="pull-requests" counts={counts} runState={runState} />
         <div className="flex max-w-3xl flex-col gap-10">
-          <a href={`/projects/${id}/pull-requests`} className="w-fit text-sm text-muted underline-offset-4 hover:text-ink hover:underline"><span aria-hidden>← </span>Pull requests</a>
+          <a href={`/projects/${id}/pull-requests`} className={`w-fit text-sm text-muted ${quietLink}`}><span aria-hidden>← </span>Pull requests</a>
           <PrPlanView
             title={`${prPlan.name} v${prPlan.version}`}
             people={project.personas.map((p) => ({ id: p.key, name: p.name }))}
@@ -76,14 +77,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <div className="flex flex-wrap items-baseline gap-x-3 text-sm">
               {project.features.length > 0 && (
                 <details className="group relative text-muted">
-                  <summary className="-my-2 cursor-pointer list-none py-2.5 underline-offset-4 hover:text-ink hover:underline [&::-webkit-details-marker]:hidden">Built from {project.features.length} {project.features.length === 1 ? "feature" : "features"}</summary>
+                  <summary className={`cursor-pointer list-none [&::-webkit-details-marker]:hidden ${tapArea} ${quietLink}`}>Built from {project.features.length} {project.features.length === 1 ? "feature" : "features"}</summary>
                   <ul className="absolute left-0 z-10 mt-2 flex w-max max-w-xs flex-col gap-1 rounded-md border border-line bg-panel p-3 text-ink shadow-sm">{project.features.map((f) => <li key={f}>{f}</li>)}</ul>
                 </details>
               )}
-              <Link href={`/projects/${project.id}/features?plan=${planId}`} className="-my-2 inline-block py-2.5 underline underline-offset-4 hover:text-muted">Change features</Link>
+              <Link href={`/projects/${project.id}/features?plan=${planId}`} className={`${tapArea} ${link}`}>Change features</Link>
             </div>
           </div>
-          {prPlans.length > 0 && <p className="text-sm text-muted">Pull request plans are written by Trawler for each pull request and are read-only. Find them under <a href={`/projects/${id}/pull-requests`} className="text-ink underline underline-offset-4">Pull requests</a>.</p>}
+          {prPlans.length > 0 && <p className="text-sm text-muted">Pull request plans are written by Trawler for each pull request and are read-only. Find them under <a href={`/projects/${id}/pull-requests`} className={`text-ink ${link}`}>Pull requests</a>.</p>}
         </div>
         <PlanWorkspace
           key={planId}

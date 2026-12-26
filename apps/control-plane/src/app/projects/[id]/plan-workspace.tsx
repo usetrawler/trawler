@@ -8,7 +8,7 @@ import { updatedSinceOpened } from "../../../components/updated-since-opened.ts"
 import { addAccountAction, removeAccountAction, savePlanAction, type AccountView } from "./plan-actions.ts";
 import { peopleLimitMessage, type WorkspacePlan } from "../../../runs/plan-limits.ts";
 import { Icon } from "../../../components/icon.tsx";
-import { area, errorNote, field as controlField, invalidField, primaryButton, secondaryButton, sectionTitle, warnNote } from "../../../components/controls.ts";
+import { area, errorNote, field as controlField, invalidField, mutedLink, primaryButton, quietLink, removeLink, rows, secondaryButton, sectionTitle, tapArea, warnNote } from "../../../components/controls.ts";
 import { toneOf } from "../../runs/[id]/person-tones.ts";
 
 function nextKey(prefix: string, taken: Set<string>): string {
@@ -18,11 +18,11 @@ function nextKey(prefix: string, taken: Set<string>): string {
 }
 
 function AddButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className="-my-2 self-start py-2.5 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">+ {children}</button>;
+  return <button type="button" onClick={onClick} className={`self-start text-sm text-muted ${tapArea} ${quietLink}`}>+ {children}</button>;
 }
 
 function RemoveButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
-  return <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className="h-11 shrink-0 px-1 text-sm text-muted underline-offset-4 hover:text-bad hover:underline disabled:opacity-40">Remove</button>;
+  return <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} className={`h-11 shrink-0 px-1 text-sm text-muted disabled:opacity-40 ${removeLink}`}>Remove</button>;
 }
 
 const outdated = (then: string) => (err: unknown) => {
@@ -84,7 +84,7 @@ export function SignIn({ projectId, planId, person, accounts, onPick, onAccounts
       {chosen && (
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
           <span className="font-mono">password {chosen.hint}</span>
-          <button type="button" disabled={pending} onClick={() => remove(chosen.ref)} className="underline-offset-4 hover:text-bad hover:underline disabled:opacity-60">Remove {chosen.username} from the project</button>
+          <button type="button" disabled={pending} onClick={() => remove(chosen.ref)} className={`disabled:opacity-60 ${removeLink}`}>Remove {chosen.username} from the project</button>
         </p>
       )}
       {adding ? (
@@ -303,7 +303,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
               {error ? (
                 <>
                   {error.message}
-                  {error.retry && <>{" "}<button type="button" onClick={() => { setError(null); status.current?.focus(); }} className="underline underline-offset-4 hover:text-ink">Try again</button></>}
+                  {error.retry && <>{" "}<button type="button" onClick={() => { setError(null); status.current?.focus(); }} className={mutedLink}>Try again</button></>}
                 </>
               ) : (
                 <>
@@ -315,7 +315,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
             {!error && problem && <p className={`basis-full ${errorNote}`}>{problem} Changes are not saved until it is fixed.</p>}
           </div>
           <p className="text-sm text-muted">Each person has their own goals. Give an administrator what only an administrator can do.</p>
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className={rows}>
             {personas.map((p, i) => {
               const own = goals.filter((g) => g.personaId === p.id);
               const who = p.name || "this person";

@@ -2,7 +2,7 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { KeyHint } from "../../../credentials/credentials.ts";
-import { bigPrimaryButton, bigSecondaryButton, checkbox, errorNote, field, warnNote } from "../../../components/controls.ts";
+import { bigPrimaryButton, bigSecondaryButton, checkbox, errorNote, field, mutedLink, warnNote } from "../../../components/controls.ts";
 import { Facts } from "../../../components/facts.tsx";
 import { KeyFields } from "../../../components/key-fields.tsx";
 import { updatedSinceOpened } from "../../../components/updated-since-opened.ts";
@@ -68,7 +68,7 @@ export interface StartRefusal {
 }
 
 function OpenRun({ run }: { run?: { id: string; number: number } }) {
-  return run ? <> <a href={runPath(run.number)} className="underline underline-offset-4 hover:text-ink">Open {runTitle(run.number)}</a></> : null;
+  return run ? <> <a href={runPath(run.number)} className={mutedLink}>Open {runTitle(run.number)}</a></> : null;
 }
 
 export function Submit({ blocked, pending, noticed, checksKey }: { blocked?: string; pending: boolean; noticed: boolean; checksKey: boolean }) {
@@ -90,7 +90,7 @@ export function OnUs({ range, goalsPerTurn }: { range: PriceRange | null | undef
         ["Stops at", `${usd(FIRST_RUN_ON_US.budgetUsd)} of AI use, which we pay`],
         ["AI model", FIRST_RUN_ON_US.modelName],
       ]} />
-      <p className="max-w-[68ch] text-sm text-muted">No AI key needed. If the run reaches the limit it stops, and you keep what it found. After this one, runs use your own AI key.</p>
+      <p className="max-w-text text-sm text-muted">No AI key needed. If the run reaches the limit it stops, and you keep what it found. After this one, runs use your own AI key.</p>
       {estimate && estimate.high > FIRST_RUN_ON_US.budgetUsd && <p className="text-sm text-warn">This plan may cost more than the limit, so the run may stop before everyone finishes.</p>}
     </>
   );
@@ -235,7 +235,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
           <OnUs range={onUsRange} goalsPerTurn={goalsPerTurn} />
           {(keyHint || canManageKey) && (
             <p className="text-sm">
-              <button type="button" ref={focusAfterToggle} onClick={() => choosePayer(true)} className="text-muted underline underline-offset-4 hover:text-ink">{keyHint ? `Pay with your ${PROVIDER_LABEL[keyHint.provider]} key ${keyHint.hint} instead` : "Pay with your own AI key instead"}</button>
+              <button type="button" ref={focusAfterToggle} onClick={() => choosePayer(true)} className={`text-muted ${mutedLink}`}>{keyHint ? `Pay with your ${PROVIDER_LABEL[keyHint.provider]} key ${keyHint.hint} instead` : "Pay with your own AI key instead"}</button>
             </p>
           )}
         </>
@@ -244,14 +244,14 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
           {tooManyForUs && <p className="text-sm text-muted">The first run on Trawler takes up to {FIRST_RUN_ON_US.maxPeople} people, and this plan has {personas}. Remove people from the plan to use it, or pay with your own AI key.</p>}
           {payingOwn && (
             <p className="text-sm">
-              <button type="button" ref={focusAfterToggle} onClick={() => choosePayer(false)} className="text-muted underline underline-offset-4 hover:text-ink">Use the free first run instead</button>
+              <button type="button" ref={focusAfterToggle} onClick={() => choosePayer(false)} className={`text-muted ${mutedLink}`}>Use the free first run instead</button>
             </p>
           )}
           {!typingKey ? (
             <p className="text-sm">
               <span className="text-muted">Pays with your {PROVIDER_LABEL[keyHint!.provider]} key </span>
               <span className="font-mono">{keyHint!.hint}</span>
-              {canManageKey && <button type="button" ref={(replace) => { if (replace && backToReplace.current) { backToReplace.current = false; replace.focus(); } }} onClick={() => setReplacingKey(true)} className="ml-3 text-muted underline underline-offset-4 hover:text-ink">Replace</button>}
+              {canManageKey && <button type="button" ref={(replace) => { if (replace && backToReplace.current) { backToReplace.current = false; replace.focus(); } }} onClick={() => setReplacingKey(true)} className={`ml-3 text-muted ${mutedLink}`}>Replace</button>}
             </p>
           ) : noKey ? null : (
             <KeyFields
@@ -294,7 +294,7 @@ export function StartRun({ projectId, planId, planLabel, projectName, personas, 
           <span>Let the people work at the same time and talk to each other</span>
         </label>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3.5 border-t border-line pt-[22px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3.5 border-t border-line pt-6">
         {authorisedBefore ? (
           <p className="min-w-0 flex-[1_1_360px] text-muted">You confirmed before that this address may be tested and holds no real people&apos;s data.</p>
         ) : (
