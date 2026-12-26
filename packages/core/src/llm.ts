@@ -104,7 +104,7 @@ export function modelWithStandIn(modelId: string, create: (modelId: string) => L
   return withStandIn(create(modelId), other === undefined ? undefined : create(other));
 }
 
-const needsCacheMarks = (model: LanguageModel) => /^~?anthropic\//.test(typeof model === "string" ? model : model.modelId);
+const needsCacheMarks = (model: LanguageModel) => /^(~?anthropic\/|claude-)/.test(typeof model === "string" ? model : model.modelId);
 
 type ProviderOptions = ModelMessage["providerOptions"];
 

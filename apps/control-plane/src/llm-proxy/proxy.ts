@@ -5,11 +5,12 @@ import { modelKey } from "../credentials/credentials.ts";
 import type { Keyring } from "../lib/secrets.ts";
 import { bearer, readBody } from "../runner-api/handlers.ts";
 import type { Price } from "../llm/prices.ts";
-import { chatFetchFor, chatHeaders, endpointFor, LONGEST_EXPLANATION_READ, providerError, saysTheKeyIsInvalid, type Endpoint, type ProviderError } from "../llm/providers.ts";
+import { chatFetchFor, chatHeaders, endpointFor, LONGEST_EXPLANATION_READ, ownHeaders, providerError, saysTheKeyIsInvalid, type Endpoint, type ProviderError } from "../llm/providers.ts";
 import { forgetUnpaidFirstCall, InvalidJobToken, llmCallFor, LlmRefused, recordLlmUsage, type LlmCall } from "../runs/queue.ts";
 import { affordableOutputTokens } from "../runs/runs.ts";
 import { logError, scrubberWith } from "../server/log.ts";
 import { FetchRefused } from "../setup/safe-fetch.ts";
+import { toChatAnswer, toMessagesRequest } from "./anthropic.ts";
 
 export interface ProxyDeps {
   db: Database;
@@ -54,15 +55,19 @@ const refusedTheContent = (error: ProviderError | undefined) =>
 
 const timedOut = (err: unknown) => err instanceof Error && (err.name === "TimeoutError" || (err.name === "AbortError" && err.cause instanceof Error && err.cause.name === "TimeoutError"));
 
-async function forward(deps: ProxyDeps, endpoint: Endpoint, payload: unknown, signal: AbortSignal): Promise<Response> {
+const withoutCacheMarks = (payload: Record<string, unknown>) => JSON.parse(JSON.stringify(payload, (key, value) => (key === "cache_control" ? undefined : value))) as Record<string, unknown>;
+
+async function forward(deps: ProxyDeps, endpoint: Endpoint, payload: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
   const attempts = deps.attempts ?? 3;
+  const own = endpoint.provider === "anthropic";
+  const body = JSON.stringify(own ? toMessagesRequest(payload) : endpoint.provider === "openrouter" ? payload : withoutCacheMarks(payload));
   let last: Response | Error = new Error("no attempt made");
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await chatFetchFor(endpoint, deps.fetch ?? fetch)(`${endpoint.baseUrl}/chat/completions`, {
+      const res = await chatFetchFor(endpoint, deps.fetch ?? fetch)(`${endpoint.baseUrl}/${own ? "messages" : "chat/completions"}`, {
         method: "POST",
-        headers: chatHeaders(endpoint),
-        body: JSON.stringify(payload),
+        headers: own ? { "content-type": "application/json", ...ownHeaders(endpoint) } : chatHeaders(endpoint),
+        body,
         redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
       });
@@ -199,14 +204,16 @@ async function proxied(req: Request, deps: ProxyDeps, call: LlmCall): Promise<Re
         : scrubberWith([endpoint.key]).scrub(explanation).slice(0, 300);
     return failure(upstream.ok ? 502 : upstream.status, message);
   }
-  const usage = parsed.usage ?? {};
+  const own = endpoint.provider === "anthropic";
+  const answer = own ? (toChatAnswer(parsed as Record<string, unknown>, request.model, price) as NonNullable<typeof parsed>) : parsed;
+  const usage = answer.usage ?? {};
   const inputTokens = count(usage.prompt_tokens);
   const outputTokens = count(usage.completion_tokens);
   await record(deps, call, {
-    model: typeof parsed.model === "string" ? parsed.model : request.model,
+    model: typeof answer.model === "string" ? answer.model : request.model,
     inputTokens,
     outputTokens,
-    costUsd: openRouter && typeof usage.cost === "number" && Number.isFinite(usage.cost) && usage.cost >= 0 ? usage.cost : priced(price, inputTokens, outputTokens),
+    costUsd: (openRouter || own) && typeof usage.cost === "number" && Number.isFinite(usage.cost) && usage.cost >= 0 ? usage.cost : priced(price, inputTokens, outputTokens),
   });
-  return new Response(text, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  return new Response(own ? JSON.stringify(answer) : text, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

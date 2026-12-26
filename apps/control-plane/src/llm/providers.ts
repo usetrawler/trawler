@@ -71,7 +71,7 @@ export function customUrlProblem(url: string): string | null {
   return null;
 }
 
-function listingHeaders(endpoint: Endpoint): Record<string, string> {
+export function ownHeaders(endpoint: Endpoint): Record<string, string> {
   if (endpoint.provider === "anthropic") return { "x-api-key": endpoint.key, "anthropic-version": "2023-06-01" };
   return { authorization: `Bearer ${endpoint.key}` };
 }
@@ -81,7 +81,7 @@ export function chatHeaders(endpoint: Endpoint): Record<string, string> {
 }
 
 export async function listModels(endpoint: Endpoint, fetchImpl: typeof fetch = fetchFor(endpoint)): Promise<string[]> {
-  const res = await fetchImpl(`${endpoint.baseUrl}/models`, { headers: listingHeaders(endpoint), redirect: "error", signal: AbortSignal.timeout(10_000) });
+  const res = await fetchImpl(`${endpoint.baseUrl}/models`, { headers: ownHeaders(endpoint), redirect: "error", signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new ProviderRefused(res.status, await refusalMessage(res));
   const body = (await res.json()) as { data?: Array<{ id?: unknown }> };
   const ids = (body.data ?? []).map((m) => (typeof m.id === "string" ? m.id.replace(/^models\//, "") : "")).filter((id) => id && id.length <= 200);
@@ -149,7 +149,7 @@ export type SavedKeyCheck = { ok: true; checked: boolean } | { ok: false; reason
 export async function checkKey(endpoint: Endpoint, fetchImpl: typeof fetch = fetchFor(endpoint)): Promise<SavedKeyCheck> {
   try {
     if (endpoint.provider === "openrouter") {
-      const res = await fetchImpl(`${endpoint.baseUrl}/key`, { headers: listingHeaders(endpoint), redirect: "error", signal: AbortSignal.timeout(10_000) });
+      const res = await fetchImpl(`${endpoint.baseUrl}/key`, { headers: ownHeaders(endpoint), redirect: "error", signal: AbortSignal.timeout(10_000) });
       await res.body?.cancel();
       if (!res.ok) throw new ProviderRefused(res.status);
     } else {
