@@ -1,7 +1,7 @@
 "use client";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { area, dangerButton, secondaryButton } from "../../../components/controls.ts";
+import { area, dangerButton, primaryButton, secondaryButton } from "../../../components/controls.ts";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
 import { runPath, runTitle } from "../../../runs/status.ts";
 import { LocalTime } from "../../../components/local-time.tsx";
@@ -49,7 +49,7 @@ export function JudgeAgainButton({ runId, findingKey, judging, onDone }: { runId
     if (busy) return;
     setError(null);
     start(async () => {
-      const result = await judgeAgainAction(runId, findingKey).catch((err) => ({ error: unstable_isUnrecognizedActionError(err) ? updatedSinceOpened("Reload the page to judge it again.") : "The judge could not be started. Try again." }));
+      const result = await judgeAgainAction(runId, findingKey).catch((err) => ({ error: unstable_isUnrecognizedActionError(err) ? updatedSinceOpened("Reload the page to check it again.") : "The check could not be started. Try again." }));
       setError(result.error ?? null);
       await onDone();
     });
@@ -57,10 +57,10 @@ export function JudgeAgainButton({ runId, findingKey, judging, onDone }: { runId
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <button type="button" aria-disabled={busy} aria-describedby={hint} onClick={judge} className={secondaryButton}>
-        {judging ? "Judging again…" : pending ? "Starting…" : "Judge again"}
+        {judging ? "Checking again…" : pending ? "Starting…" : "Check again"}
       </button>
-      <span id={hint} className="text-muted">Runs only the judge on the stored replay, without a browser. It is paid from this run's remaining cap.</span>
-      <span role="status" className="sr-only">{judging ? "Judging again. The report updates when the judge answers." : ""}</span>
+      <span id={hint} className="text-muted">Compares both tries once more, without opening a browser. It is paid from what is left of this run's spending limit.</span>
+      <span role="status" className="sr-only">{judging ? "Checking again. The report updates when it is done." : ""}</span>
       {error && <span role="alert" className="text-bad">{error}</span>}
     </div>
   );
@@ -144,7 +144,7 @@ export function UndoNotABug({ runId, f, onDone, onRefused }: { runId: string; f:
   );
 }
 
-export function CopyIssue({ f, status, runNumber }: { f: ReportFinding; status: string; runNumber: number }) {
+export function CopyIssue({ f, status, runNumber, primary = false }: { f: ReportFinding; status: string; runNumber: number; primary?: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const [markdown, setMarkdown] = useState("");
   const copy = () => {
@@ -164,13 +164,13 @@ export function CopyIssue({ f, status, runNumber }: { f: ReportFinding; status: 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={copy} className={secondaryButton}>Copy as issue</button>
+        <button type="button" onClick={copy} className={primary ? primaryButton : secondaryButton}>Copy as issue</button>
         <span role="status" className="text-sm text-muted">{state === "copied" ? "Copied as Markdown, with the steps and links back to this run." : ""}</span>
       </div>
       {state === "failed" && (
         <>
           <p role="alert" className="text-sm text-bad">The browser did not let Trawler copy. Select the text below and copy it yourself.</p>
-          <textarea aria-label={`Issue text for ${f.title}`} readOnly rows={8} value={markdown} onFocus={(e) => e.currentTarget.select()} className="w-full min-w-0 rounded-md border border-line bg-paper p-2 font-mono text-xs" />
+          <textarea aria-label={`Issue text for ${f.title}`} readOnly rows={8} value={markdown} onFocus={(e) => e.currentTarget.select()} className={`${area} w-full font-mono text-xs`} />
         </>
       )}
     </div>

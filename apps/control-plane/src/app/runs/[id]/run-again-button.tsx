@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { updatedSinceOpened } from "../../../components/updated-since-opened.ts";
 import { runPath, runTitle } from "../../../runs/status.ts";
 import { runAgainAction, type RunAgainState } from "./actions.ts";
-import { errorNote, secondaryButton } from "../../../components/controls.ts";
+import { errorNote, primaryButton, secondaryButton } from "../../../components/controls.ts";
 
 export async function runAgain(previous: RunAgainState, form: FormData): Promise<RunAgainState> {
   try {
@@ -23,11 +23,11 @@ export function useRunAgain() {
 
 export type RunAgain = ReturnType<typeof useRunAgain>;
 
-export function RunAgainButton({ runId, again }: { runId: string; again: RunAgain }) {
+export function RunAgainButton({ runId, again, primary = false }: { runId: string; again: RunAgain; primary?: boolean }) {
   return (
     <form action={again.action} className="contents">
       <input type="hidden" name="runId" value={runId} />
-      <button type="submit" aria-disabled={again.pending || undefined} onClick={(e) => { if (again.pending) e.preventDefault(); }} className={secondaryButton}>
+      <button type="submit" aria-disabled={again.pending || undefined} onClick={(e) => { if (again.pending) e.preventDefault(); }} className={primary ? primaryButton : secondaryButton}>
         {again.pending ? "Starting…" : "Run again"}
       </button>
     </form>

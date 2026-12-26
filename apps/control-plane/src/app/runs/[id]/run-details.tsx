@@ -2,7 +2,7 @@
 import { Fragment } from "react";
 import type { RunSummary } from "../../../runs/runs.ts";
 import { webLink } from "../../../lib/web-link.ts";
-import { runStatusLabel, runStatusTone } from "../../../runs/status.ts";
+import { Facts, type Fact } from "../../../components/facts.tsx";
 import { LocalTime } from "../../../components/local-time.tsx";
 import { viaClient } from "../../../runs/via.ts";
 import { type View, usd, plural, prLabel } from "./run-types.ts";
@@ -21,30 +21,26 @@ function PullRequestSubject({ pr }: { pr: NonNullable<RunSummary["pullRequest"]>
   );
 }
 
+const inMillions = (tokens: number, digits: number) => `${(tokens / 1_000_000).toFixed(digits)}M`;
+
 function spentLine(run: RunSummary): string {
-  const payer = run.paidBy === "trawler" ? ", paid by Trawler" : "";
-  if (run.tokenCap) return `${(run.tokensUsed / 1_000_000).toFixed(2)}M of ${(run.tokenCap / 1_000_000).toFixed(1)}M tokens${payer}`;
-  return `${usd(run.costUsd)} of ${usd(run.budgetUsd)} cap${payer}`;
+  const spent = run.tokenCap ? `${inMillions(run.tokensUsed, 2)} of ${inMillions(run.tokenCap, 1)} tokens` : `${usd(run.costUsd)} of ${usd(run.budgetUsd)}`;
+  return `${spent}${run.paidBy === "trawler" ? ", paid by Trawler" : ""}`;
 }
 
-export function RunMeta({ run, view, host, when }: { run: RunSummary; view: View; host: string; when: Date }) {
-  const status = run.cancelReason === "nothing_to_test" ? "skipped" : run.status;
-  const hasGoals = view.goalsTotal > 0 && (view.live || status === "succeeded" || run.goals.length > 0);
-  const confirmed = view.report.confirmed.length;
-  const checked = view.live || status === "succeeded" || confirmed > 0;
-  const parts = [
-    hasGoals && `${view.coverage.reached} of ${plural(view.coverage.total, "goal", "goals")} worked`,
-    checked && view.reported > 0 && `${confirmed} of ${view.reported} reported ${view.live ? "confirmed so far" : "confirmed"}`,
-    !view.live && spentLine(run),
-    host,
-  ].filter(Boolean);
-  return (
-    <p data-run-meta className="mt-2 text-sm break-words text-muted">
-      <strong className={`font-medium ${status === "succeeded" ? "text-ink" : runStatusTone(status)}`}>{runStatusLabel(status)}</strong>
-      {parts.map((part) => <span key={String(part)}> · {part}</span>)}
-      <span> · {view.live || !run.finishedAt ? "started" : "finished"} <LocalTime iso={when.toISOString()} /></span>
-    </p>
-  );
+const TIME_LABEL: Record<string, string> = { succeeded: "Finished", stopped_budget: "Stopped", cancelled: "Stopped", failed: "Stopped", running: "Started", queued: "Queued" };
+
+export function RunFacts({ run, view, host }: { run: RunSummary; view: View; host: string }) {
+  const { reached, total } = view.coverage;
+  const started = run.status === "succeeded" || run.goals.length > 0;
+  const facts: Fact[] = [];
+  if (total > 0 && view.live) facts.push(["Goals", `${reached} of ${total} worked so far`]);
+  else if (total > 0 && run.cancelReason !== "nothing_to_test") facts.push(["Goals", started ? `${reached} of ${total} worked` : `none of ${total} tried`]);
+  facts.push(["Spent", spentLine(run)]);
+  const at = view.live ? (run.startedAt ?? run.createdAt) : (run.finishedAt ?? run.createdAt);
+  facts.push([TIME_LABEL[run.status] ?? "Finished", <LocalTime key="at" iso={new Date(at).toISOString()} />]);
+  facts.push(["Where", host]);
+  return <Facts facts={facts} className="mt-[22px]" />;
 }
 
 const STARTED_BY: Record<RunSummary["origin"], string> = { app: "A member of this workspace, in the app", api: "An API token", mcp: "An assistant, over MCP" };
@@ -59,17 +55,11 @@ function took(from: string | Date, to: string | Date): string | null {
   return rest ? `${plural(hours, "hour", "hours")} ${plural(rest, "minute", "minutes")}` : plural(hours, "hour", "hours");
 }
 
-function costLine(run: RunSummary): string {
-  const payer = run.paidBy === "trawler" ? " · paid by Trawler" : "";
-  if (run.tokenCap) return `${(run.tokensUsed / 1_000_000).toFixed(2)}M of ${(run.tokenCap / 1_000_000).toFixed(1)}M tokens · price unknown${payer}`;
-  return `${usd(run.costUsd)} of ${usd(run.budgetUsd)} cap${payer}`;
-}
-
 export function RunDetails({ run, live, startedBy = null }: { run: RunSummary; live: boolean; startedBy?: string | null }) {
   const started = run.startedAt ?? run.createdAt;
   const duration = run.startedAt && run.finishedAt ? took(run.startedAt, run.finishedAt) : null;
   const rows: Array<[string, React.ReactNode]> = [
-    ["Cost", costLine(run)],
+    ["Spent", `${spentLine(run)}${run.tokenCap ? ", price unknown" : ""}`],
     ["Model", <span key="model" className="font-mono text-sm">{run.agentModel}</span>],
     ...(run.judgeModel && run.judgeModel !== run.agentModel ? [["Judge model", <span key="judge" className="font-mono text-sm">{run.judgeModel}</span>] as [string, React.ReactNode]] : []),
     [run.startedAt ? "Started" : "Created", <LocalTime key="started" iso={new Date(started).toISOString()} />],
@@ -91,27 +81,8 @@ export function RunDetails({ run, live, startedBy = null }: { run: RunSummary; l
           </Fragment>
         ))}
       </dl>
-      {live && <p className="text-sm text-muted">Cost and duration are final when the run ends.</p>}
+      {live && <p className="text-muted">What it cost and how long it took are final when the run ends.</p>}
       {!live && run.execution === "own" && <p className="text-sm text-muted">This run came from CI. Start it again from there.</p>}
-    </div>
-  );
-}
-
-function spentOf(run: RunSummary, live: boolean) {
-  const payer = run.paidBy === "trawler" ? " · paid by Trawler" : "";
-  if (run.tokenCap) {
-    const cap = `${(run.tokenCap / 1_000_000).toFixed(1)}M`;
-    return { title: live ? "Tokens so far" : "Tokens", value: `${(run.tokensUsed / 1_000_000).toFixed(2)}M`, of: `${live ? `of ${cap} cap` : `cap was ${cap}`} · price unknown${payer}`, share: Math.min(100, (run.tokensUsed / run.tokenCap) * 100) };
-  }
-  return { title: live ? "Live cost" : "Cost", value: usd(run.costUsd), of: `${live ? `of ${usd(run.budgetUsd)} cap` : `cap was ${usd(run.budgetUsd)}`}${payer}`, share: Math.min(100, run.budgetUsd > 0 ? (run.costUsd / run.budgetUsd) * 100 : 0) };
-}
-
-export function RunCost({ run, live }: { run: RunSummary; live: boolean }) {
-  const spent = spentOf(run, live);
-  return (
-    <div className="w-fit text-sm text-muted">
-      <span className="text-muted">{spent.title}</span> <strong className="font-medium text-ink tabular-nums">{spent.value}</strong> <span>{spent.of}</span>
-      {live && <div className="mt-2 h-1 w-56 max-w-full rounded-full bg-soft" aria-hidden><div className="h-full rounded-full bg-ink" style={{ width: `${spent.share}%` }} /></div>}
     </div>
   );
 }

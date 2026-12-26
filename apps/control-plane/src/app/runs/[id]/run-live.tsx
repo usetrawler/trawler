@@ -1,22 +1,24 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { pageTitle, secondaryButton, sectionTitle, tab, tabCount, tabRow, warnNote } from "../../../components/controls.ts";
+import { display, lead, secondaryButton, sectionTitle, tab, tabRow, warnNote } from "../../../components/controls.ts";
 import type { StageState } from "../../../runs/report.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
-import { UNCLAIMED_RUN_MINUTES } from "../../../runs/run-clock.ts";
-import { NOTHING_TO_TEST, runStatusLabel } from "../../../runs/status.ts";
+import { runStatusLabel } from "../../../runs/status.ts";
 import { RunBreadcrumb } from "../../../components/run-breadcrumb.tsx";
 import { ConversationChat } from "./conversation-chat.tsx";
-import { Story, type StoryFilter } from "./story.tsx";
-import { findingNumbers, TimelineLanes } from "./timeline-lanes.tsx";
-import { RunAgainButton, RunAgainError, useRunAgain } from "./run-again-button.tsx";
-import { part, Group } from "./finding-row.tsx";
+import { Group, part } from "./finding-row.tsx";
 import { PeopleColumn, stepsOf } from "./people-column.tsx";
+import { toneOf } from "./person-tones.ts";
 import { PullRequestPlan } from "./pull-request-plan.tsx";
 import { CancelButton, JudgeAgainButton, NotABugButton, UndoNotABug } from "./run-actions.tsx";
-import { RunMeta, RunDetails, RunCost } from "./run-details.tsx";
+import { RunAgainButton, RunAgainError, useRunAgain } from "./run-again-button.tsx";
+import { RunDetails, RunFacts } from "./run-details.tsx";
+import { RunFailed } from "./run-failed.tsx";
 import { BotProtectionNotice, BrowserFailuresNotice } from "./run-notices.tsx";
-import type { View, Data, ReportFinding, UnjudgedFinding, DismissedFinding, Moved } from "./run-types.ts";
+import type { Data, DismissedFinding, Moved, ReportFinding, UnjudgedFinding, View } from "./run-types.ts";
+import { Story, type StoryFilter } from "./story.tsx";
+import { TimelineLanes } from "./timeline-lanes.tsx";
+import { verdictOf } from "./verdict.ts";
 
 const POLL_MS = 2000;
 
@@ -24,7 +26,7 @@ const STAGE_LABEL: Record<StageState, string> = { waiting: "Waiting", active: "I
 
 function judgedText(report: View["report"], key: string): string {
   const sections: Array<[string, Array<{ key: string; title: string }>]> = [
-    ["confirmed", report.confirmed], ["refuted", report.refuted], ["inconclusive", report.inconclusive], ["could not be judged", report.couldNotJudge], ["not judged", report.notJudged], ["kept as friction", report.friction], ["marked not a bug", report.dismissed],
+    ["confirmed", report.confirmed], ["ruled out", report.refuted], ["not settled", [...report.inconclusive, ...report.couldNotJudge, ...report.notJudged]], ["kept as a rough edge", report.friction], ["marked not a bug", report.dismissed],
   ];
   for (const [label, items] of sections) {
     const found = items.find((f) => f.key === key);
@@ -54,7 +56,7 @@ function stableNow(run: RunSummary): number {
   return Math.max(...times.filter((t) => t !== null).map((t) => new Date(t).getTime()));
 }
 
-const PANELS = [["findings", "Findings"], ["timeline", "Timeline"], ["details", "Details"]] as const;
+const PANELS = [["findings", "Report"], ["timeline", "What they did"], ["details", "Setup"]] as const;
 type Panel = (typeof PANELS)[number][0];
 
 export function panelForHash(hash: string, unaddressed: Panel): Panel {
@@ -170,114 +172,102 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
   const host = URL.canParse(run.target) ? new URL(run.target).host : run.target;
   const { report } = view;
   const dismiss = view.live ? undefined : (f: ReportFinding) => <NotABugButton runId={run.id} findingKey={f.key} title={f.title} working={view.refreshes} onDone={moved} onRefused={refresh} />;
-  const when = view.live ? run.createdAt : run.finishedAt ?? run.createdAt;
   const subject = run.pullRequest?.title?.trim();
   const skipped = run.cancelReason === "nothing_to_test";
-  const numbers = findingNumbers(run.marks);
   const totalFindings = report.confirmed.length + report.couldNotJudge.length + report.inconclusive.length + report.notJudged.length + report.refuted.length + report.friction.length + report.dismissed.length;
-  const nothingReported = !view.live && totalFindings === 0 && view.goalsTotal > 0;
+  const verdict = verdictOf(run, view, project?.name ?? host);
+  const failedEmpty = run.status === "failed" && totalFindings === 0;
   const showPerson = (person: string) => {
     openPanel("timeline");
     setStoryFilter({ person });
     requestAnimationFrame(() => document.getElementById("story")?.scrollIntoView({ block: "start" }));
   };
+  const tones = new Map(run.personas.map((p, i) => [p.id, toneOf(i)]));
+  const known = new Set(initial.view.report.confirmed.map((f) => f.key));
+  const group = { host, tones, runNumber: run.number, focusKey, reveal, onFocused: focused };
+  const canRunAgain = !closedBeta && run.execution !== "own";
+  const startAgain = canRunAgain
+    ? <RunAgainButton runId={run.id} again={again} primary={failedEmpty} />
+    : <a href={`/runs/new?project=${run.projectId}${run.savedPlan && !run.prPlan ? `&plan=${run.savedPlan.id}` : ""}`} className={secondaryButton}>{ciOnly ? "Run from CI" : "Start run"}</a>;
+  const refusal = (
+    <>
+      {again.error && <RunAgainError again={again} />}
+      {closedBeta && run.execution !== "own" && <p className={`max-w-md ${warnNote}`}>{closedBeta}</p>}
+    </>
+  );
   return (
     <div className="flex flex-col">
       <RunBreadcrumb project={project} number={run.number} plan={run.savedPlan?.name ?? run.planName} fromPullRequest={Boolean(run.pullRequest?.number)} />
       <header>
-        <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-6">
-          <h1 className={`min-w-0 ${pageTitle}`}>{view.headline}</h1>
-          {!view.live && (
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <a href={`/runs/new?project=${run.projectId}${run.savedPlan && !run.prPlan ? `&plan=${run.savedPlan.id}` : ""}`} className={secondaryButton}>{ciOnly ? "Run from CI" : "Start run"}</a>
-              {!closedBeta && run.execution !== "own" && <RunAgainButton runId={run.id} again={again} />}
-            </div>
-          )}
+        <div className="grid items-start gap-x-10 gap-y-4 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
+            <h1 className={display}>{verdict.headline}</h1>
+            {verdict.lead && <p className={`mt-3.5 ${lead}`}>{verdict.lead}</p>}
+            {subject && <p className="mt-2 max-w-[62ch] wrap-anywhere">{subject}</p>}
+          </div>
+          {view.live ? <div className="md:pt-1.5"><CancelButton runId={run.id} onDone={refresh} /></div> : !failedEmpty && <div className="flex flex-wrap gap-2.5 md:pt-1.5">{startAgain}</div>}
         </div>
-        <div className="min-w-0">
-          {subject && <p className="mt-1 break-words text-ink">{subject}</p>}
-          {skipped && <p className="mt-2 max-w-2xl text-muted">{run.prPlan?.note ?? NOTHING_TO_TEST}</p>}
-          <RunMeta run={run} view={view} host={host} when={new Date(when)} />
-          <p role="status" aria-live="polite" className="text-sm text-warn">
-            {(gone || stale) && <span className="mt-2 block">{gone ? "This run is no longer available." : "Lost contact with Trawler. Retrying…"}</span>}
-            <span className="sr-only">{runStatusLabel(run.status)}. {view.headline} <span key={announcement.n}>{announcement.text}</span></span>
-          </p>
-        </div>
+        <RunFacts run={run} view={view} host={host} />
+        <p role="status" aria-live="polite" className="text-warn">
+          {(gone || stale) && <span className="mt-2 block">{gone ? "This run is no longer available." : "Lost contact with Trawler. Retrying…"}</span>}
+          <span className="sr-only">{runStatusLabel(run.status)}. {verdict.headline}. <span key={announcement.n}>{announcement.text}</span></span>
+        </p>
       </header>
-      {!view.live && again.error && <div className="mt-3 flex wide:justify-end"><RunAgainError again={again} /></div>}
-      {!view.live && closedBeta && run.execution !== "own" && <p className={`mt-3 max-w-md self-end max-wide:self-start ${warnNote}`}>{closedBeta}</p>}
-      {run.status === "queued" && <p className="mt-2 text-sm text-muted">Most runs start within a minute. If no runner picks this one up within {UNCLAIMED_RUN_MINUTES} minutes, Trawler stops it and says so here.</p>}
-      {view.live && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <RunCost run={run} live />
-          <CancelButton runId={run.id} onDone={refresh} />
-        </div>
-      )}
+      {!view.live && !failedEmpty && (again.error || closedBeta) && <div className="mt-4 flex flex-col items-start gap-3">{refusal}</div>}
       {run.botProtection && <BotProtectionNotice met={run.botProtection} />}
       {run.browserFailures.length > 0 && <BrowserFailuresNotice failures={run.browserFailures} />}
-      <nav aria-label="Run report" hidden={skipped} className={`mt-6 ${tabRow}`}>
+      <nav aria-label="Run report" hidden={skipped} className={`mt-7 ${tabRow}`}>
         {PANELS.map(([key, name]) => (
-          <button key={key} type="button" aria-pressed={panel === key} aria-controls={`run-${key}`} onClick={() => openPanel(key)}
-            className={tab(panel === key)}>
-            {name}{key === "findings" && totalFindings > 0 && <span className={tabCount}>{totalFindings}</span>}
-          </button>
+          <button key={key} type="button" aria-pressed={panel === key} aria-controls={`run-${key}`} onClick={() => openPanel(key)} className={tab(panel === key)}>{name}</button>
         ))}
       </nav>
-      <div id="run-findings" hidden={skipped || panel !== "findings"} className="pt-6">
-        {nothingReported ? (
-          <PeopleColumn view={view} steps={stepsOf(run)} title="What was checked" intro={run.status === "failed" ? "The run ended before anyone could report a defect, so it says nothing about the product." : "Nobody reported a defect. Open a person to see what they typed, clicked and got back."} onShow={showPerson} />
-        ) : (
-        <div className="flex min-w-0 flex-col gap-10">
-          <Group title="Confirmed" hint="Reproduced independently: a fresh agent followed the steps without seeing the report, and the judge agreed. Fix these." runNumber={run.number} numbers={numbers} openFirst={!view.live}
-            issueStatus={() => "Confirmed: reproduced independently"} empty={view.live ? "Nothing confirmed yet." : "No defect was confirmed."} focusKey={focusKey} reveal={reveal} onFocused={focused}
-            parts={[part({ items: report.confirmed, mark: "✓ Reproduced", dismiss })]} />
-          <Group title="Unverified" hint="Reported, but the replay and the judge did not settle it. Judge again where it is offered, or read the timeline and decide." runNumber={run.number} numbers={numbers}
-            issueStatus={(tag) => `Unverified (${(tag ?? "").toLowerCase()})`} focusKey={focusKey} reveal={reveal} onFocused={focused}
-            parts={[
-              part<UnjudgedFinding>({ items: report.couldNotJudge, tag: "Could not be judged", note: true, detail: (f) => (f.action === "judging" ? undefined : f.reason), dismiss, action: (f) =>
-                f.action === "judge_again" && closedBeta ? <p className="text-sm text-muted">{closedBeta}</p>
+      <div id="run-findings" hidden={skipped || panel !== "findings"} className="pt-7">
+        {failedEmpty ? <RunFailed run={run} view={view} host={host} headline={verdict.headline} actions={<>{startAgain}{refusal}</>} />
+        : totalFindings === 0 && !view.live && view.goalsTotal > 0 ? <PeopleColumn view={view} steps={stepsOf(run)} title="What they tried, and what they saw" onShow={showPerson} wide />
+        : totalFindings === 0 ? <p className="text-muted">{view.live ? "Nobody has reported anything yet." : "Nobody reported anything."}</p>
+        : (
+          <div className="[&>section:first-child]:mt-0">
+            <Group {...group} title="Confirmed" lead openFirst={!view.live} fresh={(key) => !known.has(key)} issueStatus={() => "Confirmed: a second try saw it too"} parts={[part({ items: report.confirmed, dismiss })]} />
+            <Group {...group} title="Not settled" hint="The second try could not tell. Check again where it is offered, or decide yourself." issueStatus={() => "Not settled"} parts={[
+              part<UnjudgedFinding>({ items: report.couldNotJudge, note: (f) => f.reason, detail: (f) => (f.action === "judging" ? undefined : f.reason), dismiss, action: (f) =>
+                f.action === "judge_again" && closedBeta ? <p className="text-muted">{closedBeta}</p>
                 : f.action === "judge_again" || f.action === "judging" ? <JudgeAgainButton runId={run.id} findingKey={f.key} judging={f.action === "judging"} onDone={refresh} />
-                : f.action === "after_run" ? <p className="text-sm text-muted">You can judge it again after the run, if its cap has room left.</p>
-                : <p className="text-sm text-muted">This run has spent its cap, so it cannot be judged again.</p> }),
-              part({ items: report.inconclusive, tag: "Inconclusive", dismiss }),
-              part<UnjudgedFinding>({ items: report.notJudged as UnjudgedFinding[], tag: "Not judged", note: true, detail: (f) => f.reason, dismiss }),
+                : f.action === "after_run" ? <p className="text-muted">You can check it again after the run, if its spending limit has room left.</p>
+                : <p className="text-muted">This run has reached its spending limit, so it cannot be checked again.</p> }),
+              part({ items: report.inconclusive, note: () => "The second try could not tell.", dismiss }),
+              part<UnjudgedFinding>({ items: report.notJudged as UnjudgedFinding[], note: (f) => f.reason, detail: (f) => f.reason, dismiss }),
             ]} />
-          <Group title="Rough edges" hint="Not broken, but slowed someone down. These are not replayed." runNumber={run.number} numbers={numbers}
-            issueStatus={() => "Rough edge (not replayed)"} focusKey={focusKey} reveal={reveal} onFocused={focused}
-            parts={[part({ items: report.friction, dismiss })]} />
-          <Group title="Ruled out" hint="The replay did not see the problem, or your team marked it not a bug. Later runs of this project are told, with the reason." runNumber={run.number} numbers={numbers}
-            issueStatus={(tag) => (tag ?? "Ruled out")} focusKey={focusKey} reveal={reveal} onFocused={focused}
-            parts={[
-              part({ items: report.refuted, tag: "Refuted", dismiss }),
-              part<DismissedFinding>({ items: report.dismissed, tag: "Not a bug", action: (f) => <UndoNotABug runId={run.id} f={f} onDone={moved} onRefused={refresh} /> }),
+            <Group {...group} title="Rough edges" hint="Not broken, but it slowed someone down." issueStatus={() => "Rough edge, not tried a second time"} parts={[part({ items: report.friction, note: (f) => f.observed, dismiss })]} />
+            <Group {...group} title="Ruled out" hint="Nothing to fix. The next run is told why." issueStatus={(tag) => tag ?? "Ruled out"} parts={[
+              part({ items: report.refuted, settled: true, note: (f) => { const saw = (f.replay as { observed?: string } | null)?.observed; return saw ? `Second try did the same steps and saw: ${saw}` : "Second try did the same steps and did not see it."; }, dismiss }),
+              part<DismissedFinding>({ items: report.dismissed, tag: "Not a bug", settled: true, action: (f) => <UndoNotABug runId={run.id} f={f} onDone={moved} onRefused={refresh} /> }),
             ]} />
-        </div>
+          </div>
         )}
       </div>
-      <div id="run-timeline" hidden={skipped || panel !== "timeline"} className="pt-6">
+      <div id="run-timeline" hidden={skipped || panel !== "timeline"} className="pt-7">
         {!skipped && <PullRequestPlan run={run} live={view.live} />}
         {view.live && <Stages stages={view.stages} />}
         <TimelineLanes run={run} live={view.live} now={now} />
-        <div className={`mt-10 grid gap-12 ${run.conversation ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+        <div className={`mt-10 grid gap-12 ${run.conversation ? "lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14" : ""}`}>
           {run.conversation && <ConversationChat run={run} live={view.live} now={now} />}
-          <div className="flex min-w-0 flex-col gap-8">
-            <PeopleColumn view={view} steps={stepsOf(run)} onShow={showPerson} />
+          <div className="flex min-w-0 flex-col gap-9">
+            <PeopleColumn view={view} steps={stepsOf(run)} title={view.live ? "Right now" : "Who did what"} onShow={showPerson} wide={!run.conversation} />
             {view.live && run.activity.length > 0 && (
               <section className="flex flex-col gap-2">
                 <h2 className={sectionTitle}>Latest activity</h2>
-                <ul className="grid gap-1 text-sm">
+                <ul className="grid gap-1">
                   {run.activity.map((a) => (
-                    <li key={a.id} className="wrap-anywhere"><span className="text-muted">{run.personas.find((p) => p.id === a.personaKey)?.name ?? (a.kind === "judge" ? "Judge" : "Replay")}: </span>{a.text}</li>
+                    <li key={a.id} className="wrap-anywhere"><span className="text-muted">{run.personas.find((p) => p.id === a.personaKey)?.name ?? "Second try"}: </span>{a.text}</li>
                   ))}
                 </ul>
               </section>
             )}
           </div>
         </div>
-        {view.live && <p className="mt-4 text-sm text-muted">Safe to leave. The run keeps going in the background.</p>}
         <div className="mt-12"><Story run={run} live={view.live} pulse={data} active={panel === "timeline"} filter={storyFilter} onFilter={setStoryFilter} /></div>
       </div>
-      <div id="run-details" hidden={!skipped && panel !== "details"} className={skipped ? "pt-8" : "pt-6"}>
+      <div id="run-details" hidden={!skipped && panel !== "details"} className="pt-7">
         <RunDetails run={run} live={view.live} startedBy={startedBy} />
       </div>
     </div>

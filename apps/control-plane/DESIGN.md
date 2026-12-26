@@ -2,7 +2,7 @@
 
 How the app at app.usetrawler.com looks, reads and behaves. This file is the one place for these rules: change it in the same pull request as a UI change that breaks one of them. The code it points to is the implementation; when they disagree, fix one of them.
 
-The stage, the evidence window and the defect card described here arrive with the run report, the live run and the overview; until a screen has them, it keeps its rows. New words arrive with the screen they belong to.
+The run report has the stage, the evidence window and the defect card. The live run and the overview get them next; until then they keep their rows. New words arrive with the screen they belong to.
 
 ## The idea
 
@@ -138,7 +138,7 @@ One `display` or `pageTitle` per page. Text lines stop at 68 characters. Fields 
 
 ## A defect
 
-One component, three sizes, the same order of content: severity and person, title, what happened, proof, decision.
+One component, three sizes, the same order of content: severity and person, title, what happened, proof, decision. On a run it is [`FindingRow`](src/app/runs/[id]/finding-row.tsx): a card is a closed `details.defect` that opens into its stage in place.
 
 | Size | Where | Holds |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ One component, three sizes, the same order of content: severity and person, titl
 | Stage | The worst defect of a run, a defect's own page | Everything: window, both captures, steps, buttons |
 
 - **Severity** ([`Severity`](src/components/severity.tsx)) is one red in three weights, always with its word: High filled, Medium outlined, Low neutral outline.
-- **The window** has a tab for the person and one for the second try, the address, and `Enlarge`. Under the picture, both captures stay visible as thumbnails with what each agent said. The second try is never only behind a tab.
+- **The window** ([`EvidenceWindow`](src/app/runs/[id]/evidence-window.tsx)) has a tab for the person and one for the second try, the address, and `Enlarge`. Under the picture, both captures stay visible as thumbnails with what each agent said. The second try is never only behind a tab. A defect without captures has no window: its stage is text at reading width, with `Confirmed` beside the person.
 - **Buttons:** `Copy as issue` is orange on the worst defect only; `Not a bug` is secondary.
 - Groups on a report: confirmed (no heading, they lead), **Not settled**, **Rough edges**, **Ruled out**. Ruled-out titles are muted, never struck through, and always give the reason and who decided.
 - Never draw "expected against actual" or a marked spot on the capture. The engine records neither.
@@ -158,6 +158,7 @@ One component, three sizes, the same order of content: severity and person, titl
 - **Empty:** says what will appear here and has the one button that makes it appear. On New project it is a real example of a defect.
 - **Loading:** pages are drawn on the server and arrive whole. There is no `loading.tsx` on purpose: it would send the page before a redirect or a missing page is known, so both would answer 200. A part that loads later draws its own shape in `soft`, without a shimmer.
 - **Page error:** what failed, that runs keep going, `Try again`.
+- **The verdict** of every run, its headline and the sentence under it, comes from [`verdictOf`](src/app/runs/[id]/verdict.ts); the row of facts is [`Facts`](src/components/facts.tsx).
 - **Failed run:** the headline is the cause. Then the steps to fix it, and that this says nothing about defects in the product. No stage. People who never got in are not "Finished".
 - **Clean run:** says what was checked, and lists what was not tried yet.
 

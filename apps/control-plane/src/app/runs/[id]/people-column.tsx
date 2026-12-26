@@ -1,88 +1,77 @@
 "use client";
-import { Cursor } from "../../../components/person.tsx";
+import { PersonFlag } from "../../../components/person.tsx";
 import { useId } from "react";
 import { sectionTitle } from "../../../components/controls.ts";
-import type { PersonaState } from "../../../runs/report.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
-import { workedLine } from "../../../runs/coverage.ts";
 import type { GoalBlocker } from "@usetrawler/protocol";
 import { toneOf } from "./person-tones.ts";
 import { type View, plural } from "./run-types.ts";
-
-const PERSONA_LABEL: Record<PersonaState, [string, string]> = {
-  waiting: ["Waiting", "text-muted"], exploring: ["Exploring", "text-ink"], standby: ["On standby", "text-muted"], reached: ["Goal reached", "text-ok"], missed: ["Goal not reached", "text-warn"],
-  finished: ["Finished", "text-ink"], failed: ["Could not finish", "text-bad"], cancelled: ["Stopped", "text-muted"],
-};
 
 type Person = View["personas"][number];
 const triedNothing = (p: Person) => p.state === "finished" && p.goals.every((g) => g.status === null);
 
 export function personLine(p: Person): string {
+  const total = p.goals.length;
   const reached = p.goals.filter((g) => g.status === "reached").length;
-  if (p.state === "reached") return p.goals.length === 1 ? "Reached the goal." : `Reached all ${p.goals.length} goals.`;
-  if (p.state === "missed") {
-    const missed = p.goals.find((g) => g.status === "failed");
-    if (!missed) return "Did not reach a goal.";
-    return missed.note || `Did not reach: ${missed.goal}`;
-  }
-  if (p.state === "failed") return p.error ? `Could not finish: ${p.error}` : "Could not finish.";
-  if (p.state === "cancelled") return p.hadTurn ? "Stopped before the end." : "Stopped before their turn.";
-  if (p.state === "waiting") return p.hadTurn ? `Reached ${p.goals.filter((g) => g.status === "reached").length} of ${p.goals.length} so far; waiting for their next turn.` : "Waiting for their turn.";
+  const score = total === 1 ? (reached === 1 ? "The goal worked" : "The goal did not work") : reached === total ? (total === 2 ? "Both goals worked" : `All ${total} goals worked`) : `${reached} of ${total} goals worked`;
   if (triedNothing(p)) return "Left without trying a goal.";
-  if (p.state === "standby") return "Goals done; on standby for the others.";
-  if (p.state === "exploring") {
-    const next = p.goals.find((g) => !g.status);
-    return next ? `Working on: ${next.goal}` : "Exploring.";
+  switch (p.state) {
+    case "failed": return p.error ? `Could not finish: ${p.error}` : "Could not finish.";
+    case "cancelled": return p.hadTurn ? `Stopped before the end. ${score}.` : "Stopped before their turn.";
+    case "waiting": return p.hadTurn ? `Waiting for their next turn. ${reached} of ${total} worked so far.` : "Waiting for their turn.";
+    case "standby": return "Done, and staying around in case the others need them.";
+    case "exploring": return `Working now. ${reached} of ${total} worked so far.`;
+    default: return `${score}.`;
   }
-  return `Reached ${reached} of ${p.goals.length} ${p.goals.length === 1 ? "goal" : "goals"}.`;
 }
 
-export const BLOCKED_LABEL: Record<GoalBlocker, string> = { product: "the product stopped them", setup: "the setup lacked what it needed", person: "they could not find the way" };
+export const BLOCKED_LABEL: Record<GoalBlocker, string> = { product: "The product stopped them", setup: "The setup lacked what it needed", person: "They could not find the way" };
 
-export function outcome(view: View): { people: string; goals: string } {
-  const everyGoal = view.personas.filter((p) => p.state === "reached").length;
-  const people = view.personas.length;
-  return {
-    people: `${everyGoal} of ${plural(people, "person", "people")} reached every goal.`,
-    goals: workedLine(view.coverage, view.coverage.total, (n) => plural(n, "goal", "goals")),
-  };
+function GoalMark({ status }: { status: string | null }) {
+  if (status !== "reached" && status !== "failed") return <span aria-hidden className="mt-[7px] ml-[3px] size-[9px] rounded-full border-[1.5px] border-edge" />;
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={`mt-1 size-4 ${status === "reached" ? "text-ok" : "text-bad"}`}>
+      <path d={status === "reached" ? "M3 8.5l3.2 3.2L13 4.8" : "M4 4l8 8M12 4l-8 8"} />
+    </svg>
+  );
 }
 
-export function PeopleColumn({ view, steps, onShow, title = view.live ? "Right now" : "Goals", intro }: { view: View; steps: Map<string, number>; onShow: (personId: string) => void; title?: string; intro?: string }) {
+const SAID: Record<string, string> = { reached: "Worked: ", failed: "Did not work: " };
+
+export function GoalList({ goals, label }: { goals: Person["goals"]; label: string }) {
+  return (
+    <ul aria-label={label} className="flex flex-col gap-2.5">
+      {goals.map((g) => {
+        const note = [g.status === "failed" && g.blockedBy ? `${BLOCKED_LABEL[g.blockedBy]}.` : "", g.note].filter(Boolean).join(" ");
+        return (
+          <li key={g.id} className="grid grid-cols-[20px_minmax(0,1fr)] gap-2">
+            <GoalMark status={g.status} />
+            <span className="min-w-0 wrap-anywhere">
+              <span className="sr-only">{SAID[g.status ?? ""] ?? "Not finished: "}</span>{g.goal}
+              {note && <small className="block text-[14px] leading-[21px] text-muted">{note}</small>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function PeopleColumn({ view, steps, onShow, title, intro, wide = false }: { view: View; steps: Map<string, number>; onShow: (personId: string) => void; title: string; intro?: string; wide?: boolean }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col">
+    <section aria-labelledby={id} className="min-w-0">
       <h2 id={id} className={sectionTitle}>{title}</h2>
-      {intro && <p className="mb-1 text-sm text-muted">{intro}</p>}
-      {!view.live && <p className="text-sm text-muted">{outcome(view).people} {outcome(view).goals}</p>}
-      <ul aria-label="People" className="mt-3">
+      {intro && <p className="mt-0.5 max-w-[68ch] text-muted">{intro}</p>}
+      <ul aria-label="People" className={`mt-[22px] ${wide ? "grid gap-x-12 gap-y-10 md:grid-cols-[repeat(auto-fit,minmax(330px,1fr))]" : "flex flex-col gap-9"}`}>
         {view.personas.map((p, i) => {
-          const [state, tone] = triedNothing(p) ? ["No goal tried", "text-muted"] : PERSONA_LABEL[p.state];
-          const reached = p.goals.filter((g) => g.status === "reached").length;
-          const colour = toneOf(i);
+          const taken = steps.get(p.id);
           return (
-            <li key={p.id} className="border-t border-line py-4 first:border-t-0 first:pt-1">
-              <div className="flex items-center gap-2.5">
-                <Cursor tone={colour} className={`size-[18px] ${p.state === "exploring" ? "motion-safe:animate-pulse" : ""}`} />
-                <strong className="min-w-0 font-medium break-words">{p.name}</strong>
-                <span className={`text-sm ${tone}`}>{state}</span>
-                <span className="ml-auto shrink-0 text-sm text-muted tabular-nums">{reached} of {plural(p.goals.length, "goal", "goals")}</span>
-              </div>
-              <div className="mt-1.5 pl-7 text-sm text-muted">
-                <p className="break-words">{personLine(p)}</p>
-                <ul aria-label={`Goals of ${p.name}`} className="mt-2 flex flex-col gap-1.5">
-                  {p.goals.map((g) => (
-                    <li key={g.id} className="break-words">
-                      <span aria-hidden className={g.status === "reached" ? "text-ok" : g.status === "failed" ? "text-bad" : ""}>{g.status === "reached" ? "✓" : g.status === "failed" ? "✕" : "·"}</span>
-                      <span className="sr-only">{g.status === "reached" ? "Reached: " : g.status === "failed" ? "Not reached: " : "No answer: "}</span> <span className="text-ink">{g.goal}</span>
-                      {g.status === "failed" && g.blockedBy && <span> · {BLOCKED_LABEL[g.blockedBy]}</span>}
-                      {g.note && <span> — {g.note}</span>}
-                    </li>
-                  ))}
-                </ul>
-                {(p.defects > 0 || p.friction > 0) && <span className="mt-1 block">{plural(p.defects, "defect report", "defect reports")} · {plural(p.friction, "rough edge", "rough edges")}</span>}
-                <button type="button" onClick={() => onShow(p.id)} className="mt-1.5 -mb-2 py-2.5 text-left underline underline-offset-4 hover:text-ink">What {p.name} did{steps.get(p.id) ? ` · ${plural(steps.get(p.id)!, "step", "steps")}` : ""}</button>
-              </div>
+            <li key={p.id} className="min-w-0">
+              <PersonFlag tone={toneOf(i)} name={p.name} />
+              <p className={`mt-1.5 mb-4 wrap-anywhere ${p.state === "failed" ? "text-bad" : "text-muted"}`}>{personLine(p)}</p>
+              <GoalList goals={p.goals} label={`Goals of ${p.name}`} />
+              {(taken || p.hadTurn || p.state === "exploring") && <button type="button" onClick={() => onShow(p.id)} className="mt-1 py-2.5 text-left font-medium underline underline-offset-4 hover:text-muted">What {p.name} did{taken ? `, ${plural(taken, "step", "steps")}` : ""}</button>}
             </li>
           );
         })}

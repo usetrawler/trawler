@@ -115,17 +115,17 @@ test("a run stopped while a session is still out keeps being fetched, so that pe
 test("Judge again starts the judge for that defect, then refreshes the page, and shows a refusal", async () => {
   const refreshed = vi.fn(async () => {});
   actions.judgeAgainAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "This run has spent its cap, so it cannot be judged again." });
-  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: refreshed }), /^Judge again$/));
+  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: refreshed }), /^Check again$/));
   await settle();
   expect(actions.judgeAgainAction).toHaveBeenCalledWith("run-1", "ana:f1");
   expect(refreshed).toHaveBeenCalledOnce();
-  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: refreshed }), /^Judge again$/));
+  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: refreshed }), /^Check again$/));
   await settle();
   expect(react.setters.at(-1)).toHaveBeenLastCalledWith("This run has spent its cap, so it cannot be judged again.");
 });
 
 test("Judge again does nothing while the judge is already at work", async () => {
-  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: true, onDone: async () => {} }), /^Judging again…$/));
+  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: true, onDone: async () => {} }), /^Checking again…$/));
   await settle();
   expect(actions.judgeAgainAction).not.toHaveBeenCalled();
 });
@@ -225,9 +225,9 @@ test("after Trawler was updated, Stop and Judge again ask for a reload, since tr
   await settle();
   expect(react.setters[1]).toHaveBeenCalledWith("Trawler has been updated since this page opened. Reload the page to stop the run.");
   actions.judgeAgainAction.mockRejectedValueOnce(new UnrecognizedActionError("Server action not found."));
-  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: async () => {} }), /^Judge again$/));
+  press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: async () => {} }), /^Check again$/));
   await settle();
-  expect(react.setters.at(-1)).toHaveBeenLastCalledWith("Trawler has been updated since this page opened. Reload the page to judge it again.");
+  expect(react.setters.at(-1)).toHaveBeenLastCalledWith("Trawler has been updated since this page opened. Reload the page to check it again.");
 });
 
 test("a Run again refusal sits on its own line under the head, so the buttons stay where they were", () => {
@@ -235,7 +235,7 @@ test("a Run again refusal sits on its own line under the head, so the buttons st
   const tree = draw(data("succeeded")) as unknown as Node;
   const [, headRow, errorLine] = tree.props!.children as Node[];
   expect(nodes(headRow).some((node) => node.type === RunAgainError)).toBe(false);
-  expect(errorLine!.props).toMatchObject({ className: "mt-3 flex wide:justify-end" });
+  expect(errorLine!.props).toMatchObject({ className: "mt-4 flex flex-col items-start gap-3" });
   expect(nodes(errorLine).some((node) => node.type === RunAgainError)).toBe(true);
   react.again = {};
   expect(nodes(draw(data("succeeded"))).some((node) => node.type === RunAgainError)).toBe(false);
@@ -252,20 +252,20 @@ test("a run that is gone is not fetched again, even while it is live", async () 
   expect(fetched).not.toHaveBeenCalled();
 });
 
-const finding = { key: "ana:f1", personaKey: "ana", personaName: "Ana", kind: "defect", goal: "g1", goalText: "Get an account.", title: "Saving fails", observed: "A 500 page.", reproduction: ["Open.", "Save."], severity: "high", replay: null, verdict: "confirmed", sameReports: [] };
+const finding = { key: "ana:f1", personaKey: "ana", personaName: "Ana", kind: "defect", goal: "g1", goalText: "Get an account.", title: "Saving fails", observed: "A 500 page.", reproduction: ["Open.", "Save."], severity: "high", replay: null, verdict: "confirmed", sameReports: [], page: null, quote: null, screenshots: { reported: "11111111-1111-4111-8111-111111111111", replayed: null } };
 
 test("the finding a judge just answered takes the focus, without scrolling the page", () => {
   const focus = vi.fn();
   const focused = vi.fn();
   react.refs = [{ current: { focus } }];
   const f = finding;
-  FindingRow({ f: f as never, n: 1, focus: true, onFocused: focused });
+  FindingRow({ f: f as never, host: "app.acme.test", tones: new Map(), focus: true, onFocused: focused });
   react.effects[0]!();
   expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   expect(focused).toHaveBeenCalledOnce();
   react.effects = [];
   react.refIndex = 0;
-  FindingRow({ f: f as never, n: 1, focus: false, onFocused: focused });
+  FindingRow({ f: f as never, host: "app.acme.test", tones: new Map(), focus: false, onFocused: focused });
   react.effects[0]!();
   expect(focus).toHaveBeenCalledOnce();
   expect(focused).toHaveBeenCalledOnce();
@@ -279,7 +279,7 @@ test("a finding named in the address opens when the page loads or the address ch
   vi.stubGlobal("window", { location, history: { replaceState }, addEventListener: (type: string, listener: () => void) => listeners.set(type, listener), removeEventListener });
   const details = { open: false };
   react.refs = [{ current: null }, { current: details }];
-  const tree = FindingRow({ f: finding as never, n: 1 });
+  const tree = FindingRow({ f: finding as never, host: "app.acme.test", tones: new Map() });
   const row = nodes(tree)[0]!;
   expect(row.type).toBe("li");
   expect(row.props!.id).toBe("finding-ana%3Af1");
@@ -309,7 +309,7 @@ test("a finding named in the address opens when the page loads or the address ch
   toggle({ currentTarget: { open: false } });
   expect(replaceState).toHaveBeenCalledTimes(2);
 
-  const openCapture = nodes(tree).find((node) => node.props && "screenshots" in node.props)!.props!.onOpen as () => void;
+  const openCapture = nodes(tree).find((node) => node.props && "sights" in node.props)!.props!.onOpen as () => void;
   openCapture();
   expect(replaceState).toHaveBeenLastCalledWith(null, "", "#finding-ana%3Af1");
   location.hash = "#finding-ana%3Af1";
@@ -550,12 +550,12 @@ test("a finding that moved is scrolled into view as it takes the focus, and one 
   const scrollIntoView = vi.fn();
   fresh();
   react.refs = [{ current: { focus, scrollIntoView } }];
-  FindingRow({ f: finding as never, n: 1, focus: true, reveal: true, onFocused: () => {} });
+  FindingRow({ f: finding as never, host: "app.acme.test", tones: new Map(), focus: true, reveal: true, onFocused: () => {} });
   react.effects[0]!();
   expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
   fresh();
-  FindingRow({ f: finding as never, n: 1, focus: true, reveal: false, onFocused: () => {} });
+  FindingRow({ f: finding as never, host: "app.acme.test", tones: new Map(), focus: true, reveal: false, onFocused: () => {} });
   react.effects[0]!();
   expect(scrollIntoView).toHaveBeenCalledOnce();
 });
@@ -568,38 +568,23 @@ test("when friction judged again is not borne out, the page says it was kept as 
   draw(data("succeeded", { jobs: [judge("succeeded")] as RunSummary["jobs"], findings: [{ ...candidate, verdict: "inconclusive" }] as unknown as RunSummary["findings"] }));
   react.effects[1]!();
   const update = react.setters[3]!.mock.calls[0]![0] as (was: { text: string; n: number }) => { text: string; n: number };
-  expect(update({ text: "", n: 0 }).text).toBe("Balance has no history: kept as friction.");
+  expect(update({ text: "", n: 0 }).text).toBe("Balance has no history: kept as a rough edge.");
 });
 
-test("the finding to act on opens by itself when the address names no finding, without writing itself into the address", () => {
+test("the finding to act on is open from the start, without writing itself into the address until a person opens it", () => {
   const location = { hash: "", pathname: "/runs/0007", search: "" };
   const replaceState = vi.fn();
   vi.stubGlobal("window", { location, history: { replaceState }, addEventListener: () => {}, removeEventListener: () => {} });
-  const open = (autoOpen: boolean, hash: string) => {
-    location.hash = hash;
-    const details = { open: false, dataset: {} as Record<string, string> };
-    Object.assign(react, { effects: [], refIndex: 0 });
-    react.refs = [{ current: null }, { current: details }];
-    const tree = FindingRow({ f: finding as never, n: 1, autoOpen });
-    react.effects[2]!();
-    return { details, toggle: nodes(tree).find((node) => node.type === "details")!.props!.onToggle as (event: { currentTarget: unknown }) => void };
-  };
-  const first = open(true, "");
-  expect(first.details.open).toBe(true);
-  first.toggle({ currentTarget: first.details });
+  const details = (autoOpen: boolean) => nodes(FindingRow({ f: finding as never, host: "app.acme.test", tones: new Map(), confirmed: true, autoOpen })).find((node) => node.type === "details")!.props! as { open?: boolean; "data-opened"?: string; onToggle: (event: { currentTarget: unknown }) => void };
+  expect(details(false).open).toBeUndefined();
+  const first = details(true);
+  expect([first.open, first["data-opened"]]).toEqual([true, "auto"]);
+  const element = { open: true, dataset: { opened: "auto" } as Record<string, string> };
+  first.onToggle({ currentTarget: element });
   expect(replaceState).not.toHaveBeenCalled();
-  expect(first.details.dataset.opened).toBeUndefined();
-  first.toggle({ currentTarget: first.details });
+  expect(element.dataset.opened).toBeUndefined();
+  first.onToggle({ currentTarget: element });
   expect(replaceState).toHaveBeenCalledWith(null, "", "#finding-ana%3Af1");
-  expect(open(true, "#finding-ana%3Af9").details.open).toBe(false);
-  expect(open(false, "").details.open).toBe(false);
-  location.hash = "";
-  const already = { open: true, dataset: {} as Record<string, string> };
-  Object.assign(react, { effects: [], refIndex: 0 });
-  react.refs = [{ current: null }, { current: already }];
-  FindingRow({ f: finding as never, n: 1, autoOpen: true });
-  react.effects[2]!();
-  expect(already.dataset.opened).toBeUndefined();
 });
 
 test("Copy as issue copies the finding as Markdown with a link back to it, says so, and offers the text to copy by hand when the browser refuses", async () => {
