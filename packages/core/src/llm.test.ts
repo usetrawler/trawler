@@ -230,9 +230,9 @@ test("only a provider that cannot be reached or is briefly overloaded counts as 
 
 const turn = { fixed: "You test a shop.", changing: "\n\nStep 3 of 120.", settled: 2, messages: [{ role: "user" as const, content: "Begin." }, { role: "assistant" as const, content: "Looking." }, { role: "user" as const, content: "Go on." }] };
 
-test("an Anthropic model gets the instructions and the settled history marked for the cache on a message with text to carry it, and what changes every step at the very end", async () => {
+test.each(["anthropic/claude-sonnet-5.6", "claude-sonnet-5-6"])("an Anthropic model, %s, gets the instructions and the settled history marked for the cache on a message with text to carry it, and what changes every step at the very end", async (modelId) => {
   calls.length = 0;
-  const model = createModel({ modelId: "anthropic/claude-sonnet-5.6", apiKey: "k", fetch: fakeOpenRouter });
+  const model = createModel({ modelId, apiKey: "k", fetch: fakeOpenRouter });
   await generateText({ model, ...cachedTurn(model, turn) });
   const sent = calls[0]!.body.messages as Array<{ role: string; content: unknown; cache_control?: unknown }>;
   expect(sent.map((m) => [m.role, JSON.stringify(m).includes("cache_control")])).toEqual([["system", true], ["user", true], ["assistant", false], ["user", false], ["user", false]]);
