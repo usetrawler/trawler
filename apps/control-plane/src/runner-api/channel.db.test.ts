@@ -95,7 +95,7 @@ test("a person who went on standby is on standby on the run page until their job
   };
   expect(await states()).toEqual({ standing: 0, latest: [] });
   await ingestEvents(t.db, ana.token, [{ seq: 1, at: new Date().toISOString(), jobId: ana.jobId, type: "standby" }], ana.jobId);
-  expect(await states()).toEqual({ standing: 1, latest: ["Is on standby for the others"] });
+  expect(await states()).toEqual({ standing: 1, latest: ["Done, and staying around in case the others need them"] });
   await completeJob(t.db, ana.token, { usage: { model: "a", inputTokens: 0, outputTokens: 0, costUsd: 0, steps: 0 }, stoppedBy: "finish" });
   expect((await states()).standing).toBe(0);
   expect(lee.jobId).not.toBe(ana.jobId);

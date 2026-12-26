@@ -119,8 +119,8 @@ describe("a whole run", () => {
     expect(summary!.goalTexts).toEqual([{ id: "g", instruction: "Get in.", personaId: "ana" }, { id: "g-lee", instruction: "Get in.", personaId: "lee" }]);
     expect(summary!.activity.map((a) => [a.personaKey, a.text])).toEqual([
       [null, "Confirmed: Broken save"],
-      ["ana", "Goal not reached: Get in."],
-      ["ana", "Reported a defect: Broken save"],
+      ["ana", "Did not work: Get in."],
+      ["ana", "Reported a problem: Broken save"],
     ]);
   });
 

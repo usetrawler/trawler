@@ -126,7 +126,7 @@ export function handoffs(turns: Turn[]): Handoff[] {
   return out;
 }
 
-const VERDICT_MARK: Record<string, { sign: string; label: string }> = { confirmed: { sign: "✓", label: "confirmed" }, refuted: { sign: "✕", label: "refuted" }, inconclusive: { sign: "?", label: "inconclusive" } };
+const VERDICT_MARK: Record<string, { sign: string; label: string }> = { confirmed: { sign: "✓", label: "confirmed" }, refuted: { sign: "✕", label: "ruled out" }, inconclusive: { sign: "?", label: "not settled" } };
 
 function Marker({ mark, left, tone, findingNumber }: { mark: Mark; left: number; tone: PersonTone; findingNumber: Map<string, number> }) {
   const style = { left: `${left}%` };
@@ -135,9 +135,9 @@ function Marker({ mark, left, tone, findingNumber }: { mark: Mark; left: number;
     const reached = mark.status === "reached";
     const failed = mark.status === "failed";
     return (
-      <span title={`${reached ? "Reached" : failed ? "Did not reach" : "Left"}: ${mark.goal}`} className={`${base} size-[22px] rounded-full ring-[3px] ring-paper`} style={{ ...style, background: reached ? tone.bar : "var(--paper)", color: reached ? tone.onBar : failed ? "var(--bad)" : "var(--muted)", boxShadow: reached ? undefined : `0 0 0 1.5px ${failed ? "var(--bad)" : "var(--line)"}` }}>
+      <span title={`${reached ? "Worked" : failed ? "Did not work" : "Left"}: ${mark.goal}`} className={`${base} size-[22px] rounded-full ring-[3px] ring-paper`} style={{ ...style, background: reached ? tone.bar : "var(--paper)", color: reached ? tone.onBar : failed ? "var(--bad)" : "var(--muted)", boxShadow: reached ? undefined : `0 0 0 1.5px ${failed ? "var(--bad)" : "var(--line)"}` }}>
         <span aria-hidden>{reached ? "✓" : failed ? "✕" : "·"}</span>
-        <span className="sr-only">{reached ? "Reached" : failed ? "Did not reach" : "Left without an answer"}: {mark.goal}</span>
+        <span className="sr-only">{reached ? "Worked" : failed ? "Did not work" : "Left without an answer"}: {mark.goal}</span>
       </span>
     );
   }
@@ -146,7 +146,7 @@ function Marker({ mark, left, tone, findingNumber }: { mark: Mark; left: number;
     return (
       <a href={`#${findingAnchor(mark.findingKey)}`} title={mark.title} className={`${base} z-10 size-6 rounded-md bg-paper text-ink shadow-[0_0_0_3px_var(--paper),0_0_0_4.5px_var(--ink)] hover:bg-ink hover:text-paper`} style={style}>
         <span aria-hidden>{n ?? "◆"}</span>
-        <span className="sr-only">{mark.findingKind === "defect" ? "Reported a defect" : "Noted friction"}: {mark.title}</span>
+        <span className="sr-only">{mark.findingKind === "defect" ? "Reported a problem" : "Noted a rough edge"}: {mark.title}</span>
       </a>
     );
   }
@@ -159,9 +159,9 @@ function Marker({ mark, left, tone, findingNumber }: { mark: Mark; left: number;
   }
   const verdict = VERDICT_MARK[mark.verdict] ?? VERDICT_MARK.inconclusive!;
   return (
-    <a href={`#${findingAnchor(mark.findingKey)}`} title={`Judged ${verdict.label}`} className={`${base} size-[22px] rounded-full ring-[3px] ring-paper ${mark.verdict === "confirmed" ? "bg-ink text-paper" : "bg-paper text-muted shadow-[0_0_0_1.5px_var(--line)]"}`} style={style}>
+    <a href={`#${findingAnchor(mark.findingKey)}`} title={`Compared: ${verdict.label}`} className={`${base} size-[22px] rounded-full ring-[3px] ring-paper ${mark.verdict === "confirmed" ? "bg-ink text-paper" : "bg-paper text-muted shadow-[0_0_0_1.5px_var(--line)]"}`} style={style}>
       <span aria-hidden>{verdict.sign}</span>
-      <span className="sr-only">Judged {verdict.label}</span>
+      <span className="sr-only">Compared: {verdict.label}</span>
     </a>
   );
 }
@@ -204,7 +204,7 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
       <h2 id="timeline-lanes" className="sr-only">When each person acted</h2>
       <p aria-hidden className="mb-3 text-sm text-muted sm:hidden">Swipe sideways to see the whole run.</p>
       <div className="min-w-[44rem]">
-        <div aria-hidden className="grid grid-cols-[10rem_minmax(0,1fr)] font-mono text-xs text-muted">
+        <div aria-hidden className="grid grid-cols-[10rem_minmax(0,1fr)] text-xs text-muted tabular-nums">
           <span />
           <span className="relative mx-5 block h-5">{ticks.map((t, i) => <span key={i} className={`absolute ${i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${at(t)}%` }}><ClockTime iso={new Date(t).toISOString()} /></span>)}</span>
         </div>
@@ -217,7 +217,7 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
               const mine = joinTurns(turns.filter((t) => t.personaKey === p.id), at);
               const first = firstStart.get(p.id);
               return (
-                <Lane key={p.id} name={p.name} detail={own.length ? `${reached} of ${own.length} ${own.length === 1 ? "goal" : "goals"}` : live ? "no goals yet" : "no goals"} tone={tone}>
+                <Lane key={p.id} name={p.name} detail={own.length ? `${reached} of ${own.length} worked` : live ? "no goals yet" : "no goals"} tone={tone}>
                   {first !== undefined && first > span.start && <span aria-hidden className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-[repeating-linear-gradient(90deg,var(--line)_0_4px,transparent_4px_8px)]" style={{ left: 0, width: `${at(first)}%` }} />}
                   {mine.map((t) => <span key={t.jobId} aria-hidden className={`absolute top-1/2 h-2.5 -translate-y-1/2 rounded-md ${live && t.end === now ? "motion-safe:animate-pulse" : ""}`} style={{ left: `${at(t.start)}%`, width: `max(10px, ${at(t.end) - at(t.start)}%)`, background: tone.bar }} />)}
                   {run.marks.filter((m) => m.personaKey === p.id && m.jobKind === "role_session" && m.kind !== "verdict").map((m) => <Marker key={m.id} mark={m} left={at(ms(m.at)!)} tone={tone} findingNumber={findingNumber} />)}
@@ -225,12 +225,12 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
               );
             })}
             {replays.length > 0 && (
-              <Lane name="Reproduced" detail="independently" tone={SECOND_TRY}>
+              <Lane name="Second try" detail={`${replays.length} ${replays.length === 1 ? "problem" : "problems"}`} tone={SECOND_TRY}>
                 {replays.map((j) => <span key={j.id} aria-hidden className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-md" style={{ left: `${at(ms(j.started_at)!)}%`, width: `max(10px, ${at(ms(j.finished_at) ?? now) - at(ms(j.started_at)!)}%)`, background: SECOND_TRY.bar }} />)}
               </Lane>
             )}
             {verdicts.length > 0 && (
-              <Lane name="Judge" detail={`${confirmed} confirmed`} tone={SECOND_TRY}>
+              <Lane name="Compared" detail={`${confirmed} confirmed`} tone={SECOND_TRY}>
                 {verdicts.map((m) => <Marker key={m.id} mark={m} left={at(ms(m.at)!)} tone={SECOND_TRY} findingNumber={findingNumber} />)}
               </Lane>
             )}
@@ -248,16 +248,16 @@ export function TimelineLanes({ run, live, now }: { run: RunSummary; live: boole
                 <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-paper px-0.5 py-1 text-xs whitespace-nowrap text-muted shadow-[0_0_0_1px_var(--line)] [writing-mode:vertical-rl]">{lasted(b.to - b.from)} later</span>
               </span>
             ))}
-            {live && <span className="absolute -top-2 -bottom-2 w-0.5 rounded bg-ok" style={{ left: `${at(now)}%` }}><span className={`absolute -bottom-5 text-xs font-medium text-ok ${at(now) > 92 ? "right-1" : "-left-3"}`}>now</span></span>}
+            {live && <span className="absolute -top-2 -bottom-2 w-0.5 rounded bg-ink" style={{ left: `${at(now)}%` }}><span className={`absolute -bottom-5 text-xs font-medium text-ink ${at(now) > 92 ? "right-1" : "-left-3"}`}>now</span></span>}
           </div>
         </div>
         <p aria-hidden className="mt-8 ml-40 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2 w-4 rounded" style={{ background: toneOf(0).bar }} />a turn</span>
           <span className="inline-flex items-center gap-1.5"><i className="inline-block h-0.5 w-4 bg-[repeating-linear-gradient(90deg,var(--muted)_0_3px,transparent_3px_6px)]" />waiting</span>
           <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2.5 w-3 rounded-[3px_3px_3px_1px] shadow-[0_0_0_1.5px_var(--muted)]" />said something</span>
-          <span>✓ goal reached</span>
-          <span><span className="text-bad">✕</span> goal not reached</span>
-          <span className="inline-flex items-center gap-1.5"><i className="inline-block size-3 rounded-[3px] shadow-[0_0_0_1.5px_var(--ink)]" />finding, opens it</span>
+          <span>✓ goal worked</span>
+          <span><span className="text-bad">✕</span> goal did not work</span>
+          <span className="inline-flex items-center gap-1.5"><i className="inline-block size-3 rounded-[3px] shadow-[0_0_0_1.5px_var(--ink)]" />problem, opens it</span>
         </p>
       </div>
     </section>

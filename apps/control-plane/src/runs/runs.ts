@@ -606,13 +606,13 @@ const blockerOf = (value: string | null): GoalBlocker | null => (GOAL_BLOCKERS.i
 
 export type RunSummary = NonNullable<Awaited<ReturnType<typeof runSummary>>>;
 
-const VERDICT_LABEL: Record<Verdict, string> = { confirmed: "Confirmed", refuted: "Refuted", inconclusive: "Inconclusive" };
+const VERDICT_LABEL: Record<Verdict, string> = { confirmed: "Confirmed", refuted: "Ruled out", inconclusive: "Not settled" };
 
 function activityText(e: RunEvent, goalText: Map<string, string>, findingTitle: Map<string, string>): string {
   if (e.type === "note" || e.type === "message") return e.text;
-  if (e.type === "finding") return `${e.finding.kind === "defect" ? "Reported a defect" : "Noted friction"}: ${e.finding.title}`;
-  if (e.type === "goal_status") return `Goal ${e.outcome.status === "reached" ? "reached" : "not reached"}: ${goalText.get(e.outcome.goal) ?? e.outcome.goal}`;
-  if (e.type === "standby") return "Is on standby for the others";
+  if (e.type === "finding") return `${e.finding.kind === "defect" ? "Reported a problem" : "Noted a rough edge"}: ${e.finding.title}`;
+  if (e.type === "goal_status") return `${e.outcome.status === "reached" ? "Worked" : e.outcome.status === "failed" ? "Did not work" : "Left without an answer"}: ${goalText.get(e.outcome.goal) ?? e.outcome.goal}`;
+  if (e.type === "standby") return "Done, and staying around in case the others need them";
   if (e.type === "verdict") return `${VERDICT_LABEL[e.verdict]}: ${findingTitle.get(e.findingId) ?? e.findingId}`;
   return e.type;
 }

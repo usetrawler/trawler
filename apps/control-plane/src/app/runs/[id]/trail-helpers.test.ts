@@ -15,7 +15,7 @@ const story = (turns: TrailTurn[], entries: Parameters<typeof storyEntries>[0][s
   return renderToStaticMarkup(createElement(StoryList, { groups, people }));
 };
 
-test("the story shows each step with its tool and page, notes, goals, findings and blocks in order, and how each turn ended", () => {
+test("the story shows each step with what it did and on which page, notes, goals, findings and blocks in order, and how each turn ended", () => {
   const html = story([turn("t1", 1, { entries: 6 }), turn("t2", 2, { status: "failed", stoppedBy: "error", error: "the browser failed 3 times in a row" })], [
     { id: 1, turn: "t1", at: at(1), kind: "step", step: 1, tool: "browser_navigate", page: "/invoices/new" },
     { id: 11, turn: "t1", at: at(2), kind: "step", step: 2, tool: "note", page: "/invoices/new" },
@@ -30,30 +30,30 @@ test("the story shows each step with its tool and page, notes, goals, findings a
     { id: 9, turn: "t2", at: at(10), kind: "goal", status: "not_attempted", goal: "Export a year.", note: "" },
   ]);
   const t = text(html);
-  expect(t).toContain("Ana · turn 1 ·");
-  expect(t).toContain("Step 1 · Opened a page on /invoices/new step");
-  expect(t).not.toContain("Step 2 · note");
-  expect(t).toContain("Noted: Send is greyed out. note");
-  expect(t).toContain("✕ Did not reach: Send an invoice. — It never sent.");
-  expect(html).toMatch(/<a href="#finding-ana%3Af1"[^>]*>Reported: <!-- -->Send does nothing<\/a>|<a href="#finding-ana%3Af1"[^>]*>Reported: Send does nothing<\/a>/);
+  expect(t).toContain("Ana , turn 1,");
+  expect(t).toContain("Opened a page on /invoices/new");
+  expect(t).not.toContain("on /invoices/new Show");
+  expect(t).toContain("Send is greyed out.");
+  expect(t).toContain("Did not work: Send an invoice. It never sent.");
+  expect(html).toMatch(/<a href="#finding-ana%3Af1"[^>]*>Reported a problem: <!-- -->Send does nothing<\/a>|<a href="#finding-ana%3Af1"[^>]*>Reported a problem: Send does nothing<\/a>/);
   expect(t).toContain("Trawler blocked a request to tracker.example, outside the product.");
   expect(t).toContain("The browser could not load localhost:3000: net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS .");
   expect(t).not.toContain("Trawler blocked a request to localhost:3000");
   expect(t).toContain("Cloudflare's bot protection stopped the browser at /login.");
   expect(t).toContain("Finished this turn.");
-  expect(t).toContain("Ana · turn 2 ·");
-  expect(t).toMatch(/2 steps Show .*· Left without an answer: Export a year\./);
-  expect(html).toMatch(/<p class="mt-1\.5 text-xs text-bad">Could not finish: the browser failed 3 times in a row<\/p>/);
+  expect(t).toContain("Ana , turn 2,");
+  expect(t).toMatch(/2 steps Show .*Left without an answer: Export a year\./);
+  expect(html).toMatch(/<p class="mt-2 text-bad">Could not finish: the browser failed 3 times in a row<\/p>/);
 });
 
 test("a step in which the person looked at the page as a picture is labelled so, and one turn is not numbered", () => {
   const t = text(story([turn("t1", 1)], [{ id: 1, turn: "t1", at: at(1), kind: "step", step: 1, tool: "look_at_page", page: "/invoices/new" }]));
-  expect(t).toContain("Step 1 · Looked at the page on /invoices/new");
+  expect(t).toContain("Looked at the page on /invoices/new");
   expect(t).not.toContain("turn 1");
 });
 
 test("a turn that ended without finishing is set apart from one that finished", () => {
-  const ends = (over: Partial<TrailTurn>) => story([turn("t1", 1, over)], [{ id: 1, turn: "t1", at: at(1), kind: "note", text: "x" }]).match(/<p class="mt-1\.5 text-xs ([^"]+)">/)![1];
+  const ends = (over: Partial<TrailTurn>) => story([turn("t1", 1, over)], [{ id: 1, turn: "t1", at: at(1), kind: "note", text: "x" }]).match(/<p class="mt-2 ([^"]+)">/)![1];
   expect(ends({})).toBe("text-muted");
   expect(ends({ stoppedBy: "max_steps" })).toBe("text-warn");
   expect(ends({ stoppedBy: "budget" })).toBe("text-warn");
@@ -69,7 +69,7 @@ test("each way a turn can end has its own line", () => {
   expect(turnEnd(turn("t", 1, { status: "cancelled", stoppedBy: null, entries: 0, error: "not started: the turn of Priya ended in an error, so this turn would have built on what never happened" }))).toBe("Did not start: the turn of Priya ended in an error, so this turn would have built on what never happened");
   expect(turnEnd(turn("t", 1, { status: "cancelled", stoppedBy: null }))).toBe("Stopped before the end of this turn.");
   expect(turnEnd(turn("t", 1, { stoppedBy: "max_steps" }))).toBe("Used all the steps this turn had.");
-  expect(turnEnd(turn("t", 1, { stoppedBy: "budget" }))).toBe("Stopped: the run's cap ran out or the run was stopped.");
+  expect(turnEnd(turn("t", 1, { stoppedBy: "budget" }))).toBe("Stopped: the run reached its spending limit or was stopped.");
   expect(turnEnd(turn("t", 1, { status: "failed", stoppedBy: "error", error: null }))).toBe("Could not finish: no reason was recorded");
   expect(turnEnd(turn("t", 1, { tookOver: { from: "strict", to: "calm" } }))).toBe("Finished this turn. strict declined part of this turn, so calm took over.");
 });
