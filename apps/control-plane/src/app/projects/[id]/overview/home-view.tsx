@@ -1,4 +1,4 @@
-import { rowTitle, sectionTitle, stageTitle } from "../../../../components/controls.ts";
+import { link, rowLink, rows, rowTitle, sectionTitle, stageTitle, tapArea } from "../../../../components/controls.ts";
 import { DefectCard, FindingRows, GoingRuns } from "../../../../components/findings-list.tsx";
 import { LocalTime } from "../../../../components/local-time.tsx";
 import { homeHeadline } from "../../../../projects/home-headline.ts";
@@ -30,15 +30,15 @@ function PullRequests({ projectId, lines, total }: { projectId: string; lines: P
     <section aria-labelledby="home-pull-requests" className="flex flex-col gap-3.5">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="home-pull-requests" className={sectionTitle}>Pull requests</h2>
-        {total > lines.length && <a href={`/projects/${projectId}/pull-requests`} className="-my-2 inline-block py-2 font-medium underline underline-offset-4 hover:text-muted">All {total}<span className="sr-only"> pull requests</span></a>}
+        {total > lines.length && <a href={`/projects/${projectId}/pull-requests`} className={`font-medium ${tapArea} ${link}`}>All {total}<span className="sr-only"> pull requests</span></a>}
       </div>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className={rows}>
         {lines.map((pr) => (
           <li key={pr.run.id}>
             <a href={runPath(pr.run.number)} className="group grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 py-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]">
               <span className="leading-[26px] text-muted tabular-nums">#{pr.number}</span>
               <span className="min-w-0">
-                <span className={`block group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 ${rowTitle}`}>{pr.title ?? `Pull request #${pr.number}`}</span>
+                <span className={`block ${rowLink} ${rowTitle}`}>{pr.title ?? `Pull request #${pr.number}`}</span>
                 <span className="mt-0.5 block text-muted">{pr.plan.ofPullRequest ? "Plan " : ""}{pr.plan.label}, {runTitle(pr.run.number)}</span>
               </span>
               <span className={`col-start-2 sm:max-w-[34ch] sm:col-start-auto sm:text-right ${pr.run.confirmed > 0 && !pr.run.unchecked ? "font-semibold text-ink" : "text-muted"}`}>{runResult(pr.run)}</span>
@@ -55,14 +55,14 @@ function Latest({ run }: { run: RunLine | undefined }) {
   const source = sourceOf(run);
   return (
     <p className="text-muted">
-      Latest run: <a href={runPath(run.number)} className="-my-2 inline-block py-2.5 text-ink underline underline-offset-4">{runTitle(run.number)}</a>{source ? `, ${source}` : ""}, <span className={run.status === "failed" ? "text-bad" : run.status === "stopped_budget" ? "text-warn" : undefined}>{runResult(run)}</span>, <LocalTime iso={run.createdAt.toISOString()} />
+      Latest run: <a href={runPath(run.number)} className={`text-ink ${tapArea} ${link}`}>{runTitle(run.number)}</a>{source ? `, ${source}` : ""}, <span className={run.status === "failed" ? "text-bad" : run.status === "stopped_budget" ? "text-warn" : undefined}>{runResult(run)}</span>, <LocalTime iso={run.createdAt.toISOString()} />
     </p>
   );
 }
 
 function NextStep({ projectId, runs, finished, open, going }: { projectId: string; runs: number; finished: number; open: number; going: boolean }) {
   if (going || open > 0) return null;
-  const plan = <a href={`/projects/${projectId}`} className="text-ink underline underline-offset-4">plan</a>;
+  const plan = <a href={`/projects/${projectId}`} className={`text-ink ${link}`}>plan</a>;
   if (runs === 0) return <p className="text-muted">Check the {plan}, then start a run to see what people find.</p>;
   if (finished === 0) return <p className="text-muted">Open the latest run to see why it stopped, then start another from the {plan}.</p>;
   return <p className="text-muted">Nothing confirmed is waiting for you. Start a run after your next change, or let your CI job start one for each pull request.</p>;
@@ -78,7 +78,7 @@ export function ProjectHomeView({ projectId, runs, finished, findings, going, la
       </div>
       <OpenDefects findings={findings} />
       <PullRequests projectId={projectId} lines={confirmedFirst(pullRequests).slice(0, SHOWN_PULL_REQUESTS)} total={pullRequestCount} />
-      {runs > 0 && <a href={`/projects/${projectId}/runs`} className="-my-2 w-fit py-2.5 font-medium underline underline-offset-4">View run history</a>}
+      {runs > 0 && <a href={`/projects/${projectId}/runs`} className={`w-fit font-medium ${tapArea} ${link}`}>View run history</a>}
     </div>
   );
 }

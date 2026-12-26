@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { checkbox, errorNote, primaryButton, secondaryButton } from "../../../components/controls.ts";
+import { checkbox, errorNote, link, primaryButton, secondaryButton } from "../../../components/controls.ts";
 import { LocalTime } from "../../../components/local-time.tsx";
 import { confirmTestingAction } from "./actions.ts";
 
@@ -11,9 +11,9 @@ export function CiOnlyPanel({ projectId, projectName, host, confirmedAt, changeH
   const confirmed = confirmedAt !== null || state.done === true;
   const change = changeHref && <a href={changeHref} className={secondaryButton}>Change the plan</a>;
   return (
-    <form action={action} id="start" aria-label={`Runs of ${projectName}`} className="flex flex-col gap-4 border-t border-line pt-[22px]">
-      <p className="max-w-[68ch]">
-        {host} is on a private network, so Trawler&apos;s hosted runners cannot reach it. Its runs start from your CI job, with a runner in that job (<a href={CI_DOCS} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-muted">Trawler in CI</a>).
+    <form action={action} id="start" aria-label={`Runs of ${projectName}`} className="flex flex-col gap-4 border-t border-line pt-6">
+      <p className="max-w-text">
+        {host} is on a private network, so Trawler&apos;s hosted runners cannot reach it. Its runs start from your CI job, with a runner in that job (<a href={CI_DOCS} target="_blank" rel="noopener noreferrer" className={link}>Trawler in CI</a>).
       </p>
       {confirmed ? (
         <>

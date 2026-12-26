@@ -8,6 +8,7 @@ import { initials } from "./initials.ts";
 import { Menu } from "./menu.tsx";
 import { SignOutButton } from "./sign-out-button.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
+import { menuPanel } from "./controls.ts";
 
 export type ShellPage = "overview" | "findings" | "runs" | "new" | "settings" | { project: string };
 
@@ -78,7 +79,7 @@ function AccountMenu({ user }: { user: Shell["user"] }) {
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={who}>{who}</span>
         <Icon name="chevrons" className="size-4 text-muted" />
       </summary>
-      <div className="absolute bottom-full left-0 z-30 mb-1 w-full rounded-card border border-line bg-panel p-1.5 shadow-[0_18px_50px_rgb(0_0_0/0.22)]">
+      <div className={`absolute bottom-full left-0 z-30 mb-1 w-full p-1.5 ${menuPanel}`}>
         <SignedInAs user={user} />
         <ThemeToggle withLabel className={quietRow} />
         <SignOutButton icon className={quietRow} />
@@ -113,7 +114,7 @@ export function AppShell({ shell, current, parent = false, children }: { shell: 
         {here && <span className="min-w-0 truncate text-sm text-muted">{here}</span>}
         <Menu className="relative ml-auto shrink-0">
           <summary className="flex h-11 cursor-pointer list-none items-center rounded-md border border-edge bg-panel px-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">Menu</summary>
-          <div className="absolute top-[52px] right-0 z-30 max-h-[calc(100dvh-72px)] w-[min(320px,calc(100vw-32px))] overflow-y-auto rounded-card border border-line bg-panel p-2.5 shadow-[0_18px_50px_rgb(0_0_0/0.22)]">
+          <div className={`absolute top-[52px] right-0 z-30 max-h-[calc(100dvh-72px)] w-[min(320px,calc(100vw-32px))] overflow-y-auto p-2.5 ${menuPanel}`}>
             <Nav shell={shell} current={current} parent={parent} headingId="menu-projects" />
             <div className="mt-2.5 border-t border-line pt-2.5">
               <SignedInAs user={user} />

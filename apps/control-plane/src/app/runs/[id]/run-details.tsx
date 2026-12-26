@@ -6,6 +6,7 @@ import { Facts, type Fact } from "../../../components/facts.tsx";
 import { LocalTime } from "../../../components/local-time.tsx";
 import { viaClient } from "../../../runs/via.ts";
 import { type View, usd, plural, prLabel } from "./run-types.ts";
+import { link } from "../../../components/controls.ts";
 
 function PullRequestSubject({ pr }: { pr: NonNullable<RunSummary["pullRequest"]> }) {
   const label = `${pr.number ? `PR #${pr.number}` : "Pull request"}${pr.title ? ` ${pr.title}` : ""}`;
@@ -14,7 +15,7 @@ function PullRequestSubject({ pr }: { pr: NonNullable<RunSummary["pullRequest"]>
   return (
     <div className="flex flex-col gap-0.5">
       <p className="break-words">
-        {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-muted">{label}<span aria-hidden> ↗</span><span className="sr-only"> (opens in a new tab)</span></a> : label}
+        {href ? <a href={href} target="_blank" rel="noopener noreferrer" className={link}>{label}<span aria-hidden> ↗</span><span className="sr-only"> (opens in a new tab)</span></a> : label}
       </p>
       {where && <p className="font-mono text-sm break-words text-muted">{where}</p>}
     </div>
@@ -40,7 +41,7 @@ export function RunFacts({ run, view, host }: { run: RunSummary; view: View; hos
   const at = view.live ? (run.startedAt ?? run.createdAt) : (run.finishedAt ?? run.createdAt);
   facts.push([TIME_LABEL[run.status] ?? "Finished", <LocalTime key="at" iso={new Date(at).toISOString()} />]);
   facts.push(["Where", host]);
-  return <Facts facts={facts} className="mt-[22px]" />;
+  return <Facts facts={facts} className="mt-6" />;
 }
 
 const STARTED_BY: Record<RunSummary["origin"], string> = { app: "A member of this workspace, in the app", api: "An API token", mcp: "An assistant, over MCP" };
@@ -68,7 +69,7 @@ export function RunDetails({ run, live, startedBy = null }: { run: RunSummary; l
   if (duration) rows.push(["Took", duration]);
   rows.push(["Started by", run.startedVia ? <>{viaClient(run.startedVia)} for {run.startedVia.person}, over MCP</> : run.execution === "own" ? "Your CI job" : run.origin === "app" && startedBy ? `${startedBy}, in the app` : STARTED_BY[run.origin]]);
   if (run.pullRequest) rows.push(["Pull request", <PullRequestSubject key="pr" pr={run.pullRequest} />]);
-  if (run.prPlan && run.prPlan.goals.length > 0) rows.push(["Pull request plan", <a key="checked" href="#pr-plan" className="underline underline-offset-4">{run.prPlan.goals.length} {run.prPlan.goals.length === 1 ? "goal" : "goals"} Trawler wrote for {prLabel(run.prPlan.number)}</a>]);
+  if (run.prPlan && run.prPlan.goals.length > 0) rows.push(["Pull request plan", <a key="checked" href="#pr-plan" className={link}>{run.prPlan.goals.length} {run.prPlan.goals.length === 1 ? "goal" : "goals"} Trawler wrote for {prLabel(run.prPlan.number)}</a>]);
   if (run.providedAccounts.length > 0) rows.push(["Accounts", `${run.providedAccounts.join(", ")} ${run.providedAccounts.length === 1 ? "signs" : "sign"} in with ${run.providedAccounts.length === 1 ? "an account" : "accounts"} provided by the CI job.`]);
   if (run.prPlan?.signUps?.length) rows.push(["Sign-up", <span key="signup" title={run.prPlan.accountReason}>This pull request touches how people get accounts, so {run.prPlan.signUps.join(", ")} {run.prPlan.signUps.length === 1 ? "goes" : "go"} through the real sign-up instead of using the CI account.</span>]);
   return (

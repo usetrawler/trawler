@@ -6,6 +6,7 @@ import type { RunSummary } from "../../../runs/runs.ts";
 import { chatItems, type ChatItem } from "./conversation-chat.tsx";
 import { SECOND_TRY, toneOf, type PersonTone } from "./person-tones.ts";
 import type { View } from "./run-types.ts";
+import { bubble, rowLink } from "../../../components/controls.ts";
 
 const EARLIER = 3;
 const TOLD = 5;
@@ -42,7 +43,7 @@ function Now({ scenes }: { scenes: Scene[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const scene = scenes.find((s) => s.key === picked) ?? scenes[0];
   return (
-    <section aria-label="Right now" className="flex min-h-[340px] flex-col rounded-[10px] bg-panel p-6 max-sm:min-h-0 sm:px-8 sm:py-9">
+    <section aria-label="Right now" className="flex min-h-[340px] flex-col rounded-window bg-panel p-6 max-sm:min-h-0 sm:px-8 sm:py-9">
       {!scene ? (
         <p className="my-auto max-w-[32ch] text-xl font-semibold text-balance">Nobody is inside your app right now</p>
       ) : (
@@ -54,8 +55,8 @@ function Now({ scenes }: { scenes: Scene[] }) {
               ))}
             </div>
           ) : <Person tone={scene.tone} name={scene.name} />}
-          <p className={`mt-3.5 font-semibold tracking-[-0.026em] text-pretty wrap-anywhere ${scene.line.length > LONG_LINE ? "max-w-[44ch] text-xl" : "max-w-[24ch] text-[30px] leading-[37px] max-sm:text-2xl"}`}>{scene.line.replace(/([^.])\.$/, "$1")}</p>
-          {scene.aim && <p className="mt-3.5 max-w-[62ch] wrap-anywhere text-muted">{scene.aim}</p>}
+          <p className={`mt-3.5 font-semibold tracking-[-0.026em] text-pretty wrap-anywhere ${scene.line.length > LONG_LINE ? "max-w-[44ch] text-xl" : "max-w-[24ch] text-3xl max-sm:text-2xl"}`}>{scene.line.replace(/([^.])\.$/, "$1")}</p>
+          {scene.aim && <p className="mt-3.5 max-w-text wrap-anywhere text-muted">{scene.aim}</p>}
           {scene.earlier.length > 0 && (
             <ul aria-label={`Before that, ${scene.name}`} className="mt-auto flex flex-col gap-1.5 pt-7 text-muted">
               {scene.earlier.map((a) => <li key={a.id} className="grid grid-cols-[3.25rem_minmax(0,1fr)] wrap-anywhere"><ClockTime iso={new Date(a.at).toISOString()} /><span className="line-clamp-2">{a.text}</span></li>)}
@@ -78,10 +79,10 @@ function Told({ item, run }: { item: ChatItem; run: RunSummary }) {
       <Cursor tone={tone} className="mt-1 size-4" />
       <div className="min-w-0 wrap-anywhere">
         {item.kind === "message" ? (
-          <div className="rounded-[4px_12px_12px_12px] px-3.5 py-2" style={{ background: tone?.tint ?? "var(--soft)" }}><p className="text-xs"><b className="font-semibold">{name}</b> {time}</p><p className="line-clamp-4">{item.text}</p></div>
+          <div className={`py-2 ${bubble}`} style={{ background: tone?.tint ?? "var(--soft)" }}><p className="text-xs"><b className="font-semibold">{name}</b> {time}</p><p className="line-clamp-4">{item.text}</p></div>
         ) : item.kind === "finding" ? (
-          <a href={`#${findingAnchor(item.findingKey)}`} className="group flex flex-col gap-1 rounded-[10px] bg-panel px-3.5 py-3 ring-1 ring-line">
-            <b className="font-semibold group-hover:underline group-hover:underline-offset-4">{item.title}</b>
+          <a href={`#${findingAnchor(item.findingKey)}`} className="group flex flex-col gap-1 rounded-window bg-panel px-3.5 py-3 ring-1 ring-line">
+            <b className={`font-semibold ${rowLink}`}>{item.title}</b>
             <span className="text-xs text-muted">{name} {item.findingKind === "defect" ? "reported this" : "noted this"} at {time}.{item.findingKind === "defect" && ` ${CHECKED[run.findings.find((f) => f.key === item.findingKey)?.verdict ?? ""] ?? "A second try checks it."}`}</span>
           </a>
         ) : (
@@ -108,7 +109,7 @@ function Progress({ run, view }: { run: RunSummary; view: View }) {
           <li key={p.id} className={row}>
             {bar(toneOf(i), total ? answered / total : 0)}
             <Person tone={toneOf(i)} name={p.name} />
-            <p className="text-[14px] leading-[21px] text-muted">{when}, {p.state === "waiting" && !p.hadTurn ? `${total} ${total === 1 ? "goal" : "goals"}` : `${worked} of ${total} worked`}</p>
+            <p className="text-xs text-muted">{when}, {p.state === "waiting" && !p.hadTurn ? `${total} ${total === 1 ? "goal" : "goals"}` : `${worked} of ${total} worked`}</p>
           </li>
         );
       })}
@@ -116,7 +117,7 @@ function Progress({ run, view }: { run: RunSummary; view: View }) {
         <li className={row}>
           {bar(SECOND_TRY, tried / replays.length)}
           <Person tone={SECOND_TRY} name="Second try" />
-          <p className="text-[14px] leading-[21px] text-muted">{tried} of {replays.length} {replays.length === 1 ? "problem" : "problems"} tried again</p>
+          <p className="text-xs text-muted">{tried} of {replays.length} {replays.length === 1 ? "problem" : "problems"} tried again</p>
         </li>
       )}
     </ul>

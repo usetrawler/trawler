@@ -24,7 +24,7 @@ export default async function WelcomePage() {
         <p className="flex items-center gap-2 text-lg font-semibold tracking-tight"><BrandMark />trawler</p>
         <div className="flex items-center gap-4">
           <SignOutButton className={`${textButton} min-h-11 shrink-0`} />
-          <ThemeToggle className="grid size-11 shrink-0 place-items-center rounded-md border border-line bg-panel text-ink hover:border-ink" />
+          <ThemeToggle className="grid size-11 shrink-0 place-items-center rounded-md border border-edge bg-panel text-ink hover:border-ink" />
         </div>
       </header>
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 md:py-16">

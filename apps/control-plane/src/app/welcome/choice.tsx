@@ -1,5 +1,5 @@
 "use client";
-import { errorNote, primaryButton, rowTitle, secondaryButton } from "../../components/controls.ts";
+import { errorNote, panel, primaryButton, rowTitle, secondaryButton } from "../../components/controls.ts";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
@@ -55,7 +55,7 @@ export function WorkspaceChoice({ invitations }: { invitations: InvitationRow[] 
       {invitations.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Invitations">
           {invitations.map((i) => (
-            <li key={i.id} className="flex flex-col gap-4 rounded-card bg-panel p-5 shadow-[0_0_0_1px_var(--line)] sm:flex-row sm:items-center sm:justify-between">
+            <li key={i.id} className={`flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between ${panel}`}>
               <div className="min-w-0">
                 <h2 className={rowTitle}>{i.orgName}</h2>
                 <p className="mt-1 text-sm text-muted wrap-anywhere">{invitedBy(i)}</p>

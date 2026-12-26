@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "../../auth-client.ts";
-import { field, infoNote, primaryButton, secondaryButton } from "../../../components/controls.ts";
+import { field, infoNote, mutedLink, primaryButton, secondaryButton } from "../../../components/controls.ts";
 import { DEFAULT_SPEND_LIMIT, SPEND_LIMIT_BOUNDS, spendLimitFrom } from "../../../mcp/limits.ts";
 
 export interface ConsentFormProps {
@@ -16,7 +16,7 @@ export interface ConsentFormProps {
 
 const RUN_CONTROL = "trawler:runs:write";
 const choice = "flex items-start gap-3 rounded-md border border-line p-3.5 text-sm has-[:checked]:border-ink";
-const link = "inline-block py-2 underline underline-offset-4 hover:text-ink";
+const link = `inline-block py-2 ${mutedLink}`;
 
 export function ConsentForm({ query, requestedScopes, account, workspace, controlOffered, controlNote, projects }: ConsentFormProps) {
   const [access, setAccess] = useState<"read" | "control">("read");
@@ -121,7 +121,7 @@ export function ConsentForm({ query, requestedScopes, account, workspace, contro
       {requestedScopes.includes("offline_access")
         ? "It stays connected while it is in use; a connection nobody has used for 30 days stops working."
         : "It works for about 15 minutes, and then the assistant has to ask you again."}{" "}
-      You can disconnect it any time under <a href="/settings?section=tokens" className="underline underline-offset-4 hover:text-ink">Settings, Connections</a>.
+      You can disconnect it any time under <a href="/settings?section=tokens" className={mutedLink}>Settings, Connections</a>.
     </p>
     <div className="flex flex-wrap gap-3">
       <button type="button" aria-disabled={busy || undefined} onClick={() => decide(true)} className={primaryButton}>{access === "control" ? "Allow with run control" : "Allow read access"}</button>

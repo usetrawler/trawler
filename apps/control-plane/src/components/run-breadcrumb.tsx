@@ -1,7 +1,8 @@
 import { runPath, runTitle } from "../runs/status.ts";
+import { quietLink, tapArea } from "./controls.ts";
 
 export function RunBreadcrumb({ project, number, plan, onPlan = false, fromPullRequest = false }: { project?: { id: string; name: string }; number: number; plan?: string | null; onPlan?: boolean; fromPullRequest?: boolean }) {
-  const link = "-my-2 inline-block break-words py-2 underline-offset-4 hover:text-ink hover:underline focus-visible:underline";
+  const link = `break-words ${tapArea} ${quietLink}`;
   return (
     <nav aria-label="Breadcrumb" className="mb-5">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">

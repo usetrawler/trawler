@@ -1,7 +1,7 @@
 "use client";
 import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { errorNote, field } from "../../../components/controls.ts";
+import { errorNote, field, mutedLink, removeLink } from "../../../components/controls.ts";
 import { updatedSinceOpened } from "../../../components/updated-since-opened.ts";
 import { removePlanAction, renamePlanAction } from "./plan-actions.ts";
 
@@ -83,7 +83,7 @@ export function PlanTitle({ projectId, planId, name, canRemove }: { projectId: s
               setConfirming(true);
               setTimeout(() => keep.current?.focus(), 0);
             }}
-            className="text-sm text-muted underline-offset-4 hover:text-bad hover:underline"
+            className={`text-sm text-muted ${removeLink}`}
           >
             Remove plan
           </button>
@@ -92,7 +92,7 @@ export function PlanTitle({ projectId, planId, name, canRemove }: { projectId: s
           <span className="flex flex-wrap items-center gap-3 text-sm" role="group" aria-label={`Remove ${saved}?`}>
             <span>Remove {saved}? Its people, goals and test accounts go; past runs keep their reports.</span>
             <button type="button" onClick={remove} disabled={pending || removed} className="text-bad underline underline-offset-4">Remove</button>
-            <button type="button" ref={keep} onClick={() => setConfirming(false)} className="text-muted underline underline-offset-4">Keep it</button>
+            <button type="button" ref={keep} onClick={() => setConfirming(false)} className={`text-muted ${mutedLink}`}>Keep it</button>
           </span>
         )}
       </div>

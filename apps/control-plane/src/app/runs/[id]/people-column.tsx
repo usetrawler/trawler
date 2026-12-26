@@ -1,7 +1,7 @@
 "use client";
 import { PersonFlag } from "../../../components/person.tsx";
 import { useId } from "react";
-import { sectionTitle } from "../../../components/controls.ts";
+import { link, sectionTitle } from "../../../components/controls.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
 import type { GoalBlocker } from "@usetrawler/protocol";
 import { toneOf } from "./person-tones.ts";
@@ -48,7 +48,7 @@ export function GoalList({ goals, label }: { goals: Person["goals"]; label: stri
             <GoalMark status={g.status} />
             <span className="min-w-0 wrap-anywhere">
               <span className="sr-only">{SAID[g.status ?? ""] ?? "Not finished: "}</span>{g.goal}
-              {note && <small className="block text-[14px] leading-[21px] text-muted">{note}</small>}
+              {note && <small className="block text-xs text-muted">{note}</small>}
             </span>
           </li>
         );
@@ -62,8 +62,8 @@ export function PeopleColumn({ view, steps, onShow, title, intro, wide = false }
   return (
     <section aria-labelledby={id} className="min-w-0">
       <h2 id={id} className={sectionTitle}>{title}</h2>
-      {intro && <p className="mt-0.5 max-w-[68ch] text-muted">{intro}</p>}
-      <ul aria-label="People" className={`mt-[22px] ${wide ? "grid gap-x-12 gap-y-10 md:grid-cols-[repeat(auto-fit,minmax(330px,1fr))]" : "flex flex-col gap-9"}`}>
+      {intro && <p className="mt-0.5 max-w-text text-muted">{intro}</p>}
+      <ul aria-label="People" className={`mt-6 ${wide ? "grid gap-x-12 gap-y-10 md:grid-cols-[repeat(auto-fit,minmax(330px,1fr))]" : "flex flex-col gap-9"}`}>
         {view.personas.map((p, i) => {
           const taken = steps.get(p.id);
           return (
@@ -71,7 +71,7 @@ export function PeopleColumn({ view, steps, onShow, title, intro, wide = false }
               <PersonFlag tone={toneOf(i)} name={p.name} />
               <p className={`mt-1.5 mb-4 wrap-anywhere ${p.state === "failed" ? "text-bad" : "text-muted"}`}>{personLine(p)}</p>
               <GoalList goals={p.goals} label={`Goals of ${p.name}`} />
-              {(taken || p.hadTurn || p.state === "exploring") && <button type="button" onClick={() => onShow(p.id)} className="mt-1 py-2.5 text-left font-medium underline underline-offset-4 hover:text-muted">What {p.name} did{taken ? `, ${plural(taken, "step", "steps")}` : ""}</button>}
+              {(taken || p.hadTurn || p.state === "exploring") && <button type="button" onClick={() => onShow(p.id)} className={`mt-1 py-2.5 text-left font-medium ${link}`}>What {p.name} did{taken ? `, ${plural(taken, "step", "steps")}` : ""}</button>}
             </li>
           );
         })}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { chipOff, chipOn } from "../../components/controls.ts";
+import { chipOff, chipOn, link, tapArea } from "../../components/controls.ts";
 import { RunTable } from "../../components/run-table.tsx";
 import type { RunFilter, RunLine } from "../../projects/overview.ts";
 import { RUN_ORIGINS, type RunOrigin } from "../../runs/via.ts";
@@ -53,12 +53,12 @@ export function RunsView({ head, basePath, show, origin = "any", counts, runs, o
           ))}
         </ul>
       </nav>
-      {filtered && <p className="mb-3 text-sm text-muted">Counts and runs below are only those started {STARTED_PHRASE[origin as RunOrigin]}. <a href={href("all", undefined, undefined, "any")} className="-my-2 inline-block py-2.5 text-ink underline underline-offset-4">Clear filters</a></p>}
+      {filtered && <p className="mb-3 text-sm text-muted">Counts and runs below are only those started {STARTED_PHRASE[origin as RunOrigin]}. <a href={href("all", undefined, undefined, "any")} className={`text-ink ${tapArea} ${link}`}>Clear filters</a></p>}
       {runs.length === 0 ? <p className="py-6 text-muted">{paged ? "There are no older runs here." : origin !== "any" ? "No run here was started this way." : (scope === "project" ? EMPTY_PROJECT : EMPTY)[show]}</p> : <RunTable runs={runs} project={scope === "workspace"} />}
       {(paged || olderThan !== null) && (
         <nav aria-label="Run history pages" className="mt-5 flex flex-wrap justify-between gap-3">
-          {paged ? <a href={href(show)} className="underline underline-offset-4 hover:text-muted">Newest runs</a> : <span />}
-          {olderThan !== null && <a href={href(show, olderThan)} className="underline underline-offset-4 hover:text-muted">Older runs</a>}
+          {paged ? <a href={href(show)} className={link}>Newest runs</a> : <span />}
+          {olderThan !== null && <a href={href(show, olderThan)} className={link}>Older runs</a>}
         </nav>
       )}
     </div>

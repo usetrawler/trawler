@@ -188,7 +188,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
           <div className="min-w-0">
             <h1 className={display}>{verdict.headline}</h1>
             {verdict.lead && <p className={`mt-3.5 ${lead}`}>{verdict.lead}</p>}
-            {subject && <p className="mt-2 max-w-[62ch] wrap-anywhere">{subject}</p>}
+            {subject && <p className="mt-2 max-w-text wrap-anywhere">{subject}</p>}
           </div>
           {view.live ? <div className="md:pt-1.5"><CancelButton runId={run.id} onDone={refresh} /></div> : !failedEmpty && <div className="flex flex-wrap gap-2.5 md:pt-1.5">{startAgain}</div>}
         </div>

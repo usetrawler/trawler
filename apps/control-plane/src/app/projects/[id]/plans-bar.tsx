@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { chipOff, chipOn } from "../../../components/controls.ts";
+import { chipOff, chipOn, quietLink, tapArea } from "../../../components/controls.ts";
 
 export interface PlanTab {
   id: string;
@@ -23,7 +23,7 @@ export function PlansBar({ projectId, plans, current, canAdd }: { projectId: str
           </li>
         ))}
       </ul>
-      {canAdd && <Link href={`/projects/${projectId}/plans/new`} className="-my-2 inline-block py-2.5 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">+ Add plan</Link>}
+      {canAdd && <Link href={`/projects/${projectId}/plans/new`} className={`text-sm text-muted ${tapArea} ${quietLink}`}>+ Add plan</Link>}
     </nav>
   );
 }

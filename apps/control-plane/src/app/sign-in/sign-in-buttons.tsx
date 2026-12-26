@@ -25,7 +25,7 @@ export function SignInButtons({ providers }: { providers: Array<keyof typeof LAB
           type="button"
           onClick={() => go(p)}
           disabled={pending !== null}
-          className="flex min-h-11 items-center justify-center gap-3 rounded-md border border-line bg-panel px-4 py-2.5 font-medium transition-colors hover:border-muted disabled:opacity-60"
+          className="flex min-h-11 items-center justify-center gap-3 rounded-md border border-edge bg-panel px-4 py-2.5 font-medium transition-colors hover:border-ink disabled:opacity-60"
         >
           <span>{pending === p ? "Signing in…" : LABELS[p]}</span>
         </button>

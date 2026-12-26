@@ -1,5 +1,5 @@
 import { Cursor } from "../../../../components/person.tsx";
-import { rowTitle, sectionTitle } from "../../../../components/controls.ts";
+import { link, rows, rowTitle, sectionTitle } from "../../../../components/controls.ts";
 import { goalsFor } from "@usetrawler/protocol";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -47,12 +47,12 @@ export default async function RunPlanPage({ params, searchParams }: { params: Pr
   return (
     <AppShell shell={shell} current={{ project: run.projectId }} parent>
       <RunBreadcrumb project={project} number={run.number} plan={planName} onPlan fromPullRequest={Boolean(run.pullRequest?.number)} />
-      <PageHead title={planName} subtitle={<>Used in <a href={report} className="text-ink underline underline-offset-4">{runTitle(run.number)}</a>{people.length ? `, ${people.length} ${people.length === 1 ? "person" : "people"}, ${goalCount} ${goalCount === 1 ? "goal" : "goals"}` : ""}</>} />
+      <PageHead title={planName} subtitle={<>Used in <a href={report} className={`text-ink ${link}`}>{runTitle(run.number)}</a>{people.length ? `, ${people.length} ${people.length === 1 ? "person" : "people"}, ${goalCount} ${goalCount === 1 ? "goal" : "goals"}` : ""}</>} />
       <div className="flex max-w-3xl flex-col gap-10">
         <section aria-label="Test scope" className="flex flex-col gap-2">
           <h2 className={sectionTitle}>People and goals</h2>
           {people.length ? (
-            <ul className="divide-y divide-line border-y border-line">
+            <ul className={rows}>
               {people.map((person) => {
                 const tone = toneOf(run.personas.findIndex((p) => p.id === person.id));
                 return (

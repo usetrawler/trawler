@@ -28,7 +28,7 @@ export function ProjectHead({ project, address, tab, counts, runState, planId, e
         eyebrow={
           <>
             <a href={project.targetUrl} target="_blank" rel="noreferrer" className="-my-2 inline-block py-2 font-mono underline underline-offset-2 hover:text-ink">{address ?? hostOf(project.targetUrl)}<span aria-hidden> ↗</span><span className="sr-only normal-case"> (opens in a new tab)</span></a>
-            {onPrivateNetwork(project.targetUrl) && <span className="ml-[18px] inline-block">Runs only from CI (private network)</span>}
+            {onPrivateNetwork(project.targetUrl) && <span className="ml-4 inline-block">Runs only from CI (private network)</span>}
           </>
         }
         title={project.name}

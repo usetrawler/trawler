@@ -1,4 +1,4 @@
-import { warnNote } from "../../../components/controls.ts";
+import { link, panel, warnNote } from "../../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -42,7 +42,7 @@ function People({ people, goals, accounts, planHref, fromCi }: { people: Array<P
           const line = signInLine(p, accounts);
           const turn = order.length === 1 ? "" : i === 0 ? "Goes first. " : `Goes after ${order[i - 1]!.name}. `;
           return (
-            <li key={p.key} className="flex flex-col gap-[18px] rounded-card bg-panel px-6 py-[22px] ring-1 ring-line max-sm:px-[18px]">
+            <li key={p.key} className={`flex flex-col gap-4 px-6 py-6 max-sm:px-4 ${panel}`}>
               <div>
                 <h3><PersonFlag big tone={toneOf(people.indexOf(p))} name={p.name} /></h3>
                 {p.brief && <p className="mt-2 line-clamp-3 wrap-anywhere text-muted">Told: “{p.brief}”</p>}
@@ -50,7 +50,7 @@ function People({ people, goals, accounts, planHref, fromCi }: { people: Array<P
               <ul aria-label={`Goals of ${p.name}`} className="flex flex-col gap-2.5">
                 {goals.filter((g) => g.personaId === p.key).map((g) => <li key={g.id} className="grid grid-cols-[20px_minmax(0,1fr)] gap-2"><span aria-hidden className="mt-[7px] ml-[3px] size-[9px] rounded-full border-[1.5px] border-edge" /><span className="wrap-anywhere">{g.instruction}</span></li>)}
               </ul>
-              <p className="mt-auto border-t border-line pt-3.5 text-muted">{turn}{fromCi ? "Uses the account your CI job gives, or signs in as the plan says." : line.missing ? <><span className="text-bad">{line.text}</span> <a href={planHref} className="font-medium text-ink underline underline-offset-4">Add a test account</a></> : line.text}</p>
+              <p className="mt-auto border-t border-line pt-3.5 text-muted">{turn}{fromCi ? "Uses the account your CI job gives, or signs in as the plan says." : line.missing ? <><span className="text-bad">{line.text}</span> <a href={planHref} className={`font-medium text-ink ${link}`}>Add a test account</a></> : line.text}</p>
             </li>
           );
         })}
@@ -103,7 +103,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           <CiOnlyPanel key={id} projectId={id} projectName={project.name} host={new URL(project.target_url).host} confirmedAt={confirmedAt?.toISOString() ?? null} changeHref={planHref} />
         ) : runState.paused ? (
           <p role="status" className={warnNote}>
-            Runs on this project are paused{runState.liveRun ? <>, and <a href={runPath(runState.liveRun.number)} className="underline underline-offset-4">{runTitle(runState.liveRun.number)}</a> is still stopping</> : null}. Resume them from the <a href={`/projects/${id}/overview`} className="underline underline-offset-4">project</a> to start one.
+            Runs on this project are paused{runState.liveRun ? <>, and <a href={runPath(runState.liveRun.number)} className={link}>{runTitle(runState.liveRun.number)}</a> is still stopping</> : null}. Resume them from the <a href={`/projects/${id}/overview`} className={link}>project</a> to start one.
           </p>
         ) : (
           <StartRun

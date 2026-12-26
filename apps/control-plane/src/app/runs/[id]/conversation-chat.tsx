@@ -1,6 +1,6 @@
 "use client";
 import { Cursor } from "../../../components/person.tsx";
-import { sectionTitle } from "../../../components/controls.ts";
+import { bubble, link, mutedLink, sectionTitle } from "../../../components/controls.ts";
 import { useEffect, useState } from "react";
 import { ClockTime } from "../../../components/local-time.tsx";
 import { findingAnchor } from "../../../runs/finding-anchor.ts";
@@ -41,7 +41,7 @@ export function withMentions(text: string, people: Person[], speaker: string | n
   const pattern = new RegExp(`(@?\\b(?:${others.map((p) => escapeRegExp(p.name.trim())).join("|")})\\b)`, "gi");
   return text.split(pattern).map((part, i) => {
     const named = others.find((p) => part.replace(/^@/, "").toLowerCase() === p.name.trim().toLowerCase());
-    return named ? <span key={i} className="rounded-[5px] px-[3px] font-medium" style={{ color: named.tone.text, background: named.tone.tint }}>{part}</span> : part;
+    return named ? <span key={i} className="rounded-md px-[3px] font-medium" style={{ color: named.tone.text, background: named.tone.tint }}>{part}</span> : part;
   });
 }
 
@@ -90,7 +90,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
       {(items.length > 0 || working) && (
         <ol className="flex flex-col gap-3.5" aria-live={live ? "polite" : undefined}>
           {!all && firstShown > 0 && (
-            <li className="pl-7"><button type="button" onClick={() => setAll(true)} className="py-2 text-muted underline underline-offset-4 hover:text-ink">Show the earlier {messages.length - SHOWN} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
+            <li className="pl-7"><button type="button" onClick={() => setAll(true)} className={`py-2 text-muted ${mutedLink}`}>Show the earlier {messages.length - SHOWN} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
           )}
           {shown.map((item) => {
             if (item.kind === "message") {
@@ -100,7 +100,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
                   <Avatar person={who} />
                   <div className="min-w-0 max-w-[36rem]">
                     <p className="flex items-baseline gap-2 text-xs text-muted"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name ?? "Someone"}</b><ClockTime iso={new Date(item.at).toISOString()} /></p>
-                    <p className="mt-1 rounded-[4px_12px_12px_12px] px-3.5 py-2.5 break-words" style={{ background: who?.tone.tint ?? "var(--soft)" }}>{withMentions(item.text, people, item.personaKey)}</p>
+                    <p className={`mt-1 py-2.5 break-words ${bubble}`} style={{ background: who?.tone.tint ?? "var(--soft)" }}>{withMentions(item.text, people, item.personaKey)}</p>
                   </div>
                 </li>
               );
@@ -122,7 +122,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
                   <a href={`#${findingAnchor(item.findingKey)}`} className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 hover:text-ink">
                     <span aria-hidden className="grid size-[22px] place-items-center rounded-md text-xs font-semibold text-ink shadow-[0_0_0_1.5px_var(--ink)]">{item.n}</span>
                     <span>{who?.name ?? "Someone"} {item.findingKind === "defect" ? "reported a problem" : "noted a rough edge"}</span>
-                    <span className="text-ink underline underline-offset-4">{item.title}</span>
+                    <span className={`text-ink ${link}`}>{item.title}</span>
                   </a>
                 </EventLine>
               );
@@ -136,7 +136,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
                 <Avatar person={who} />
                 <div>
                   <p className="text-xs"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name}</b> <span className="text-muted">is working, step {working.steps}</span></p>
-                  <span aria-hidden className="mt-1 inline-flex gap-1 rounded-[4px_12px_12px_12px] px-3.5 py-3" style={{ background: who?.tone.tint }}>
+                  <span aria-hidden className={`mt-1 inline-flex gap-1 py-3 ${bubble}`} style={{ background: who?.tone.tint }}>
                     {[0, 1, 2].map((i) => <i key={i} className="size-1.5 rounded-full motion-safe:animate-pulse" style={{ background: who?.tone.bar, animationDelay: `${i * 160}ms` }} />)}
                   </span>
                 </div>

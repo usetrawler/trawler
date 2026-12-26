@@ -1,4 +1,4 @@
-import { rowTitle, secondaryButton, sectionTitle } from "../components/controls.ts";
+import { link, rowLink, rows, rowTitle, secondaryButton, sectionTitle, tapArea } from "../components/controls.ts";
 import { DefectCard, FindingRows, GoingRuns } from "../components/findings-list.tsx";
 import { LocalTime } from "../components/local-time.tsx";
 import { PageHead, PrimaryLink } from "../components/page-head.tsx";
@@ -32,7 +32,7 @@ function ProjectRow({ project, open, going }: { project: ProjectLine; open: numb
   return (
     <li>
       <a href={`/projects/${project.id}/overview`} className="group block py-3.5">
-        <span className={`block group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 ${rowTitle}`}>{project.name}</span>
+        <span className={`block ${rowLink} ${rowTitle}`}>{project.name}</span>
         {project.site && <span className="block break-all text-muted">{project.site}</span>}
         <span className="block text-muted">
           {!run ? "No runs yet" : going ? <>Running now{defects && <>, {defects}</>}</> : <>{defects || <span className={resultTone(run)}>{runResult(run)}</span>}, <LocalTime iso={run.createdAt.toISOString()} /></>}
@@ -67,7 +67,7 @@ export function Overview({ projects, recent, findings, going }: { projects: Proj
               <section aria-labelledby="overview-defects" className="flex flex-col gap-4">
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 id="overview-defects" className={sectionTitle}>Open defects</h2>
-                  <a href="/findings" className="-my-2 inline-block py-2 font-medium underline underline-offset-4 hover:text-muted">See all {findings.length}<span className="sr-only"> open defects</span></a>
+                  <a href="/findings" className={`font-medium ${tapArea} ${link}`}>See all {findings.length}<span className="sr-only"> open defects</span></a>
                 </div>
                 <DefectCard finding={worst} project={nameOf(worst)} />
                 {others.length > 0 && <FindingRows findings={others.slice(0, ROWS_SHOWN)} projectOf={nameOf} />}
@@ -77,7 +77,7 @@ export function Overview({ projects, recent, findings, going }: { projects: Proj
               <section aria-labelledby="recent-runs" className="flex flex-col gap-3.5">
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 id="recent-runs" className={sectionTitle}>Recent runs</h2>
-                  <a href="/runs" className="-my-2 inline-block py-2 font-medium underline underline-offset-4 hover:text-muted">All runs</a>
+                  <a href="/runs" className={`font-medium ${tapArea} ${link}`}>All runs</a>
                 </div>
                 <RunTable runs={recent} brief />
               </section>
@@ -86,10 +86,10 @@ export function Overview({ projects, recent, findings, going }: { projects: Proj
         )}
         <section aria-labelledby="overview-projects" className="flex min-w-0 flex-col gap-3.5">
           <h2 id="overview-projects" className={sectionTitle}>Projects</h2>
-          <ul aria-label="Projects" className="divide-y divide-line border-y border-line">
+          <ul aria-label="Projects" className={rows}>
             {byActivity.map((p) => <ProjectRow key={p.id} project={p} open={findings.filter((f) => f.projectId === p.id).length} going={going.some((r) => r.projectId === p.id)} />)}
           </ul>
-          <a href="/new" className="-my-1 w-fit py-2 font-medium underline underline-offset-4 hover:text-muted">Add a project</a>
+          <a href="/new" className={`w-fit font-medium ${tapArea} ${link}`}>Add a project</a>
         </section>
       </div>
     </div>

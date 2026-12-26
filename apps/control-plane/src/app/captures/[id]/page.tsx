@@ -1,4 +1,4 @@
-import { pageTitle } from "../../../components/controls.ts";
+import { link, pageTitle, quietLink, tapArea } from "../../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -13,7 +13,7 @@ import { capturePageTitle } from "../../../server/titles.ts";
 
 export const dynamic = "force-dynamic";
 
-const crumb = "-my-2 inline-block break-words py-2 underline-offset-4 hover:text-ink hover:underline focus-visible:underline";
+const crumb = `break-words ${tapArea} ${quietLink}`;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -54,7 +54,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
       </a>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
         <span>Passwords and other secrets are blacked out in screen captures.</span>
-        <a href={`/api/artifacts/${capture.id}`} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-4 hover:text-muted">
+        <a href={`/api/artifacts/${capture.id}`} target="_blank" rel="noreferrer" className={`text-ink ${link}`}>
           Open the original, 1280 × 720<span aria-hidden="true"> ↗</span><span className="sr-only"> (opens in a new tab)</span>
         </a>
       </p>

@@ -1,4 +1,4 @@
-import { sectionTitle } from "../../components/controls.ts";
+import { mutedLink, panel, sectionTitle } from "../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -24,10 +24,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           AI people use your app in a real browser and report what breaks. A second try repeats each defect, and only what it sees too is called confirmed.
         </p>
         <p className="text-sm text-muted">
-          New to Trawler? <DocsLink className="underline underline-offset-4 hover:text-ink">Read the docs</DocsLink>
+          New to Trawler? <DocsLink className={mutedLink}>Read the docs</DocsLink>
         </p>
       </section>
-      <section aria-labelledby="sign-in-heading" className="flex flex-col gap-4 rounded-xl bg-panel p-6 shadow-[0_0_0_1px_var(--line)]">
+      <section aria-labelledby="sign-in-heading" className={`flex flex-col gap-4 p-6 ${panel}`}>
         <h2 id="sign-in-heading" className={sectionTitle}>Sign in</h2>
         {error && <p role="alert" className="text-sm text-bad">Signing in did not work. Please try again.</p>}
         <SignInButtons providers={signInProviders()} />
