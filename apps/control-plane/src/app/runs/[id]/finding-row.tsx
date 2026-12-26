@@ -18,11 +18,13 @@ const seenBySecondTry = (f: ReportFinding) => (f.replay as { observed?: string }
 const quoted = (words: string | null) => (words ? `“${words}”` : null);
 const others = (f: ReportFinding) => f.sameReports.filter((other, i, all) => personOf(other.key) !== personOf(f.key) && all.findIndex((o) => personOf(o.key) === personOf(other.key)) === i);
 
+const stored = (id: string) => ({ id, src: `/api/artifacts/${id}`, href: `/captures/${id}` });
+
 export function sightsOf(f: ReportFinding, host: string, tones: Tones): Sight[] {
   const at = (page: string | null) => (page ? (page.startsWith("/") ? `${host}${page}` : page) : host);
   return [
-    ...[f, ...f.sameReports].flatMap((r) => (r.screenshots.reported ? [{ id: r.screenshots.reported, who: r.personaName, tone: tones.get(personOf(r.key)) ?? NO_TONE, address: at(r.page), caption: r.quote ? `${r.personaName} said` : `When ${r.personaName} reported it`, words: quoted(r.quote), alt: `The page when ${r.personaName} reported “${r.title}”` }] : [])),
-    ...(f.screenshots.replayed ? [{ id: f.screenshots.replayed, who: "Second try", tone: SECOND_TRY, address: "Where the second try ended", caption: "Second try saw", words: seenBySecondTry(f), alt: `The page where the second try of “${f.title}” ended` }] : []),
+    ...[f, ...f.sameReports].flatMap((r) => (r.screenshots.reported ? [{ ...stored(r.screenshots.reported), who: r.personaName, tone: tones.get(personOf(r.key)) ?? NO_TONE, address: at(r.page), caption: r.quote ? `${r.personaName} said` : `When ${r.personaName} reported it`, words: quoted(r.quote), alt: `The page when ${r.personaName} reported “${r.title}”` }] : [])),
+    ...(f.screenshots.replayed ? [{ ...stored(f.screenshots.replayed), who: "Second try", tone: SECOND_TRY, address: "Where the second try ended", caption: "Second try saw", words: seenBySecondTry(f), alt: `The page where the second try of “${f.title}” ended` }] : []),
   ];
 }
 
@@ -130,7 +132,7 @@ export function FindingRow({ f, host, tones, confirmed = false, landing, settled
         <details ref={details} open={openedBySelf || undefined} data-opened={openedBySelf ? "auto" : undefined} data-wide={wide || undefined} data-pictured={sights.length > 0 || undefined} onToggle={keepInAddress} className="defect group rounded-card bg-panel ring-1 ring-line hover:not-open:ring-ink">
           <summary ref={summary} className="cursor-pointer list-none rounded-card [&::-webkit-details-marker]:hidden">
             <span className={`grid gap-1 p-3 group-open:block group-open:p-0 md:gap-6 ${thumb ? "md:grid-cols-[300px_minmax(0,1fr)]" : ""}`}>
-              {thumb && <img src={`/api/artifacts/${thumb.id}`} alt="" width={1280} height={720} loading="lazy" className="h-auto w-full self-start rounded-lg ring-1 ring-line group-open:hidden" />}
+              {thumb && <img src={thumb.src} alt="" width={1280} height={720} loading="lazy" className="h-auto w-full self-start rounded-lg ring-1 ring-line group-open:hidden" />}
               <span className={`flex min-w-0 flex-col items-start gap-2.5 px-1.5 pt-3 pb-2 group-open:gap-3 group-open:p-0 md:py-2.5 md:pr-4 ${thumb ? "md:pl-0" : "md:pl-3"}`}>
                 <span className="flex flex-wrap items-center gap-x-[18px] gap-y-1"><Severity severity={f.severity} />{names}{!thumb && <span className="hidden group-open:contents"><ConfirmedMark tone={tone} second={SECOND_TRY} /></span>}</span>
                 <strong className="text-xl font-semibold text-balance wrap-anywhere group-open:text-2xl">{f.title}</strong>

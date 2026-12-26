@@ -88,7 +88,7 @@ test("paying with one's own key swaps the first run on Trawler for the key form,
   const submit = (tree: Node[]) => tree.find((n) => typeof n.type === "function" && n.type.name === "Submit")?.props;
   expect(submit(offered)?.checksKey).toBe(false);
   expect(keyFields(offered)).toBeUndefined();
-  const payOwn = button(offered, /^Pay with your own model key instead$/)!;
+  const payOwn = button(offered, /^Pay with your own AI key instead$/)!;
   attach(payOwn);
   expect(focus).not.toHaveBeenCalled();
   (payOwn.onClick as () => void)();
@@ -98,13 +98,13 @@ test("paying with one's own key swaps the first run on Trawler for the key form,
   expect(offersOnUs(own)).toBe(false);
   expect(submit(own)?.checksKey).toBe(true);
   expect(keyFields(own)).toBeDefined();
-  const back = button(own, /^Use the first run on Trawler instead$/)!;
+  const back = button(own, /^Use the free first run instead$/)!;
   attach(back);
   expect(focus).toHaveBeenCalledOnce();
   (back.onClick as () => void)();
   expect(react.setters[10]).toHaveBeenCalledWith(false);
-  attach(button(drawOffer(false), /^Pay with your own model key instead$/)!);
+  attach(button(drawOffer(false), /^Pay with your own AI key instead$/)!);
   expect(focus).toHaveBeenCalledTimes(2);
-  attach(button(drawOffer(false), /^Pay with your own model key instead$/)!);
+  attach(button(drawOffer(false), /^Pay with your own AI key instead$/)!);
   expect(focus).toHaveBeenCalledTimes(2);
 });

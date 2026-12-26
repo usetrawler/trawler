@@ -25,8 +25,10 @@ test("changing a project's features starts from what it chose before, its own ad
 test("a new project asks only for the product's address", () => {
   const html = renderToStaticMarkup(createElement(SetupWizard, {}));
   expect(html).toContain('name="url"');
-  expect(html).toContain("Analyse product");
+  expect(html).toContain("Suggest people");
   expect(html).not.toContain('name="focus"');
+  expect(html).not.toContain("Your first run is free.");
+  expect(renderToStaticMarkup(createElement(SetupWizard, { firstRunFree: true }))).toContain("Your first run is free.");
 });
 
 test("while setup works something moves, gently for those who ask for less motion, and it says how long it takes", async () => {
@@ -39,7 +41,7 @@ test("while setup works something moves, gently for those who ask for less motio
   expect(choosing).toContain("This usually takes 1–2 minutes; keep this page open.");
   expect(html).toMatch(/aria-current="step"[^]*Finding what the product does…/);
   const moving = html.match(/class="[^"]*animate-(spin|ping)[^"]*"/g) ?? [];
-  expect(moving.length).toBeGreaterThanOrEqual(3);
+  expect(moving).toHaveLength(1);
   expect(moving.every((c) => /motion-safe:animate-/.test(c))).toBe(true);
 });
 
@@ -73,7 +75,7 @@ test("after a lost request the wizard asks until setup has settled, through answ
 });
 
 test("a lost proposal opens the project it made, goes back to the features when no people were chosen, and says what to do otherwise", () => {
-  expect(afterLostProposal({ state: "project", projectId: "p1" })).toEqual({ open: "/projects/p1" });
+  expect(afterLostProposal({ state: "project", projectId: "p1" })).toEqual({ open: "/runs/new?project=p1" });
   expect(afterLostProposal({ state: "described", summary })).toEqual({ error: LOST_MESSAGE.notChosen, back: "context" });
   expect(afterLostProposal({ state: "gone" })).toEqual({ error: LOST_MESSAGE.gone, back: "address" });
   expect(afterLostProposal("unreachable")).toEqual({ error: LOST_MESSAGE.unreachable, back: "context" });

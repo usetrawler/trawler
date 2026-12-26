@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
 import { Cursor } from "../../../components/person.tsx";
+import { Tick } from "../../../components/tick.tsx";
 import type { PersonTone } from "./person-tones.ts";
 
 export interface Sight {
   id: string;
+  src: string;
+  href?: string;
   who: string;
   tone: PersonTone;
   address: string;
@@ -13,25 +16,21 @@ export interface Sight {
   alt: string;
 }
 
-function Capture({ sight, gone, onGone, onOpen, wide }: { sight: Sight; gone: boolean; onGone: () => void; onOpen: () => void; wide: boolean }) {
+function Capture({ sight, gone, onGone, onOpen, wide }: { sight: Sight; gone: boolean; onGone: () => void; onOpen?: () => void; wide: boolean }) {
   const failedBeforeHydration = (img: HTMLImageElement | null) => {
     if (img?.complete && img.naturalWidth === 0) onGone();
   };
   if (gone) return <p className="grid aspect-video place-items-center bg-window p-4 text-center text-window-muted">This screen capture could not be loaded.</p>;
+  const picture = <img ref={failedBeforeHydration} src={sight.src} alt={sight.alt} width={1280} height={720} onError={onGone} className="block h-auto w-full" />;
+  if (!sight.href) return picture;
   return (
     <div className={wide ? "overscroll-x-contain max-md:overflow-x-auto" : ""}>
-      <a href={`/captures/${sight.id}`} onClick={onOpen} className={`block bg-window focus-visible:-outline-offset-4 ${wide ? "max-md:w-[980px]" : ""}`}>
-        <img ref={failedBeforeHydration} src={`/api/artifacts/${sight.id}`} alt={sight.alt} width={1280} height={720} onError={onGone} className="block h-auto w-full" />
-      </a>
+      <a href={sight.href} onClick={onOpen} className={`block bg-window focus-visible:-outline-offset-4 ${wide ? "max-md:w-[980px]" : ""}`}>{picture}</a>
     </div>
   );
 }
 
-function Tick() {
-  return <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="size-[13px] shrink-0"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>;
-}
-
-export function EvidenceWindow({ sights, confirmed = false, landing = false, wide, onWide, onOpen }: { sights: Sight[]; confirmed?: boolean; landing?: boolean; wide: boolean; onWide: (wide: boolean) => void; onOpen: () => void }) {
+export function EvidenceWindow({ sights, confirmed = false, landing = false, wide = false, onWide, onOpen }: { sights: Sight[]; confirmed?: boolean; landing?: boolean; wide?: boolean; onWide?: (wide: boolean) => void; onOpen?: () => void }) {
   const [at, setAt] = useState(0);
   const [gone, setGone] = useState<string[]>([]);
   const shown = sights[at] ?? sights[0];
@@ -53,7 +52,7 @@ export function EvidenceWindow({ sights, confirmed = false, landing = false, wid
       </div>
       <div className="flex items-center gap-2.5 border-b border-window-line bg-window-tint px-2.5 py-2">
         <span className="min-w-0 flex-1 truncate rounded-md border border-window-line bg-window px-2.5 font-mono text-xs leading-[26px] text-window-muted">{shown.address}</span>
-        <button type="button" aria-pressed={wide} onClick={() => onWide(!wide)} className="min-h-[30px] shrink-0 rounded-md border border-window-edge bg-window px-[11px] text-xs font-medium hover:border-window-ink max-md:min-h-11 max-md:px-3.5">{wide ? "Make smaller" : "Enlarge"}</button>
+        {onWide && <button type="button" aria-pressed={wide} onClick={() => onWide(!wide)} className="min-h-[30px] shrink-0 rounded-md border border-window-edge bg-window px-[11px] text-xs font-medium hover:border-window-ink max-md:min-h-11 max-md:px-3.5">{wide ? "Make smaller" : "Enlarge"}</button>}
       </div>
       <Capture key={shown.id} sight={shown} gone={gone.includes(shown.id)} onGone={() => lost(shown.id)} onOpen={onOpen} wide={wide} />
       <figcaption className="@container border-t border-window-line bg-window-tint px-4 py-3 text-[14px] leading-[21px]">
@@ -62,7 +61,7 @@ export function EvidenceWindow({ sights, confirmed = false, landing = false, wid
             <li key={s.id} className={sights.length > 1 ? "grid grid-cols-[104px_minmax(0,1fr)] items-start gap-3.5" : ""}>
               {sights.length > 1 && !gone.includes(s.id) && (
                 <button type="button" aria-pressed={s === shown} aria-label={`Show ${s.alt.charAt(0).toLowerCase()}${s.alt.slice(1)}`} onClick={() => setAt(i)} className={`mt-[3px] block overflow-hidden rounded-[5px] ${s === shown ? "ring-2 ring-window-ink" : "ring-1 ring-window-edge hover:ring-window-ink"}`}>
-                  <img src={`/api/artifacts/${s.id}`} alt="" width={1280} height={720} onError={() => lost(s.id)} className="block h-auto w-full" />
+                  <img src={s.src} alt="" width={1280} height={720} onError={() => lost(s.id)} className="block h-auto w-full" />
                 </button>
               )}
               <p className="min-w-0 wrap-anywhere"><b className="flex items-center gap-[7px] font-semibold"><Cursor tone={s.tone} className="size-3.5" />{s.caption}</b>{s.words}</p>

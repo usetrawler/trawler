@@ -8,6 +8,7 @@ import { getDb, getKeyring } from "../../server/db.ts";
 import { readEnv } from "../../server/env.ts";
 import { logError, writeLog } from "../../server/log.ts";
 import { FetchRefused, safeFetchText, type RefusalReason } from "../../setup/safe-fetch.ts";
+import { afterSetup } from "../../setup/after-setup.ts";
 import { describeDraft, DraftGone, proposeFromDraft, SetupLimited, type Proposed, SetupStillRunning, setupProgress, startDraft, type SetupDeps } from "../../setup/propose.ts";
 import type { SetupProgress } from "../../setup/progress.ts";
 import { PlanLimit, PlanNameTaken, PlanNotFound, ProjectNotFound } from "../../projects/projects.ts";
@@ -119,7 +120,7 @@ export async function proposePeopleAction(input: { draftId: string; description:
   } catch (err) {
     return failed(err, setup.orgId, "setup could not propose people");
   }
-  redirect(`/projects/${proposed.projectId}${proposed.planId ? `?plan=${proposed.planId}` : ""}`);
+  redirect(afterSetup(proposed.projectId, proposed.planId));
 }
 
 export async function setupProgressAction(draftId: string): Promise<SetupProgress> {

@@ -8,9 +8,12 @@ import { AppShell } from "../../components/app-shell.tsx";
 import { withOrg } from "../../db/tenancy.ts";
 import { projectLimitMessage } from "../../runs/plan-limits.ts";
 import { projectLimitReached } from "../../runs/plans.ts";
+import { firstRunOnUsLeft } from "../../runs/runs.ts";
 import { signedInMember } from "../../server/auth.ts";
 import { getDb } from "../../server/db.ts";
+import { readEnv } from "../../server/env.ts";
 import { shellFor } from "../../server/shell.ts";
+import { ExampleDefect } from "./example-defect.tsx";
 import { SetupWizard } from "./setup-wizard.tsx";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +23,7 @@ export default async function NewProjectPage() {
   const member = await signedInMember(await headers());
   if (!member) redirect("/sign-in");
   const shell = await shellFor(member);
-  const limit = await withOrg(getDb(), member.orgId, (tx) => projectLimitReached(tx, member.orgId));
+  const [limit, firstRunFree] = await withOrg(getDb(), member.orgId, (tx) => Promise.all([projectLimitReached(tx, member.orgId), readEnv().setup ? firstRunOnUsLeft(tx, member.orgId) : false]));
   if (limit) {
     return (
       <AppShell shell={shell} current="new">
@@ -33,11 +36,7 @@ export default async function NewProjectPage() {
   }
   return (
     <AppShell shell={shell} current="new">
-      <div className="max-w-3xl">
-        <SetupWizard
-          intro={<PageHead flush title="Add a project" subtitle="Paste the address of a product that runs in a browser: staging, a preview or a test copy, not production with real people's data. We read the public page, tell you what we think the product does, and propose people to try the features you choose." />}
-        />
-      </div>
+      <SetupWizard firstRunFree={firstRunFree} example={<ExampleDefect />} />
     </AppShell>
   );
 }

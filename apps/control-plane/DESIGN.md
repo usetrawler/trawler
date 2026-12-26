@@ -152,6 +152,16 @@ One component, three sizes, the same order of content: severity and person, titl
 - Groups on a report: confirmed (no heading, they lead), **Not settled**, **Rough edges**, **Ruled out**. Ruled-out titles are muted, never struck through, and always give the reason and who decided.
 - Never draw "expected against actual" or a marked spot on the capture. The engine records neither.
 
+### The example on Add a project
+
+`ExampleDefect` shows a find Trawler really made in Recurro, our demo app, recreated in English from the real app, and says so. If it changes, replace it with another real find: never an invented defect or an invented quote.
+
+## Before a run
+
+- The page answers "who goes in, where, and what does it cost" before the button. The title says who is ready, or who still needs a test account.
+- One card per person in the order they go: name, what they were told, their goals, how they get in.
+- `Start run` is never dead because of an unticked box. Pressed too early, it moves focus to the box and says what is missing.
+
 ## States
 
 - **Notice:** one shape, a tinted surface with an icon and text: `errorNote`, `warnNote`, `okNote` and `infoNote`. The first sentence says what happened, the button fixes it. No bars down the side.

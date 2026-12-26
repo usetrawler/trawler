@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 
 type Member = { userId: string; name: string; email: string; orgId: string; orgName: string; role: string };
-const state = vi.hoisted(() => ({ member: null as { userId: string; name: string; email: string; orgId: string; orgName: string; role: string } | null, shells: [] as string[], limit: null as null | { plan: { plan: "free" | "team" | "enterprise"; limits: { projects: number; runsPerDay: number; people: number } }; projects: number } }));
+const state = vi.hoisted(() => ({ member: null as { userId: string; name: string; email: string; orgId: string; orgName: string; role: string } | null, shells: [] as string[], free: true, limit: null as null | { plan: { plan: "free" | "team" | "enterprise"; limits: { projects: number; runsPerDay: number; people: number } }; projects: number } }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "session=ana" }) }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw Object.assign(new Error(`redirect to ${to}`), { to }); } }));
@@ -18,7 +18,9 @@ vi.mock("../../server/shell.ts", () => ({
 vi.mock("../../server/db.ts", () => ({ getDb: () => ({}) }));
 vi.mock("../../db/tenancy.ts", () => ({ withOrg: async (_db: unknown, _org: string, work: (tx: unknown) => Promise<unknown>) => work({}) }));
 vi.mock("../../runs/plans.ts", () => ({ projectLimitReached: async () => state.limit }));
-vi.mock("./setup-wizard.tsx", () => ({ SetupWizard: ({ intro }: { intro: unknown }) => intro }));
+vi.mock("../../runs/runs.ts", () => ({ firstRunOnUsLeft: async () => state.free }));
+vi.mock("../../server/env.ts", () => ({ readEnv: () => ({ setup: {} }) }));
+vi.mock("./setup-wizard.tsx", () => ({ SetupWizard: ({ example, firstRunFree }: { example: unknown; firstRunFree: boolean }) => [firstRunFree ? "free" : "paid", example] }));
 
 const { default: NewProjectPage } = await import("./page.tsx");
 
@@ -26,6 +28,7 @@ beforeEach(() => {
   state.member = { userId: "u1", name: "Ana", email: "ana@acme.test", orgId: "org-1", orgName: "Acme workspace", role: "member" };
   state.shells = [];
   state.limit = null;
+  state.free = true;
 });
 
 test("a visitor who is not signed in, or no longer belongs to any workspace, is sent to sign in", async () => {
@@ -39,7 +42,9 @@ test("the new project page is marked as the one the person is on, with the nav o
   expect(html).toContain(">Acme workspace</span>");
   expect(html).toMatch(/<a href="\/new" aria-current="page"[^>]*>(?:(?!<\/a>).)*Add a project<\/span><\/span><\/a>/);
   expect(state.shells).toEqual(["org-1"]);
-  expect(html).toMatch(/<main[^>]*>.*<h1[^>]*>Add a project<\/h1>/);
+  expect(html).toMatch(/<main[^>]*>.*free.*A real find in Recurro, our demo app, recreated in English\..*The instalments filter hides the fridge instalment/);
+  state.free = false;
+  expect(renderToStaticMarkup(await NewProjectPage())).toMatch(/<main[^>]*>.*paid/);
   expect(html).not.toContain('aria-label="Progress"');
 });
 

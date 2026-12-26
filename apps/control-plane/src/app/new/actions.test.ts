@@ -48,11 +48,11 @@ test("a session that no longer belongs to any workspace is sent to sign in, and 
   expect(state.calls).toEqual([]);
 });
 
-test("each step runs in the workspace the membership check returns, and the last one opens the project", async () => {
+test("each step runs in the workspace the membership check returns, and the last one opens the first run", async () => {
   state.member = ana;
   expect(await readProductAction({ url: "app.acme.test" })).toEqual({ ok: true, draftId: DRAFT });
   expect(await describeProductAction(DRAFT)).toMatchObject({ ok: true, summary: { name: "Acme" } });
-  await expect(proposePeopleAction({ draftId: DRAFT, description: "d", features: ["Submit"] })).rejects.toMatchObject({ to: "/projects/p1" });
+  await expect(proposePeopleAction({ draftId: DRAFT, description: "d", features: ["Submit"] })).rejects.toMatchObject({ to: "/runs/new?project=p1" });
   expect(state.calls).toEqual(["start:org-2", "describe:org-2", "propose:org-2"]);
 });
 
@@ -106,12 +106,12 @@ test("a name another plan has, or a plan that is gone, are told to the person an
   expect(await readProductAction({ projectId: PROJECT, planId: PLAN })).toEqual({ ok: false, error: "This plan was removed. Go back to the project and choose another." });
 });
 
-test("proposing people opens the plan that was made, or the project when no plan was named", async () => {
+test("proposing people opens the plan that was changed, or the first run of a new project", async () => {
   state.member = ana;
   state.planId = PLAN;
   await expect(proposePeopleAction({ draftId: DRAFT, description: "d", features: ["Submit"] })).rejects.toMatchObject({ to: `/projects/p1?plan=${PLAN}` });
   state.planId = null;
-  await expect(proposePeopleAction({ draftId: DRAFT, description: "d", features: ["Submit"] })).rejects.toMatchObject({ to: "/projects/p1" });
+  await expect(proposePeopleAction({ draftId: DRAFT, description: "d", features: ["Submit"] })).rejects.toMatchObject({ to: "/runs/new?project=p1" });
 });
 
 test("a private address says so, so the wizard can ask for a description, and a description by hand reaches the draft", async () => {

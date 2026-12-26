@@ -4,6 +4,7 @@ const fieldBase = `${fieldShape} border-edge hover:border-ink focus:border-ink f
 export const field = `h-11 px-3.5 text-base sm:text-sm ${fieldBase}`;
 export const invalidField = `h-11 px-3.5 text-base sm:text-sm ${fieldShape} border-bad focus-visible:ring-2 focus-visible:ring-bad/30`;
 export const keyField = `${field} font-mono`;
+export const bigKeyField = `h-14 px-4 font-mono text-lg ${fieldBase}`;
 export const area = `px-3.5 py-2.5 text-base sm:text-sm ${fieldBase}`;
 
 const button = (size: string) => `inline-flex ${size} shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition motion-safe:active:scale-[0.98]`;
@@ -19,6 +20,8 @@ export const secondaryButton = `${buttonSize} ${secondary}`;
 export const bigSecondaryButton = `${bigSize} ${secondary}`;
 export const dangerButton = `${buttonSize} border border-bad text-bad hover:bg-bad/10 ${off}`;
 export const textButton = "text-sm text-muted underline underline-offset-4 hover:text-ink";
+
+export const checkbox = "checkbox mt-px size-[22px] shrink-0 cursor-pointer appearance-none rounded-[5px] border border-edge bg-panel hover:border-ink checked:border-ink checked:bg-ink";
 
 export const chip = "inline-flex h-9 max-sm:h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors";
 export const chipOn = `${chip} border-ink bg-ink text-paper`;

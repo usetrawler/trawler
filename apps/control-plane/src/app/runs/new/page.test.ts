@@ -67,7 +67,9 @@ beforeEach(() => {
 
 test("New run opens one page that picks the project and plan, the first of each unless the address names others", async () => {
   const html = await render();
-  expect(html).toContain(">Start run</h1>");
+  expect(html).toContain(">Ama and Kwame are ready</h1>");
+  expect(html).toContain("Each opens a real browser on app.acme.test and tries these 2 goals.");
+  expect(html).toMatch(/aria-current="page"[^>]*>First run</);
   expect(state.edited).toEqual([[ACME, PLANS[0]!.id]]);
   expect(html).toMatch(/<form [^>]*action="\/runs\/new" method="get">/);
   expect(html).toMatch(new RegExp(`<option value="${ACME}" selected="">Acme · app\\.acme\\.test</option><option value="${GLOBEX}">Globex · shop\\.globex\\.test</option>`));
@@ -103,10 +105,9 @@ test("it says how each person gets in, warns about one who needs a test account,
   state.accounts = [{ ref: "a1", username: "kwame@acme.test", password_hint: "…1234" }];
   state.people = [person("ama", "Ama"), person("kwame", "Kwame", { signs_in: true, account_ref: "a1" }), person("priya", "Priya", { signs_in: true })];
   const html = await render();
-  const who = html.slice(html.indexOf('id="who-signs-in"'));
-  expect(who).toMatch(/>Ama<\/span><span class="text-sm text-muted">No account, signs up if the product lets them</);
-  expect(who).toMatch(/>Kwame<\/span><span class="text-sm text-muted">Signs in as kwame@acme\.test</);
-  expect(who).toMatch(/>Priya<\/span><span class="text-sm text-warn">Needs a test account to sign in</);
+  const who = html.slice(html.indexOf('id="people"'));
+  expect(html).toContain(">Priya needs a test account</h1>");
+  expect(who).toMatch(/>Ama<.*Goes first\. Signs up as a new user, if the app lets them\. Cannot open email yet\.<.*>Kwame<.*Goes after Ama\. Signs in as kwame@acme\.test\.<.*>Priya<.*Goes after Kwame\. <span class="text-bad">Needs a test account to sign in\.<\/span>/);
   expect(who).toContain(`href="/projects/${ACME}?plan=${PLANS[0]!.id}"`);
   expect(state.started.at(-1)!.blocked).toBe("Priya needs a test account to sign in.");
 });
@@ -162,11 +163,12 @@ test("a product on a private network is run from CI: the page says so, the CI pa
   state.target = "http://localhost:8080/";
   state.people = [person("priya", "Priya", { signs_in: true })];
   const html = await render();
-  expect(html).toContain(">Run from CI</h1>");
+  expect(html).toContain(">Priya is ready</h1>");
+  expect(html).toContain("so the run starts from your CI job.");
   expect(state.started).toEqual([]);
   expect(state.ci[0]).toMatchObject({ projectId: ACME, host: "localhost:8080", confirmedAt: null });
-  expect(html).toContain("In CI the job can give the people their accounts");
-  expect(html).toMatch(/>Priya<\/span><span class="text-sm text-muted">Needs a test account to sign in</);
+  expect(html).toContain("Uses the account your CI job gives, or signs in as the plan says.");
+  expect(html).not.toContain("Needs a test account");
 });
 
 test("a project whose runs are paused says so and offers nothing to start", async () => {

@@ -1,9 +1,10 @@
-import { sectionTitle, warnNote } from "../../../components/controls.ts";
+import { warnNote } from "../../../components/controls.ts";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { turnsOf } from "@usetrawler/protocol";
 import { AppShell } from "../../../components/app-shell.tsx";
+import { PersonFlag } from "../../../components/person.tsx";
 import { PageHead } from "../../../components/page-head.tsx";
 import { modelKeyHint } from "../../../credentials/credentials.ts";
 import { withOrg } from "../../../db/tenancy.ts";
@@ -23,33 +24,37 @@ import { shellFor } from "../../../server/shell.ts";
 import { CiOnlyPanel } from "../../projects/[id]/ci-only.tsx";
 import { StartRun } from "../../projects/[id]/start-run.tsx";
 import { signInLine, type Person } from "./sign-in-line.ts";
+import { nameList } from "../[id]/verdict.ts";
+import { toneOf } from "../[id]/person-tones.ts";
 import { StartPicker } from "./start-picker.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Start run" };
 
-
-function WhoSignsIn({ people, accounts, planHref, fromCi }: { people: Person[]; accounts: Array<{ ref: string; username: string }>; planHref: string; fromCi: boolean }) {
+function People({ people, goals, accounts, planHref, fromCi }: { people: Array<Person & { brief: string }>; goals: Array<{ id: string; instruction: string; personaId: string | null }>; accounts: Array<{ ref: string; username: string }>; planHref: string; fromCi: boolean }) {
+  const first = [...new Set(goals.map((g) => g.personaId))].flatMap((key) => people.find((p) => p.key === key) ?? []);
+  const order = [...first, ...people.filter((p) => !first.includes(p))];
   return (
-    <section aria-labelledby="who-signs-in" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="who-signs-in" className={sectionTitle}>Who signs in</h2>
-        <a href={planHref} className="-my-2 inline-block py-2.5 text-sm text-muted underline underline-offset-4 hover:text-ink">Edit people and accounts</a>
-      </div>
-      {fromCi ? (
-        <p className="text-sm text-muted">In CI the job can give the people their accounts; anyone it gives none signs in as the plan says.</p>
-      ) : null}
-      <ul className="divide-y divide-line border-y border-line">
-        {people.map((p) => {
+    <section aria-labelledby="people">
+      <h2 id="people" className="sr-only">Who goes in, and what they try</h2>
+      <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,330px),1fr))] gap-3.5">
+        {order.map((p, i) => {
           const line = signInLine(p, accounts);
+          const turn = order.length === 1 ? "" : i === 0 ? "Goes first. " : `Goes after ${order[i - 1]!.name}. `;
           return (
-            <li key={p.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-              <span className="font-medium">{p.name}</span>
-              <span className={`text-sm ${line.missing && !fromCi ? "text-warn" : "text-muted"}`}>{line.text}</span>
+            <li key={p.key} className="flex flex-col gap-[18px] rounded-card bg-panel px-6 py-[22px] ring-1 ring-line max-sm:px-[18px]">
+              <div>
+                <h3><PersonFlag big tone={toneOf(people.indexOf(p))} name={p.name} /></h3>
+                {p.brief && <p className="mt-2 line-clamp-3 wrap-anywhere text-muted">Told: “{p.brief}”</p>}
+              </div>
+              <ul aria-label={`Goals of ${p.name}`} className="flex flex-col gap-2.5">
+                {goals.filter((g) => g.personaId === p.key).map((g) => <li key={g.id} className="grid grid-cols-[20px_minmax(0,1fr)] gap-2"><span aria-hidden className="mt-[7px] ml-[3px] size-[9px] rounded-full border-[1.5px] border-edge" /><span className="wrap-anywhere">{g.instruction}</span></li>)}
+              </ul>
+              <p className="mt-auto border-t border-line pt-3.5 text-muted">{turn}{fromCi ? "Uses the account your CI job gives, or signs in as the plan says." : line.missing ? <><span className="text-bad">{line.text}</span> <a href={planHref} className="font-medium text-ink underline underline-offset-4">Add a test account</a></> : line.text}</p>
             </li>
           );
         })}
-      </ul>
+      </ol>
     </section>
   );
 }
@@ -82,14 +87,20 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const ciOnly = onPrivateNetwork(project.target_url);
   const goals = project.goals.map((g) => ({ id: g.key, instruction: g.instruction, personaId: g.persona_key }));
   const goalsPerTurn = turnsOf({ personas: project.personas.map((p) => ({ id: p.key })), goals }).map((t) => t.goalIds.length);
+  const names = project.personas.map((p) => p.name);
   return (
     <AppShell shell={shell} current={{ project: id }}>
-      <PageHead eyebrow={project.name} title={ciOnly ? "Run from CI" : "Start run"} subtitle={ciOnly ? "This product is on a private network, so its runs start from your CI job." : "Pick the plan, check who signs in, then choose the model and the cap."} />
+      <PageHead
+        conclusion
+        eyebrow={<nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-2"><a href={`/projects/${id}/overview`} className="hover:text-ink hover:underline">{project.name}</a><span aria-hidden>/</span><span aria-current="page" className="font-semibold text-ink">{ciOnly ? "Run from CI" : runs === 0 ? "First run" : "Start run"}</span></nav>}
+        title={withoutAccount && !ciOnly ? `${withoutAccount.name} needs a test account` : `${names.length > 3 ? `${names.length} people` : nameList(names)} ${names.length === 1 ? "is" : "are"} ready`}
+        subtitle={`${names.length === 1 ? "An AI person" : "They are AI people. Each"} opens a real browser on ${new URL(project.target_url).host} and tries ${goals.length === 1 ? "this goal" : `these ${goals.length} goals`}. If something breaks, a second AI agent checks it.${ciOnly ? " This address is on a private network, so the run starts from your CI job." : ""}`}
+      />
       <div className="flex flex-col gap-8">
-        <StartPicker key={`${id}:${planId}`} projects={projects} project={id} plans={plans.map((p) => ({ id: p.id, name: p.name, people: p.people }))} plan={planId} />
-        <WhoSignsIn people={project.personas} accounts={accounts} planHref={planHref} fromCi={ciOnly} />
+        {(projects.length > 1 || plans.length > 1) && <StartPicker key={`${id}:${planId}`} projects={projects} project={id} plans={plans.map((p) => ({ id: p.id, name: p.name, people: p.people }))} plan={planId} />}
+        <People people={project.personas} goals={goals} accounts={accounts} planHref={planHref} fromCi={ciOnly} />
         {ciOnly ? (
-          <CiOnlyPanel key={id} projectId={id} projectName={project.name} host={new URL(project.target_url).host} confirmedAt={confirmedAt?.toISOString() ?? null} />
+          <CiOnlyPanel key={id} projectId={id} projectName={project.name} host={new URL(project.target_url).host} confirmedAt={confirmedAt?.toISOString() ?? null} changeHref={planHref} />
         ) : runState.paused ? (
           <p role="status" className={warnNote}>
             Runs on this project are paused{runState.liveRun ? <>, and <a href={runPath(runState.liveRun.number)} className="underline underline-offset-4">{runTitle(runState.liveRun.number)}</a> is still stopping</> : null}. Resume them from the <a href={`/projects/${id}/overview`} className="underline underline-offset-4">project</a> to start one.
@@ -98,6 +109,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           <StartRun
             key={planId}
             projectId={id}
+            changeHref={planHref}
             planId={planId}
             projectName={project.name}
             planLabel={plans.length > 1 ? project.plan.name : undefined}
