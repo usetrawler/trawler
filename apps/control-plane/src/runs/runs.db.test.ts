@@ -211,7 +211,7 @@ describe("a whole run", () => {
       expect(keys_(after.report.confirmed)).toEqual(["ana:f1"]);
       expect(after.report.confirmed[0]!.replayedAsDefect).toBe(true);
       expect(after.report.couldNotJudge).toEqual([]);
-      expect([after.reported, after.headline]).toEqual([1, "1 defect confirmed by replay."]);
+      expect([after.reported, after.headline]).toEqual([1, "1 defect confirmed."]);
       expect(await historyOf(summary.id)).toMatchObject({ confirmed: 1, unchecked: false });
     });
 

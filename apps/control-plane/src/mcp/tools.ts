@@ -171,7 +171,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
   tool("get_run", {
     _meta: RUN_REPORT_META,
     title: "Read a run's report",
-    description: `Reads one run: the headline, goals per person, and the findings grouped as the dashboard groups them (confirmed by replay, inconclusive, refuted, could not be judged, not judged, friction, dismissed), and the addresses the browser itself could not load (browserFailures), which point to the environment rather than the product. Up to ${LIMITS.findingsPerGroup} findings per group; use get_finding for one finding in full. ${UNTRUSTED_NOTICE}`,
+    description: `Reads one run: the headline, goals per person, and the findings grouped as the dashboard groups them (confirmed: a second try that was not told what to look for saw the same; refuted: ruled out; inconclusive, couldNotJudge and notJudged: not settled; friction: rough edges; dismissed: marked not a bug), and the addresses the browser itself could not load (browserFailures), which point to the environment rather than the product. Up to ${LIMITS.findingsPerGroup} findings per group; use get_finding for one finding in full. ${UNTRUSTED_NOTICE}`,
     inputSchema: z.object({ run: RunArg }).strict(),
     outputSchema: z.object({
       id: z.string(), number: z.number(), url: z.string(), status: z.string(), live: z.boolean(), headline: z.string(), headlineDetail: UntrustedSchema.nullable(), project: z.object({ id: z.string() }), plan: z.string().nullable(), target: z.string(), model: z.string(),
@@ -236,7 +236,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
   tool("get_finding", {
     _meta: RUN_REPORT_META,
     title: "Read one finding",
-    description: `Reads one finding in full: what was observed, the steps that reproduce it, the replay and the verdict, plus references for get_evidence. ${UNTRUSTED_NOTICE}`,
+    description: `Reads one finding in full: what was observed, the steps that reproduce it, what the second try saw and the verdict, plus references for get_evidence. ${UNTRUSTED_NOTICE}`,
     inputSchema: z.object({ run: RunArg, finding: z.string().min(1).max(200).describe("A finding key from get_run.") }).strict(),
     outputSchema: z.object({
       run: z.number(), key: z.string(), group: z.string(), kind: z.string(), severity: z.string(), verdict: z.string().nullable(), person: z.string(), goal: GoalSchema, groupedUnder: z.string().nullable(),

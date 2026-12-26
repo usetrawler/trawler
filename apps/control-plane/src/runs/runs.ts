@@ -387,9 +387,9 @@ export async function judgeAgain(tx: Tx, orgId: string, runId: string, findingKe
     .forUpdate()
     .executeTakeFirst();
   if (!run) throw new CannotJudgeAgain("This run was not found.");
-  if (run.status === "queued" || run.status === "running") throw new CannotJudgeAgain("The run is still going. You can judge it again once it has finished.");
-  if (runsHalted()) throw new CannotJudgeAgain("Trawler has paused hosted runs for now, so nothing can be judged again. Try again later.");
-  if (await projectPaused(tx, run.project_id)) throw new CannotJudgeAgain("Runs on this project are paused. Resume them on the project's page, then judge it again.");
+  if (run.status === "queued" || run.status === "running") throw new CannotJudgeAgain("The run is still going. You can check it again once it has finished.");
+  if (runsHalted()) throw new CannotJudgeAgain("Trawler has paused hosted runs for now, so nothing can be checked again. Try again later.");
+  if (await projectPaused(tx, run.project_id)) throw new CannotJudgeAgain("Runs on this project are paused. Resume them on the project's page, then check it again.");
   const budget = run.paid_by === "trawler" ? null : await monthlyBudget(tx, orgId);
   const left = budgetLeft(budget);
   if (budget && (left <= 0 || affordableOutputTokens(left, run.completion_usd_per_mtok === null ? null : Number(run.completion_usd_per_mtok)) < 1)) throw new CannotJudgeAgain(budgetSpentMessage(budget));
@@ -401,11 +401,11 @@ export async function judgeAgain(tx: Tx, orgId: string, runId: string, findingKe
     .where("finding_key", "=", findingKey)
     .orderBy("position", "desc")
     .executeTakeFirst();
-  if (latest?.status === "queued" || latest?.status === "leased") throw new CannotJudgeAgain("It is already being judged again.");
+  if (latest?.status === "queued" || latest?.status === "leased") throw new CannotJudgeAgain("It is already being checked again.");
   const finding = await tx.selectFrom("findings").select("verdict").where("run_id", "=", runId).where("key", "=", findingKey).executeTakeFirst();
-  if (!latest || !finding || !gaveNoVerdict(latest, finding.verdict)) throw new CannotJudgeAgain("Only a defect whose judge gave no verdict can be judged again.");
-  if (await tx.selectFrom("finding_dismissals").select("run_id").where("run_id", "=", runId).where("finding_key", "=", findingKey).executeTakeFirst()) throw new CannotJudgeAgain("It is marked not a bug. Undo that to judge it again.");
-  if (capSpent(run)) throw new CannotJudgeAgain("This run has spent its cap, so it cannot be judged again.");
+  if (!latest || !finding || !gaveNoVerdict(latest, finding.verdict)) throw new CannotJudgeAgain("Only a defect whose two tries were never compared can be checked again.");
+  if (await tx.selectFrom("finding_dismissals").select("run_id").where("run_id", "=", runId).where("finding_key", "=", findingKey).executeTakeFirst()) throw new CannotJudgeAgain("It is marked not a bug. Undo that to check it again.");
+  if (capSpent(run)) throw new CannotJudgeAgain("This run has reached its spending limit, so it cannot be checked again.");
   const stored = run.paid_by === "trawler" ? null : await modelKey(tx, orgId, keys);
   if (run.paid_by !== "trawler" && (!stored || stored.provider !== run.provider || (run.provider === "custom" && stored.baseUrl !== run.provider_base_url))) {
     throw new CannotJudgeAgain("The workspace AI key was removed or changed since this run, so this run's model cannot be called. Start a new run instead.");

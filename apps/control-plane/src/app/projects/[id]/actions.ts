@@ -92,7 +92,7 @@ export async function startRunAction(_previous: StartState, form: FormData): Pro
   const modelId = onUs ? FIRST_RUN_ON_US.model : String(form.get("model") ?? "").trim();
   const budgetUsd = onUs ? FIRST_RUN_ON_US.budgetUsd : Number(form.get("budget"));
   if (!MODEL_ID.test(modelId)) return { error: "Choose a model or type its exact name." };
-  if (!Number.isFinite(budgetUsd) || budgetUsd < 0.1 || budgetUsd > 50) return { error: "Set a cap between $0.10 and $50." };
+  if (!Number.isFinite(budgetUsd) || budgetUsd < 0.1 || budgetUsd > 50) return { error: "Set a spending limit between $0.10 and $50." };
   const member = await signedInMember(await headers());
   if (!member) redirect("/sign-in");
   const { orgId } = member;

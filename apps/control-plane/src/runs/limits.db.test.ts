@@ -331,7 +331,7 @@ describe("pausing a project", () => {
     const w = await workspace();
     const run = await runWithFailedJudge(w);
     await withOrg(t.db, w.org, (tx) => pauseProject(tx, w.org, w.project, "u2"));
-    expect(await refusedWith(judgeAgainOf(w, run.id))).toBe("Runs on this project are paused. Resume them on the project's page, then judge it again.");
+    expect(await refusedWith(judgeAgainOf(w, run.id))).toBe("Runs on this project are paused. Resume them on the project's page, then check it again.");
   });
 
   test("a project paused behind the run's back stops it on its next events round-trip", async () => {
@@ -438,7 +438,7 @@ describe("a judge again and the limits", () => {
     const other = await workspace();
     const second = await runWithFailedJudge(other);
     vi.stubEnv("TRAWLER_HALT_RUNS", "1");
-    expect(await refusedWith(judgeAgainOf(other, second.id))).toBe("Trawler has paused hosted runs for now, so nothing can be judged again. Try again later.");
+    expect(await refusedWith(judgeAgainOf(other, second.id))).toBe("Trawler has paused hosted runs for now, so nothing can be checked again. Try again later.");
     vi.stubEnv("TRAWLER_HALT_RUNS", "0");
     await withOrg(t.db, other.org, (tx) => setMonthlyBudget(tx, other.org, 1, "u1"));
     await sql`insert into llm_usage (org_id, run_id, job_id, model, input_tokens, output_tokens, cost_usd)

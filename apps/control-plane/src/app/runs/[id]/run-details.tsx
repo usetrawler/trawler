@@ -8,9 +8,9 @@ import { viaClient } from "../../../runs/via.ts";
 import { type View, usd, plural, prLabel } from "./run-types.ts";
 
 function PullRequestSubject({ pr }: { pr: NonNullable<RunSummary["pullRequest"]> }) {
-  const label = `${pr.number ? `PR #${pr.number}` : "Pull request"}${pr.title ? ` · ${pr.title}` : ""}`;
+  const label = `${pr.number ? `PR #${pr.number}` : "Pull request"}${pr.title ? ` ${pr.title}` : ""}`;
   const href = webLink(pr.url);
-  const where = [pr.repository, pr.branch, pr.commit?.slice(0, 7)].filter(Boolean).join(" · ");
+  const where = [pr.repository, pr.branch, pr.commit?.slice(0, 7)].filter(Boolean).join(", ");
   return (
     <div className="flex flex-col gap-0.5">
       <p className="break-words">

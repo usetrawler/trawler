@@ -30,7 +30,7 @@ function headline(r: CommentInput): string {
   if (r.defects.confirmed === 0 && (r.peopleFailed ?? 0) > 0) return "Trawler could not finish testing this change";
   if (r.status === "stopped_budget") return "Trawler ran out of its budget before it finished testing this change";
   if (r.defects.confirmed === 0 && (r.unverified ?? 0) > 0) return `Trawler: ${count(r.unverified!, "report")} not verified before the run ended`;
-  if (r.defects.confirmed > 0) return `Trawler: ${count(r.defects.confirmed, "defect")} confirmed by replay`;
+  if (r.defects.confirmed > 0) return `Trawler: ${count(r.defects.confirmed, "defect")} confirmed`;
   if (r.leadFallback) return "Trawler could not plan for this change, so it ran the project's plan instead";
   if (r.coverage && r.goalsTotal > 0 && r.coverage.checked === 0 && r.coverage.notChecked.setup + r.coverage.notChecked.person > 0) return "Trawler could not reach this change";
   if (thinCoverage(checkedOf(r), r.goalsTotal)) return "Trawler could check only part of this change";
@@ -39,9 +39,9 @@ function headline(r: CommentInput): string {
 
 function budgetLine(r: CommentInput): string {
   const unverified = r.unverified ?? 0;
-  const confirmed = r.defects.confirmed > 0 ? ` ${count(r.defects.confirmed, "defect")} confirmed by replay so far.` : "";
-  const left = unverified > 0 ? ` ${count(unverified, "reported defect")} ${unverified === 1 ? "was" : "were"} not replayed or judged, so ${unverified === 1 ? "it is" : "they are"} not confirmed.` : "";
-  return `The run stopped at its cap, so this is not a clean result.${confirmed}${left} Raise the cap or run again to finish.`;
+  const confirmed = r.defects.confirmed > 0 ? ` ${count(r.defects.confirmed, "defect")} confirmed so far.` : "";
+  const left = unverified > 0 ? ` ${count(unverified, "reported defect")} ${unverified === 1 ? "was" : "were"} not checked by a second try, so ${unverified === 1 ? "it is" : "they are"} not confirmed.` : "";
+  return `The run stopped at its spending limit, so this is not a clean result.${confirmed}${left} Raise the limit or run again to finish.`;
 }
 
 function defectBlock(d: RunResult["confirmed"][number]): string {
@@ -74,11 +74,11 @@ export function renderComment(r: CommentInput): string {
   if (r.finished && r.status === "stopped_budget") sections.push(budgetLine(r));
   if (r.finished && r.confirmed.length > 0) sections.push(r.confirmed.map(defectBlock).join("\n\n"));
   if (r.finished && r.defects.confirmed === 0) {
-    const others = [r.defects.refuted > 0 ? `${count(r.defects.refuted, "report")} refuted on replay` : "", r.defects.inconclusive > 0 ? `${r.defects.inconclusive} inconclusive` : ""].filter(Boolean);
+    const others = [r.defects.refuted > 0 ? `${count(r.defects.refuted, "report")} ruled out by a second try` : "", r.defects.inconclusive > 0 ? `${r.defects.inconclusive} not settled` : ""].filter(Boolean);
     if (others.length > 0) sections.push(`Also reported: ${others.join(", ")}.`);
   }
   if (r.finished && (r.peopleFailed ?? 0) > 0) sections.push(`${count(r.peopleFailed!, "person", "people")} could not finish, for example because the model provider refused the key. See the report.`);
-  if (r.finished && r.status !== "stopped_budget" && (r.unverified ?? 0) > 0) sections.push(`${count(r.unverified!, "reported defect")} could not be verified by replay before the run ended, for example because its cap ran out. They are not confirmed; see the report.`);
+  if (r.finished && r.status !== "stopped_budget" && (r.unverified ?? 0) > 0) sections.push(`${count(r.unverified!, "reported defect")} could not be checked by a second try before the run ended, for example because its spending limit ran out. They are not confirmed; see the report.`);
   if (r.finished) sections.push(`${goalsLine(r)} Cost $${r.costUsd.toFixed(2)}.`);
   if (r.finished && thinCoverage(checkedOf(r), r.goalsTotal)) sections.push(unreachedBlock(r));
   sections.push(`[Full report](${r.reportUrl})`);

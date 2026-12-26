@@ -69,7 +69,7 @@ export function runsView(initial: RunList, host: Host, args: Record<string, unkn
         const row = el("button", { type: "button", class: "run-row card", "data-run": r.number },
           el("span", { class: "run-id mono" }, `#${r.number}`), statusPill(r.status),
           el("span", { class: "run-what" }, el("strong", {}, r.project.name), el("span", { class: "muted small" }, r.plan ?? shortDate(r.createdAt))),
-          el("span", { class: "run-goals" }, el("span", { class: "small" }, `${r.goalsReached}/${r.goalsTotal} goals`), meter(r.goalsReached, r.goalsTotal, goalTone(r.goalsReached, r.goalsTotal), "Goals reached")),
+          el("span", { class: "run-goals" }, el("span", { class: "small" }, `${r.goalsReached}/${r.goalsTotal} goals`), meter(r.goalsReached, r.goalsTotal, goalTone(r.goalsReached, r.goalsTotal), "Goals worked")),
           chip(`${r.confirmedDefects} ${r.confirmedDefects === 1 ? "defect" : "defects"}${r.hasUncheckedDefects ? " +" : ""}`, r.confirmedDefects > 0 ? "bad" : "ok"),
           el("span", { class: "run-cost small muted" }, money(r.costUsd)), icon("arrow", 15));
         row.onclick = () => void open(r.number);

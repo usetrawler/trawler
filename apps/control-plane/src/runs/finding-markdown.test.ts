@@ -29,13 +29,13 @@ test("an issue carries the title, what happened, numbered steps, what the replay
     "1. Open Invoices.",
     "2. Save.",
     "",
-    "### What the replay saw",
+    "### What the second try saw",
     "> The same 500 page.",
     "",
     "> I lost the whole invoice.",
     "> — Ana",
     "",
-    "Screen captures: [when reported](https://app.trawler.test/captures/r-1) · [where the replay ended](https://app.trawler.test/captures/p-2)",
+    "Screen captures: [when reported](https://app.trawler.test/captures/r-1) · [where the second try ended](https://app.trawler.test/captures/p-2)",
     "Found by Trawler in [Run 0007](https://app.trawler.test/runs/0007#finding-ana-f1)",
   ].join("\n"));
 });

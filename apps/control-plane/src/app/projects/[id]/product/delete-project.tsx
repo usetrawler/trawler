@@ -48,7 +48,7 @@ export function DeleteProject({ projectId, name, allowed }: { projectId: string;
         </>
       ) : (
         <div role="group" aria-labelledby="delete-confirm" onKeyDown={(e) => { if (e.key === "Escape") close(); }} className="flex flex-col items-start gap-3">
-          <p id="delete-confirm" className="text-sm break-words">Delete <strong className="font-medium">{name}</strong>? Its plans, people, test accounts, runs, findings and screen captures are deleted for good, and CI tokens and assistants tied to it stop working. This cannot be undone. Runs started today still count towards your daily limit.</p>
+          <p id="delete-confirm" className="text-sm break-words">Delete <strong className="font-medium">{name}</strong>? Its plans, people, test accounts, runs, defects and screen captures are deleted for good, and CI tokens and assistants tied to it stop working. This cannot be undone. Runs started today still count towards your daily limit.</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" aria-describedby="delete-confirm" aria-disabled={pending || undefined} onClick={remove} className={`${dangerButton} aria-disabled:cursor-wait`}>{pending ? "Deleting…" : "Delete for good"}</button>
             <button type="button" ref={keep} aria-disabled={pending || undefined} onClick={close} className="min-h-11 px-3 text-sm text-muted hover:text-ink aria-disabled:cursor-wait aria-disabled:opacity-60">Keep it</button>

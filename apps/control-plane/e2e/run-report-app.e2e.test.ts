@@ -121,13 +121,13 @@ afterAll(async () => {
 describe("the Trawler app in a real MCP Apps host", () => {
   test("a finished run shows hero, tiles and findings, and hostile text stays text", async () => {
     await mount("report", { run: runs.report!.number });
-    await expect.poll(() => frame.locator("h1").textContent()).toContain("defect confirmed by replay");
+    await expect.poll(() => frame.locator("h1").textContent()).toContain("defect confirmed");
     await expect.poll(() => frame.locator(".tiles").textContent()).toContain("Confirmed defects");
     await frame.locator(".fold summary").click();
     await shot("people");
     await frame.locator(".fold summary").click();
     expect(await frame.locator(".tiles").textContent()).toContain("1/");
-    const list = frame.getByRole("list", { name: "Findings" });
+    const list = frame.getByRole("list", { name: "What they reported" });
     await expect.poll(() => list.getByRole("button").count()).toBe(3);
     expect(await list.getByRole("button").first().textContent()).toContain(HOSTILE_TITLE);
     expect(await frame.locator('[data-part="list"] img, [data-part="list"] script').count()).toBe(0);
@@ -143,12 +143,12 @@ describe("the Trawler app in a real MCP Apps host", () => {
 
   test("findings are filtered from the keyboard, and one finding opens its evidence", async () => {
     await mount("report", { run: runs.report!.number });
-    const refuted = frame.getByRole("button", { name: /^Refuted 1$/ });
+    const refuted = frame.getByRole("button", { name: /^Ruled out 1$/ });
     await refuted.focus();
     await host.keyboard.press("Enter");
     await expect.poll(() => refuted.getAttribute("aria-pressed")).toBe("true");
-    expect(await frame.locator(":focus").textContent()).toContain("Refuted");
-    const list = frame.getByRole("list", { name: "Findings" });
+    expect(await frame.locator(":focus").textContent()).toContain("Ruled out");
+    const list = frame.getByRole("list", { name: "What they reported" });
     await expect.poll(() => list.getByRole("button").count()).toBe(1);
     expect(await list.textContent()).toContain("A typo on the button");
     await frame.getByRole("button", { name: /^All 3$/ }).click();
@@ -180,7 +180,7 @@ describe("the Trawler app in a real MCP Apps host", () => {
     await frame.getByRole("button", { name: /^Completed \d+$/ }).click();
     await expect.poll(() => frame.getByRole("button", { name: /^Completed \d+$/ }).getAttribute("aria-pressed")).toBe("true");
     await frame.locator(`[data-run="${runs.report!.number}"]`).click();
-    await expect.poll(() => frame.locator(".report h1").textContent()).toContain("defect confirmed by replay");
+    await expect.poll(() => frame.locator(".report h1").textContent()).toContain("defect confirmed");
     await frame.getByRole("button", { name: "Back" }).click();
     await expect.poll(() => frame.locator(".view.runs").count()).toBe(1);
     await mount("projects", {}, "list_projects");
@@ -243,7 +243,7 @@ describe("the Trawler app in a real MCP Apps host", () => {
 
   test("a failed evidence load says so beside the button and leaves the finding open, and focus stays on the button", async () => {
     await mount("report", { run: runs.report!.number });
-    const list = frame.getByRole("list", { name: "Findings" });
+    const list = frame.getByRole("list", { name: "What they reported" });
     await list.getByRole("button").first().click();
     const show = frame.getByRole("button", { name: /^Show: what Ana did, step by step$/ });
     failEvidence = true;
@@ -272,8 +272,8 @@ describe("the Trawler app in a real MCP Apps host", () => {
 
   test("a result for another run replaces everything of the first", async () => {
     await mount("report", { run: runs.report!.number });
-    const list = frame.getByRole("list", { name: "Findings" });
-    await frame.getByRole("button", { name: /^Refuted 1$/ }).click();
+    const list = frame.getByRole("list", { name: "What they reported" });
+    await frame.getByRole("button", { name: /^Ruled out 1$/ }).click();
     await frame.getByRole("button", { name: /^All 3$/ }).click();
     await list.getByRole("button").first().click();
     await expect.poll(() => frame.locator(".panel").count()).toBe(1);
@@ -288,10 +288,10 @@ describe("the Trawler app in a real MCP Apps host", () => {
     await asSystem(db.db, (tx) => tx.updateTable("runs").set({ status: "succeeded", finished_at: new Date() }).where("id", "=", runs.live!.id).execute());
     const run = await seedRun("running", [{ key: "ana:f0", title: "Flaky save", verdict: "inconclusive" }, { key: "ana:f1", title: "Solid defect", verdict: "confirmed" }]);
     await mount("ending", { run: run.number });
-    const inconclusive = frame.getByRole("button", { name: /^Inconclusive 1$/ });
+    const inconclusive = frame.getByRole("button", { name: /^Not settled 1$/ });
     await expect.poll(() => inconclusive.count()).toBe(1);
     await inconclusive.click();
-    await expect.poll(() => frame.getByRole("list", { name: "Findings" }).getByRole("button").count()).toBe(1);
+    await expect.poll(() => frame.getByRole("list", { name: "What they reported" }).getByRole("button").count()).toBe(1);
     await frame.locator('[data-role="open-link"]').focus();
     await asSystem(db.db, async (tx) => {
       await tx.updateTable("findings").set({ verdict: "confirmed" }).where("run_id", "=", run.id).where("key", "=", "ana:f0").execute();
@@ -299,7 +299,7 @@ describe("the Trawler app in a real MCP Apps host", () => {
     });
     await expect.poll(() => frame.locator(".eyebrow").textContent(), { timeout: 30_000 }).toContain("Complete");
     expect(await frame.locator(":focus").textContent()).toContain("Open in Trawler");
-    await expect.poll(() => frame.getByRole("list", { name: "Findings" }).getByRole("button").count()).toBe(2);
+    await expect.poll(() => frame.getByRole("list", { name: "What they reported" }).getByRole("button").count()).toBe(2);
     expect(await frame.locator('[data-part="filters"] [aria-pressed="true"]').textContent()).toContain("All");
   });
 

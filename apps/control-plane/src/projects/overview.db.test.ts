@@ -281,7 +281,7 @@ test("a run whose every defect's replay failed before any judge reads as not che
   const lineOf = async () => (await withOrg(t.db, org, (tx) => workspaceRuns(tx, org, { projectId: unchecked }))).runs[0]!;
   expect(await lineOf()).toMatchObject({ id: run.id, confirmed: 0, unchecked: true });
   expect((await withOrg(t.db, org, (tx) => workspaceProjects(tx, org))).find((p) => p.id === unchecked)!.lastRun).toMatchObject({ id: run.id, unchecked: true });
-  expect(runView((await withOrg(t.db, org, (tx) => runSummary(tx, org, run.id)))!).headline).toBe("None of the reported defects could be checked: every replay failed.");
+  expect(runView((await withOrg(t.db, org, (tx) => runSummary(tx, org, run.id)))!).headline).toBe("None of the reported defects could be checked: every second try failed.");
   await asSystem(t.db, (tx) => tx.insertInto("jobs").values({ org_id: org, run_id: run.id, kind: "judge", position: 102, finding_key: "ana:f1", status: "failed" }).execute());
   expect(await lineOf()).toMatchObject({ unchecked: false });
   expect(runView((await withOrg(t.db, org, (tx) => runSummary(tx, org, run.id)))!).headline).toBe("None of the reported defects was confirmed.");
@@ -296,7 +296,7 @@ test("a defect grouped under another is never replayed, and does not stop a run 
     await tx.insertInto("jobs").values({ org_id: org, run_id: run.id, kind: "replay", position: 100, finding_key: "ana:f0", status: "failed", error: "the provider refused the key" }).execute();
   });
   expect((await withOrg(t.db, org, (tx) => workspaceRuns(tx, org, { projectId: grouped }))).runs[0]).toMatchObject({ id: run.id, unchecked: true });
-  expect(runView((await withOrg(t.db, org, (tx) => runSummary(tx, org, run.id)))!).headline).toBe("None of the reported defects could be checked: every replay failed.");
+  expect(runView((await withOrg(t.db, org, (tx) => runSummary(tx, org, run.id)))!).headline).toBe("None of the reported defects could be checked: every second try failed.");
 });
 
 test("a run with no defects, or a defect whose replay has not failed, is not marked unchecked", async () => {

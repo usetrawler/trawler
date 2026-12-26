@@ -307,8 +307,8 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
                 </>
               ) : (
                 <>
-                  {personas.length} {personas.length === 1 ? "person" : "people"} · {steps} {steps === 1 ? "step" : "steps"}
-                  {problem ? "" : dirty || saving ? " · Saving…" : " · All changes saved"}
+                  {personas.length} {personas.length === 1 ? "person" : "people"}, {steps} {steps === 1 ? "step" : "steps"}
+                  {problem ? "" : dirty || saving ? ". Saving…" : ". All changes saved"}
                 </>
               )}
             </p>
@@ -330,7 +330,7 @@ export function PlanWorkspace({ projectId, planId, initialPersonas, initialGoals
                       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
                         <span className="font-medium break-words">{shown}</span>
                         <span className="text-sm text-muted">
-                          {own.length} {own.length === 1 ? "goal" : "goals"} · <span className={issue ? "text-bad" : undefined}>{issue ?? signInText(p, accounts)}</span>
+                          {own.length} {own.length === 1 ? "goal" : "goals"}, <span className={issue ? "text-bad" : undefined}>{issue ?? signInText(p, accounts)}</span>
                         </span>
                       </span>
                       <Icon name="chevron" className={`size-4 text-muted ${isOpen ? "rotate-180" : ""}`} />

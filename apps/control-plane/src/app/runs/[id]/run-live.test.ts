@@ -302,8 +302,8 @@ test("a defect whose replay failed is not judged, its row gives the reason, and 
   const error = `the browser failed 3 times in a row; last error: ${"x".repeat(300)}`;
   const html = render(summary({ ...finished, jobs: [...finished.jobs, job("replay", "failed", { finding_key: "x:d1", error })], findings: [finding("x:d1", "ana", { title: "Export is empty" })] }));
   const [row] = rows(html, "Not settled");
-  expect(text(row!.split("</summary>")[0]!)).toBe(`Export is empty high severity Ana The replay failed: ${error}`);
-  expect(text(row!.split("</summary>")[1]!)).toContain(`Why it is not settled: The replay failed: ${error}`);
+  expect(text(row!.split("</summary>")[0]!)).toBe(`Export is empty high severity Ana The second try failed: ${error}`);
+  expect(text(row!.split("</summary>")[1]!)).toContain(`Why it is not settled: The second try failed: ${error}`);
 });
 
 test("a finding shows the page it was reported on and the person's own words, and one reported before either existed shows neither", () => {
@@ -371,7 +371,7 @@ test("a run stopped by bot protection says which check blocked Trawler and where
   }
   expect(text(render(finished))).not.toContain("Bot protection");
   const captcha = text(render(summary({ ...finished, botProtection: { vendor: "reCAPTCHA", url: "https://app.acme.test/join", kind: "captcha" } })));
-  expect(captcha).toContain("A captcha stopped a replay reCAPTCHA guards a form at /join . Trawler's browser does not load captchas, so a replay that sent the form could not check its report, and that report is not confirmed.");
+  expect(captcha).toContain("A captcha stopped a second try reCAPTCHA guards a form at /join . Trawler's browser does not load captchas, so the second try could not send the form or check its report, and that report is not confirmed.");
   expect(captcha).toContain("turn the captcha off for this staging copy");
 });
 
@@ -507,14 +507,14 @@ test("a run from a pull request names the change under the verdict and keeps PR 
   const html = render(summary({ ...finished, pullRequest: pr }));
   const top = head(html);
   expect(text(top)).toContain("feat: a Free organisation holds ten members");
-  expect(text(activity(html))).toContain("acme/shop · bp-948/free-member-cap · a1b2c3d");
+  expect(text(activity(html))).toContain("acme/shop, bp-948/free-member-cap, a1b2c3d");
   expect(activity(html)).toContain('href="https://github.com/acme/shop/pull/593"');
   expect(top).not.toContain("PR #593");
 });
 
 test("the pull request subject links only to web addresses and is absent for other runs", () => {
   const unsafe = activity(render(summary({ ...finished, pullRequest: { number: 5, title: "t", url: "javascript:alert(1)", repository: null, branch: null, commit: null } })));
-  expect(text(unsafe)).toContain("PR #5 · t");
+  expect(text(unsafe)).toContain("PR #5 t");
   expect(unsafe).not.toMatch(/href="javascript:/);
   expect(unsafe).not.toContain("alert(1)");
   expect(text(head(render(finished)))).not.toContain("PR #");
@@ -549,7 +549,7 @@ test("a run skipped because nothing in the change shows in the UI says so in a s
   expect(html).toContain('id="run-findings" hidden=""');
   expect(html).toContain('id="run-timeline" hidden=""');
   expect(html).toMatch(/id="run-details" class="pt-7"/);
-  expect(text(activity(html))).toContain("Pull request PR #13 · chore: store amounts as grosze");
+  expect(text(activity(html))).toContain("Pull request PR #13 chore: store amounts as grosze");
 });
 
 test("the details list the cost, models, times, who started the run and how long it took", () => {

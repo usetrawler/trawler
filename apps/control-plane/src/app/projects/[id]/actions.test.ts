@@ -212,7 +212,7 @@ test("Start refuses before checking the key while a signing-in person has no acc
 test("key checks for new runs are limited to 30 per person and 60 per workspace in 10 minutes, and a refusal before the check does not count", async () => {
   const busy = (userId: string, orgId: string) => ({ userId, email: `${userId}@acme.test`, orgId, orgName: "Acme", role: "owner" });
   state.member = busy("busy-1", "org-busy");
-  for (let i = 0; i < 40; i++) expect(await startRunAction({}, startForm({ budget: "0" }))).toEqual({ error: "Set a cap between $0.10 and $50." });
+  for (let i = 0; i < 40; i++) expect(await startRunAction({}, startForm({ budget: "0" }))).toEqual({ error: "Set a spending limit between $0.10 and $50." });
   state.check = { ok: false, reason: "model" };
   for (let i = 0; i < 30; i++) expect(await startRunAction({}, startForm())).toEqual({ error: "This key cannot use deepseek/deepseek-v4.1-flash. Pick another model." });
   expect(await startRunAction({}, startForm())).toEqual({ error: "You have checked the AI key too often in the last 10 minutes. Try again in 10 minutes." });

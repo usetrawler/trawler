@@ -37,7 +37,7 @@ export async function judgeAgainAction(runId: string, findingKey: string): Promi
   const member = await signedInMember(await headers());
   if (!member) return { error: "Sign in again." };
   const { orgId } = member;
-  if (!UUID.test(runId) || typeof findingKey !== "string" || findingKey.length < 1 || findingKey.length > 200) return { error: "This finding cannot be judged again." };
+  if (!UUID.test(runId) || typeof findingKey !== "string" || findingKey.length < 1 || findingKey.length > 200) return { error: "This report cannot be checked again." };
   const refusal = betaRefusal(member.email);
   if (refusal) return { error: refusal };
   try {
@@ -46,7 +46,7 @@ export async function judgeAgainAction(runId: string, findingKey: string): Promi
   } catch (err) {
     if (err instanceof CannotJudgeAgain) return { error: err.message };
     await logError("judge again could not start", { orgId, runId, err });
-    return { error: "The judge could not be started. Try again." };
+    return { error: "The check could not be started. Try again." };
   }
 }
 
@@ -61,7 +61,7 @@ export async function dismissFindingAction(runId: string, findingKey: string, re
   const member = await signedInMember(await headers());
   if (!member) return { error: "Sign in again." };
   const { orgId } = member;
-  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This finding was not found." };
+  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This report was not found." };
   try {
     await withOrg(getDb(), orgId, (tx) => dismissFinding(tx, orgId, runId, findingKey, reason, member.userId));
     return {};
@@ -76,7 +76,7 @@ export async function undoDismissalAction(runId: string, findingKey: string): Pr
   const member = await signedInMember(await headers());
   if (!member) return { error: "Sign in again." };
   const { orgId } = member;
-  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This finding was not found." };
+  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This report was not found." };
   try {
     await withOrg(getDb(), orgId, (tx) => undoDismissal(tx, orgId, runId, findingKey));
     return {};

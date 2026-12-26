@@ -104,7 +104,7 @@ function findingItem(summary: RunSummary, group: FindingGroup, f: ReportFinding)
     key: f.key, group, kind: f.kind, severity: f.severity, verdict: f.verdict ?? null, person: f.personaName, goal: goalOf(summary, f.goalText),
     title: untrusted(`finding title, filed by ${f.personaName}`, f.title),
     evidence: [f.screenshots.reported, f.screenshots.replayed].filter(Boolean).length,
-    ...("reason" in f ? { reason: untrusted("why the finding could not be judged", (f as ReportFinding & { reason: string }).reason) } : {}),
+    ...("reason" in f ? { reason: untrusted("why the two tries could not be compared", (f as ReportFinding & { reason: string }).reason) } : {}),
   };
 }
 
@@ -148,7 +148,7 @@ export function findingDetail(summary: RunSummary, key: string) {
       const replay = f.replay as { observed?: string; completed?: boolean } | null;
       const evidence: EvidenceRef[] = [
         ...(source.screenshots.reported ? [{ ref: `shot:${source.screenshots.reported}`, kind: "screenshot" as const, label: `the page when ${who} reported it` }] : []),
-        ...(source.screenshots.replayed ? [{ ref: `shot:${source.screenshots.replayed}`, kind: "screenshot" as const, label: "where the replay ended" }] : []),
+        ...(source.screenshots.replayed ? [{ ref: `shot:${source.screenshots.replayed}`, kind: "screenshot" as const, label: "where the second try ended" }] : []),
         { ref: `trail:${personaOfKey}`, kind: "trail" as const, label: `what ${who} did, step by step` },
       ];
       return {
@@ -159,7 +159,7 @@ export function findingDetail(summary: RunSummary, key: string) {
         reproduction: untrusted(`steps ${who} followed`, (source.reproduction as string[]).map((step, i) => `${i + 1}. ${step}`).join("\n")),
         quote: source.quote ? untrusted(`text of the page quoted by ${who}`, source.quote) : null,
         page: source.page ? untrusted("address of the page", source.page) : null,
-        replay: replay ? { completed: replay.completed ?? null, observed: replay.observed ? untrusted("what the replaying agent saw", replay.observed) : null } : null,
+        replay: replay ? { completed: replay.completed ?? null, observed: replay.observed ? untrusted("what the second try saw", replay.observed) : null } : null,
         sameReports: f.sameReports.map((s) => ({ key: s.key, title: untrusted(`finding title, filed by ${s.personaName}`, s.title) })),
         dismissal: "dismissal" in f && f.dismissal ? { reason: untrusted("why this finding was marked not a bug", f.dismissal.reason), by: f.dismissal.userId === TRAWLER ? "Trawler" : "a member of the workspace", at: iso(f.dismissal.at) } : null,
         evidence,
@@ -279,7 +279,7 @@ export function compareRuns(first: RunSummary, second: RunSummary) {
       onlyInHead: capped(inHead.filter((f) => !matched.has(f.key) && !reportedHeadGroups.has(f.groupKey)).map((f) => ({ key: f.key, verdict: f.verdict, title: untrusted("finding title", f.title), goal: goalOf(head, f.goalText) }))),
     },
     caveats: [
-      "Findings are matched by the wording of their title and the text of their goal, across confirmed, refuted, unchecked, friction and dismissed reports. Different wording of the same defect shows up as one finding only in the base run and one only in the head run.",
+      "Findings are matched by the wording of their title and the text of their goal, across confirmed, ruled out, unsettled, rough-edge and dismissed reports. Different wording of the same defect shows up as one finding only in the base run and one only in the head run.",
       "A defect that is not reported in the head run is not proven fixed, even when its goal was reached there (goalInHead): reaching the goal says the check ran, not that the defect is gone.",
       "Goals are matched by person and goal text. A goal with no outcome is not tested, which is different from failed.",
       ...(plansDiffer ? ["These runs followed different plans, so goals and findings may not be comparable."] : []),

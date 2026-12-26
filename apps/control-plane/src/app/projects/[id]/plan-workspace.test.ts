@@ -20,12 +20,12 @@ describe("PlanWorkspace", () => {
     const html = render([kwame, { ...ama, signsIn: true }], accounts);
     const rows = [...html.matchAll(/<button type="button" aria-expanded="(true|false)" aria-controls="person-(\w+)"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => [m[2], m[1], m[3]!.replace(/<[^>]+>/g, "")]);
     expect(rows).toEqual([
-      ["kwame", "false", "Kwame1 goal · signs in as kwame@acme.test"],
-      ["ama", "true", "Ama1 goal · needs a test account"],
+      ["kwame", "false", "Kwame1 goal, signs in as kwame@acme.test"],
+      ["ama", "true", "Ama1 goal, needs a test account"],
     ]);
     expect(html).toMatch(/<div id="person-kwame" hidden=""/);
     expect(html).toMatch(/<div id="person-ama" class=/);
-    expect(html).toMatch(/· <span class="text-bad">needs a test account<\/span>/);
+    expect(html).toMatch(/, <span class="text-bad">needs a test account<\/span>/);
     expect(render([ama, kwame], accounts)).toMatch(/aria-expanded="true" aria-controls="person-ama"/);
     expect(render([{ ...ama, name: "" }], [])).toContain(">Person 1</span>");
     const noBrief = render([kwame, { ...ama, brief: " " }], accounts);
@@ -33,7 +33,7 @@ describe("PlanWorkspace", () => {
   });
 
   it("says how many people and steps the plan has next to whether it is saved", () => {
-    expect(render([ama, kwame], accounts)).toMatch(/aria-live="polite"[^>]*>2 people · 2 steps · All changes saved<\/p>/);
+    expect(render([ama, kwame], accounts)).toMatch(/aria-live="polite"[^>]*>2 people, 2 steps. All changes saved<\/p>/);
   });
 
   it("shows who goes when across people, marks each new turn, and hides it for a single person", () => {

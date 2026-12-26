@@ -34,17 +34,17 @@ function stage(jobs: Job[], runLive: boolean): StageState {
 
 function replayFailedBecause(job: Job): string {
   const detail = job.error ?? "no reason was recorded";
-  return isModelFault(job, detail) ? `The replay hit a model error: ${detail}` : `The replay failed: ${detail}`;
+  return isModelFault(job, detail) ? `The second try hit a model error: ${detail}` : `The second try failed: ${detail}`;
 }
 
 function notJudgedReason(f: Finding, runLive: boolean, failedReplay: Job | undefined, grouping: boolean, soleDefect: boolean): string {
   if (failedReplay) return replayFailedBecause(failedReplay);
-  if (grouping && f.filedAs !== "friction") return soleDefect ? "Checking it against the findings marked not a bug." : "Checking whether others found the same defect.";
+  if (grouping && f.filedAs !== "friction") return soleDefect ? "Checking it against the reports marked not a bug." : "Checking whether others found the same defect.";
   const replay = f.replay as { completed: boolean; blockedAt: number | null } | null;
-  if (replay && !replay.completed && replay.blockedAt === null) return "The fresh agent could not follow the steps far enough to report.";
-  if (replay) return runLive ? "Waiting for the judge." : "The run ended before it was judged.";
-  if (runLive) return "Waiting for its replay.";
-  return "The run ended before it was replayed.";
+  if (replay && !replay.completed && replay.blockedAt === null) return "The second try could not follow the steps far enough to tell.";
+  if (replay) return runLive ? "Waiting for the two tries to be compared." : "The run ended before the two tries were compared.";
+  if (runLive) return "Waiting for its second try.";
+  return "The run ended before its second try.";
 }
 
 export function gaveNoVerdict(job: { status: string; stopped_by: string | null; requested: boolean }, verdict: string | null): boolean {
@@ -58,9 +58,9 @@ function whyNotJudged(job: Job, runStatus: string, cancelReason: CancelReason | 
     const detail = job.error ?? "no reason was recorded";
     return isModelFault(job, detail) ? `Model error: ${detail}` : `Failed: ${detail}`;
   }
-  if (capSpent) return "The run's cap ran out before the judge answered.";
-  if (runStatus === "cancelled" && !job.requested) return cancelReason === "key_removed" ? "The AI key was removed before the judge answered." : "The run was stopped before the judge answered.";
-  return job.error ? `Stopped: ${job.error}` : "The model call was refused before the judge answered.";
+  if (capSpent) return "The spending limit ran out before the two tries were compared.";
+  if (runStatus === "cancelled" && !job.requested) return cancelReason === "key_removed" ? "The AI key was removed before the two tries were compared." : "The run was stopped before the two tries were compared.";
+  return job.error ? `Stopped: ${job.error}` : "The model call was refused before the two tries were compared.";
 }
 
 const SEVERITY_RANK: Record<string, number> = { low: 0, medium: 1, high: 2 };
@@ -135,7 +135,7 @@ export function runView(s: RunSummary) {
     refuted: settled.filter((f) => f.verdict === "refuted").map(withPersona),
     couldNotJudge: unsettled.map((f) => ({
       ...withPersona(f),
-      reason: judgingAgain(f) ? "Judging again…" : whyNotJudged(lastJudge(f)!, s.status, s.cancelReason, capSpent),
+      reason: judgingAgain(f) ? "Comparing again…" : whyNotJudged(lastJudge(f)!, s.status, s.cancelReason, capSpent),
       action: (judgingAgain(f) ? "judging" : live ? "after_run" : capSpent ? "cap_spent" : "judge_again") as JudgeAgainState,
     })),
     notJudged: settled.filter((f) => !f.verdict).map((f) => ({ ...withPersona(f), reason: notJudgedReason(f, live, failedReplay(f), grouping, defects.filter((d) => d.filedAs !== "friction").length === 1) })),
@@ -181,9 +181,9 @@ function headline(s: RunSummary, confirmed: number, defects: number, replaysAllF
   if (status === "cancelled" && cancelReason === "stopped_over_mcp" && s.stoppedVia) return `Stopped by ${s.stoppedVia.client} for ${s.stoppedVia.person} over MCP.`;
   if (status === "cancelled") return STOPPED_BECAUSE[cancelReason ?? "stopped"];
   if (status === "failed") return failedHeadline(s);
-  const prefix = status === "stopped_budget" ? "Stopped at the cap. " : "";
-  if (confirmed > 0) return `${prefix}${confirmed} ${confirmed === 1 ? "defect" : "defects"} confirmed by replay.`;
-  if (replaysAllFailed) return `${prefix}None of the reported defects could be checked: every replay failed.`;
+  const prefix = status === "stopped_budget" ? "Stopped at the spending limit. " : "";
+  if (confirmed > 0) return `${prefix}${confirmed} ${confirmed === 1 ? "defect" : "defects"} confirmed.`;
+  if (replaysAllFailed) return `${prefix}None of the reported defects could be checked: every second try failed.`;
   if (defects > 0) return `${prefix}None of the reported defects was confirmed.`;
   if (defectsDismissed) return `${prefix}Every reported defect was marked not a bug.`;
   if (thinCoverage(coverage.checked, coverage.total)) return `${prefix}No defects found, but only ${coverage.checked} of ${coverage.total} ${coverage.total === 1 ? "goal was" : "goals were"} checked (not checked: ${notCheckedParts(coverage).join(", ")}), so this run cannot say the change works.`;

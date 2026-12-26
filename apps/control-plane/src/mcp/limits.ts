@@ -71,12 +71,12 @@ export function refusalFor(runs: WindowRun[], limit: SpendLimit, capUsd: number)
     return new SpendLimitReached("runs", `This connection may start ${limit.runsPerDay} ${limit.runsPerDay === 1 ? "run" : "runs"} in ${WINDOW_HOURS} hours and has started ${usage.runs}. A start frees up at ${usage.runsFreeAt!.toISOString()}. You can raise the limit by connecting again.`);
   }
   if (capUsd > limit.spendUsdPerDay) {
-    return new SpendLimitReached("cap", `A run with a cap of ${usd(capUsd)} cannot fit this connection's limit of ${usd(limit.spendUsdPerDay)} in ${WINDOW_HOURS} hours. Start it with a lower cap.`);
+    return new SpendLimitReached("cap", `A run with a spending limit of ${usd(capUsd)} cannot fit this connection's limit of ${usd(limit.spendUsdPerDay)} in ${WINDOW_HOURS} hours. Start it with a lower one.`);
   }
   const left = limit.spendUsdPerDay - usage.spentUsd;
   if (capUsd > left + 1e-9) {
     const freeAt = usage.spendFreeAt(capUsd - left);
-    return new SpendLimitReached("spend", `This connection's limit is ${usd(limit.spendUsdPerDay)} in ${WINDOW_HOURS} hours and ${usd(Math.max(0, left))} is left, so a run with a cap of ${usd(capUsd)} does not fit.${freeAt ? ` Enough frees up at ${freeAt.toISOString()}.` : ""} Start it with a lower cap or wait.`);
+    return new SpendLimitReached("spend", `This connection's limit is ${usd(limit.spendUsdPerDay)} in ${WINDOW_HOURS} hours and ${usd(Math.max(0, left))} is left, so a run with a spending limit of ${usd(capUsd)} does not fit.${freeAt ? ` Enough frees up at ${freeAt.toISOString()}.` : ""} Start it with a lower one, or wait.`);
   }
   return null;
 }

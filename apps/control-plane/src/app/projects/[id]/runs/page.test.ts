@@ -148,11 +148,11 @@ test("a plan of the project narrows the runs and their counts, a plan it does no
 test("pull request plans are offered with the plans, the newest few always and an older one when it is the one asked for", async () => {
   state.prPlans = Array.from({ length: 10 }, (_, i) => ({ id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, "0")}`, name: `PR #${600 - i}`, version: 2 }));
   const html = renderToStaticMarkup(await open(ID));
-  expect(html).toContain("PR #600 · v2");
-  expect(html).toContain("PR #593 · v2");
+  expect(html).toContain("PR #600 v2");
+  expect(html).toContain("PR #593 v2");
   expect(html).not.toContain("PR #592");
   const old = state.prPlans[9]!;
   const asked = renderToStaticMarkup(await open(ID, { plan: old.id }));
   expect(state.asked.at(-1)).toMatchObject({ planId: old.id });
-  expect(asked).toContain("PR #591 · v2");
+  expect(asked).toContain("PR #591 v2");
 });

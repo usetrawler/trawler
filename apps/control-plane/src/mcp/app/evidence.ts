@@ -54,7 +54,7 @@ export function findingPanel(d: Detail, store: EvidenceStore, attrs: Record<stri
     section("How to reproduce it", untrustedBlock(d.reproduction)),
     d.quote && section("Quoted from the page", untrustedBlock(d.quote)),
     d.page && section("Page", untrustedBlock(d.page, "p")),
-    d.replay && section(d.replay.completed === false ? "Replay (did not finish)" : "Replay", d.replay.observed ? untrustedBlock(d.replay.observed) : el("p", { class: "muted" }, "The replay saw nothing to report.")),
+    d.replay && section(d.replay.completed === false ? "Second try (did not finish)" : "Second try", d.replay.observed ? untrustedBlock(d.replay.observed) : el("p", { class: "muted" }, "The second try saw nothing to report.")),
     d.dismissal && section(`Marked not a bug by ${d.dismissal.by}`, untrustedBlock(d.dismissal.reason, "p")),
     d.sameReports.length > 0 && section("Reported the same way", el("ul", { class: "plain" }, ...d.sameReports.map((s) => el("li", {}, s.title.text)))),
   );

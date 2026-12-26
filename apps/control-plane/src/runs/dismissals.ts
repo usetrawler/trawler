@@ -21,9 +21,9 @@ export async function dismissFinding(tx: Tx, orgId: string, runId: string, findi
   const run = await tx.selectFrom("runs").select("status").where("id", "=", runId).where("org_id", "=", orgId).forUpdate().executeTakeFirst();
   if (!run) throw new CannotDismiss("This run was not found.");
   const working = await tx.selectFrom("jobs").select("id").where("run_id", "=", runId).where("status", "in", ["queued", "leased"]).executeTakeFirst();
-  if (isLive(run.status) || working) throw new CannotDismiss("Trawler is still working on this run. You can mark a finding not a bug once it has finished.");
+  if (isLive(run.status) || working) throw new CannotDismiss("Trawler is still working on this run. You can mark a report not a bug once it has finished.");
   const finding = await tx.selectFrom("findings").select("same_as").where("run_id", "=", runId).where("key", "=", findingKey).executeTakeFirst();
-  if (!finding || finding.same_as !== null) throw new CannotDismiss("This finding was not found.");
+  if (!finding || finding.same_as !== null) throw new CannotDismiss("This report was not found.");
   const added = await tx
     .insertInto("finding_dismissals")
     .values({ org_id: orgId, run_id: runId, finding_key: findingKey, reason, dismissed_by: userId })
