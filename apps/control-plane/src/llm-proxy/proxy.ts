@@ -180,7 +180,7 @@ async function proxied(req: Request, deps: ProxyDeps, call: LlmCall): Promise<Re
     parsed = null;
   }
   const error = providerError(parsed);
-  if (upstream.status === 401 || saysTheKeyIsInvalid(upstream.status, error) || (upstream.status === 403 && !refusedTheContent(error))) {
+  if (upstream.status === 401 || saysTheKeyIsInvalid(upstream.status, error) || (upstream.status === 403 && !refusedTheContent(error) && !call.standIns.includes(request.model))) {
     if (call.paidBy !== "trawler") return failure(402, KEY_REFUSED);
     await logError("the provider refused Trawler's model key", { orgId: call.orgId, runId: call.runId, status: upstream.status });
     return failure(402, TRAWLER_KEY_REFUSED);

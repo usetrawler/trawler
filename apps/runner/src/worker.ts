@@ -1,6 +1,6 @@
 import type { LanguageModel } from "ai";
 import { z } from "zod";
-import { type Browser, Budget, checkAccount, groupDefects, judge, triageFindings, MIN_SECRET_LENGTH, runReplay, runRoleSession, type Screenshot, SecretScrubber, type TeamChannel } from "@usetrawler/core";
+import { type Browser, Budget, checkAccount, groupDefects, judge, triageFindings, MIN_SECRET_LENGTH, modelWithStandIn, runReplay, runRoleSession, type Screenshot, SecretScrubber, type TeamChannel } from "@usetrawler/core";
 import { withProvidedAccounts } from "./provided-accounts.ts";
 import { blockedRequest } from "./blocked-request.ts";
 import {
@@ -284,12 +284,13 @@ async function withBrowser<T>(deps: WorkerDeps, config: ProjectConfig, scrubber:
 
 async function run(deps: WorkerDeps, job: JobAssignment, events: JobEvents, budget: Budget, scrubber: SecretScrubber, screenshots: Screenshots): Promise<JobCompletion> {
   const { config } = job;
+  const modelFor = (modelId: string) => modelWithStandIn(modelId, (id) => deps.model(id, job.token));
   if (job.kind === "account_check") {
     if (!job.accountRef) throw new Error("the account check names no account");
     const accountRef = job.accountRef;
     const { signIn, usage, stoppedBy, error } = await withBrowser(deps, config, scrubber, events, job.jobId, (b) =>
       checkAccount({
-        model: deps.model(job.agentModel, job.token), modelId: job.agentModel, project: config, accountRef,
+        model: modelFor(job.agentModel), modelId: job.agentModel, project: config, accountRef,
         browserTools: b.tools, fillField: b.fillField, scrubber, budget, maxSteps: job.maxSteps, emit: events.emit,
       }),
     );
@@ -301,7 +302,7 @@ async function run(deps: WorkerDeps, job: JobAssignment, events: JobEvents, budg
     let n = 0;
     const { result, usage } = await withBrowser(deps, config, scrubber, events, job.jobId, (b) =>
       runRoleSession({
-        model: deps.model(job.agentModel, job.token), modelId: job.agentModel, persona, project: config, browserTools: b.tools, fillField: b.fillField, accountForm: b.accountForm?.bind(b),
+        model: modelFor(job.agentModel), modelId: job.agentModel, persona, project: config, browserTools: b.tools, fillField: b.fillField, accountForm: b.accountForm?.bind(b),
         scrubber, budget, maxSteps: job.maxSteps, emit: events.emit, newFindingId: () => (job.turn ? `t${job.turn}f${++n}` : `f${++n}`),
         screenshot: () => b.screenshot(), keepScreenshot: screenshots.keep, pageUrl: () => b.pageUrl(), botProtection: () => b.botProtection?.() ?? null,
         goalIds: job.goalIds, story: job.story, signUpSeed: job.signUpSeed, returning: job.returning, notBugs: job.notBugs, look: deps.look?.(config.targetUrl),
@@ -312,12 +313,12 @@ async function run(deps: WorkerDeps, job: JobAssignment, events: JobEvents, budg
   }
   if (job.kind === "group") {
     if (!job.defects) throw new Error("the group job names no defects");
-    const { groups, knownNotBugs, usage, stoppedBy, error } = await groupDefects({ model: deps.model(job.judgeModel, job.token), modelId: job.judgeModel, defects: job.defects, notBugs: job.notBugs, scrubber, budget, emit: events.emit });
+    const { groups, knownNotBugs, usage, stoppedBy, error } = await groupDefects({ model: modelFor(job.judgeModel), modelId: job.judgeModel, defects: job.defects, notBugs: job.notBugs, scrubber, budget, emit: events.emit });
     return { usage, stoppedBy, ...(groups ? { groups } : {}), ...(knownNotBugs.length > 0 ? { knownNotBugs } : {}), ...(error ? { error: clip(error) } : {}) };
   }
   if (job.kind === "triage") {
     if (!job.defects || !config.setup) throw new Error("the triage job names no findings or no setup");
-    const { knownLimits, usage, stoppedBy, error } = await triageFindings({ model: deps.model(job.judgeModel, job.token), modelId: job.judgeModel, defects: job.defects, setup: config.setup, brief: config.brief, scrubber, budget, emit: events.emit });
+    const { knownLimits, usage, stoppedBy, error } = await triageFindings({ model: modelFor(job.judgeModel), modelId: job.judgeModel, defects: job.defects, setup: config.setup, brief: config.brief, scrubber, budget, emit: events.emit });
     return { usage, stoppedBy, ...(knownLimits.length > 0 ? { knownLimits } : {}), ...(error ? { error: clip(error) } : {}) };
   }
   if (!job.finding) throw new Error("the job has no finding");
@@ -325,7 +326,7 @@ async function run(deps: WorkerDeps, job: JobAssignment, events: JobEvents, budg
   if (job.kind === "replay") {
     const { observation, usage } = await withBrowser(deps, config, scrubber, events, job.jobId, (b) =>
       runReplay({
-        model: deps.model(job.agentModel, job.token), modelId: job.agentModel, finding, project: config, accountRef: job.accountRef,
+        model: modelFor(job.agentModel), modelId: job.agentModel, finding, project: config, accountRef: job.accountRef,
         browserTools: b.tools, fillField: b.fillField, scrubber, budget, maxSteps: job.maxSteps, emit: events.emit,
         screenshot: () => b.screenshot(), keepScreenshot: screenshots.keep, botProtection: () => b.botProtection?.() ?? null, captcha: () => b.captcha?.() ?? null, look: deps.look?.(config.targetUrl),
         openBrowser: () => deps.openBrowser(config, { scrubber, onBlocked: (url, cause) => events.emit(scrubber.scrub(blockedRequest(job.jobId, url, cause))) }),
@@ -334,7 +335,7 @@ async function run(deps: WorkerDeps, job: JobAssignment, events: JobEvents, budg
     return { usage, stoppedBy: events.finished?.stoppedBy ?? "error", observation, ...(events.finished?.error ? { error: clip(events.finished.error) } : {}) };
   }
   if (!job.observation) throw new Error("the judge job has no observation");
-  const { usage } = await judge({ model: deps.model(job.judgeModel, job.token), modelId: job.judgeModel, finding, observation: job.observation, brief: config.brief, scrubber, budget, emit: events.emit });
+  const { usage } = await judge({ model: modelFor(job.judgeModel), modelId: job.judgeModel, finding, observation: job.observation, brief: config.brief, scrubber, budget, emit: events.emit });
   return { usage, stoppedBy: events.finished?.stoppedBy ?? "done", ...(events.finished?.error ? { error: clip(events.finished.error) } : {}) };
 }
 

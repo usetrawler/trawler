@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { sql } from "kysely";
 import { z } from "zod";
-import { MAX_CHANNEL_MESSAGES, MAX_NOT_BUG_REASON, DefectGroupsSchema, FindingSchema, JobCompletionSchema, JobUsageSchema, MAX_GROUPED_DEFECTS, settleGroups, JobStopReasonSchema, ReplayObservationSchema, RunEventSchema, SignInCheckSchema, ACCOUNT_CHECK_STEPS, providedAccountRef, trimStory, turnsOf, type ChannelMessage, type DefectToGroup, type Finding, type JobStopReason, type JobUsage, type NotABug, type ProjectConfig, type ReplayObservation, type RunEvent, type SignInCheck, type StoryEntry, type Turn } from "@usetrawler/protocol";
+import { standInFor, MAX_CHANNEL_MESSAGES, MAX_NOT_BUG_REASON, DefectGroupsSchema, FindingSchema, JobCompletionSchema, JobUsageSchema, MAX_GROUPED_DEFECTS, settleGroups, JobStopReasonSchema, ReplayObservationSchema, RunEventSchema, SignInCheckSchema, ACCOUNT_CHECK_STEPS, providedAccountRef, trimStory, turnsBuiltOn, turnsOf, type ChannelMessage, type DefectToGroup, type Finding, type JobStopReason, type JobUsage, type NotABug, type ProjectConfig, type ReplayObservation, type RunEvent, type SignInCheck, type StoryEntry, type Turn } from "@usetrawler/protocol";
 import type { Database } from "../db/index.ts";
 import { asSystem, type Tx } from "../db/tenancy.ts";
 import type { Keyring } from "../lib/secrets.ts";
@@ -581,6 +581,7 @@ export interface LlmCall {
   runId: string;
   jobId: string;
   models: string[];
+  standIns: string[];
   provider: Provider;
   providerBaseUrl: string | null;
   price: Price | null;
@@ -608,7 +609,9 @@ export async function llmCallFor(db: Database, token: string): Promise<LlmCall> 
     if (remainingUsd <= 0 || (remainingTokens !== null && remainingTokens <= 0)) return { refused: "the run has spent its budget" };
     const firstOnUs = run.paid_by === "trawler" && !!(await tx.updateTable("first_runs_on_us").set({ model_called_at: sql<Date>`now()` }).where("run_id", "=", job.run_id).where("model_called_at", "is", null).returning("run_id").executeTakeFirst());
     await tx.updateTable("jobs").set({ lease_until: sql<Date>`now() + make_interval(mins => ${LEASE_MINUTES})` }).where("id", "=", job.id).execute();
-    return { orgId: job.org_id, paidBy: run.paid_by as PaidBy, firstOnUs, runId: job.run_id, jobId: job.id, models: [...new Set([run.agent_model, run.judge_model])], provider: run.provider as Provider, providerBaseUrl: run.provider_base_url,
+    const chosen = [...new Set([run.agent_model, run.judge_model])];
+    const standIns = [...new Set(chosen.flatMap((model) => standInFor(model) ?? []))].filter((model) => !chosen.includes(model));
+    return { orgId: job.org_id, paidBy: run.paid_by as PaidBy, firstOnUs, runId: job.run_id, jobId: job.id, models: [...chosen, ...standIns], standIns, provider: run.provider as Provider, providerBaseUrl: run.provider_base_url,
       price: run.prompt_usd_per_mtok === null || run.completion_usd_per_mtok === null ? null : { promptUsdPerMtok: Number(run.prompt_usd_per_mtok), completionUsdPerMtok: Number(run.completion_usd_per_mtok) },
       remainingUsd, remainingTokens };
   });
@@ -718,6 +721,8 @@ async function skipTurnsAfterFailed(tx: Tx, job: { id: string; run_id: string })
   if (!failed.sign_up_seed || failed.conversation) return;
   const snapshot = failed.config_snapshot as unknown as ConfigSnapshot;
   if (!Array.isArray(snapshot.goals) || !Array.isArray(snapshot.personas) || turnsOf(snapshot).length <= snapshot.personas.length) return;
+  const lost = turnsBuiltOn(snapshot, failed.position);
+  if (lost.length === 0) return;
   const name = snapshot.personas.find((p) => p.id === failed.persona_key)?.name ?? failed.persona_key;
   const note = `not started: the turn of ${name} ended in an error, so this turn would have built on what never happened`;
   const later = await tx
@@ -726,7 +731,7 @@ async function skipTurnsAfterFailed(tx: Tx, job: { id: string; run_id: string })
     .where("run_id", "=", job.run_id)
     .where("kind", "=", "role_session")
     .where("status", "=", "queued")
-    .where("position", ">", failed.position)
+    .where("position", "in", lost)
     .returning(["org_id", "position", "persona_key"])
     .execute();
   const outcomes = later.flatMap((j) => (turnsOf(snapshot)[j.position]?.goalIds ?? []).map((goal) => ({ org_id: j.org_id, run_id: job.run_id, persona_key: j.persona_key!, goal, status: "not_attempted", note })));

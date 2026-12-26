@@ -1,3 +1,4 @@
+import { TOGETHER } from "@usetrawler/core";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RunEventSchema, type Finding, type Goal, type JobUsage, type ReplayObservation, type RoleResult, type RunEvent, type RunEventInput, type Verdict } from "@usetrawler/protocol";
@@ -21,6 +22,7 @@ export interface RunSummary {
   people?: Record<string, string>;
   browserFailures?: Array<{ jobId: string; url: string; cause: string }>;
   secondRound?: { goals: Goal[]; passedBy: string[]; sessions: Array<{ persona: string; stoppedBy: string; error?: string }>; error?: string };
+  together?: { stoppedBy: string; error?: string };
 }
 
 export class RunDir {
@@ -86,6 +88,12 @@ function secondRound(round: RunSummary["secondRound"], people: Record<string, st
   return `\n## Second round\n\nGoals written after the first round, from the pages the people saw, to try what they walked past.\n\n${passedBy}${goals}\n${cutShort ? `\n${cutShort}\n` : ""}`;
 }
 
+function together(round: RunSummary["together"]): string {
+  if (!round) return "";
+  const cutShort = round.stoppedBy === "finish" || round.stoppedBy === "max_steps" ? "" : `\n\nThis session was stopped by ${round.stoppedBy}${round.error ? `: ${oneLine(round.error)}` : ""}`;
+  return `\n## All together\n\nAfter their own sessions one lead played everybody at once, each in their own browser, to find what breaks between them. Its findings have the goal "${TOGETHER}" and name who does each step.${cutShort}\n`;
+}
+
 function describe(f: Located, people: Record<string, string>, secondRoundGoals: Set<string>, same: Located[], replay?: ReplayObservation, replayError?: string, judgeError?: string): string {
   const who = (i: number) => (f.by && f.by.length === f.reproduction.length ? `${oneLine(people[f.by[i]!] ?? f.by[i]!)}: ` : "");
   const steps = f.reproduction.map((step, i) => `${i + 1}. ${who(i)}${oneLine(step)}`).join("\n");
@@ -101,6 +109,12 @@ function describe(f: Located, people: Record<string, string>, secondRoundGoals: 
   const said = f.quote ? `\n\n> ${oneLine(f.quote)}` : "";
   const also = same.length > 0 ? `\n\nAlso reported, as the same defect:\n${same.map((o) => `- ${oneLine(people[o.persona] ?? o.persona)} / ${oneLine(o.goal)}: ${oneLine(o.title)}`).join("\n")}` : "";
   return `### ${oneLine(f.title)}\n${f.kind}, ${f.severity}, ${oneLine(f.persona)} / ${oneLine(f.goal)}${secondRoundGoals.has(f.goal) ? ", second round" : ""}${page}\n\n${oneLine(f.observed)}${said}\n\n${steps}${also}${replayed}${judged}\n`;
+}
+
+function standIns(s: RunSummary): string {
+  const asked = (jobId: string) => (/^(judge:|group$)/.test(jobId) ? s.judgeModel : s.agentModel);
+  const replaced = s.jobs.filter((j) => j.model !== asked(j.jobId));
+  return replaced.length === 0 ? "" : `\n${replaced.map((j) => `${asked(j.jobId)} declined part of ${j.jobId}, so ${j.model} took over there.`).join("\n")}\n`;
 }
 
 export function renderReport(s: RunSummary): string {
@@ -125,7 +139,7 @@ ${s.refusedAccount ? `\n**Stopped before anyone started:** ${oneLine(s.refusedAc
 | Job | Model | Steps | Cost |
 |---|---|---|---|
 ${jobs}
-${browserFailures(s.browserFailures ?? [])}${secondRound(s.secondRound, s.people ?? {})}
+${standIns(s)}${browserFailures(s.browserFailures ?? [])}${secondRound(s.secondRound, s.people ?? {})}${together(s.together)}
 ## Goals
 
 ${goals}

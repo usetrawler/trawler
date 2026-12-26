@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
 import type { LanguageModel } from "ai";
-import { Budget, checkAccount, groupDefects, judge, planSecondRound, runReplay, runRoleSession, SecretScrubber, seenPages, type Browser } from "@usetrawler/core";
-import { ACCOUNT_CHECK_STEPS, MAX_GROUPED_DEFECTS, trimStory, turnsOf, type DefectToGroup, type Finding, type Persona, type ProjectConfig, type RoleResult, type RunEventInput, type StoryEntry } from "@usetrawler/protocol";
+import { Budget, checkAccount, groupDefects, judge, planSecondRound, runReplay, runRoleSession, runTogether, SecretScrubber, seenPages, TOGETHER, withStandIn, type Browser } from "@usetrawler/core";
+import { ACCOUNT_CHECK_STEPS, MAX_GROUPED_DEFECTS, trimStory, turnsBuiltOn, turnsOf, type DefectToGroup, type Finding, type Persona, type ProjectConfig, type RoleResult, type RunEventInput, type StoryEntry } from "@usetrawler/protocol";
 import type { RunSummary } from "./run-dir.ts";
 import { blockedRequest } from "./blocked-request.ts";
 
 const CLOSE_TIMEOUT_MS = 10_000;
 export const SECOND_ROUND_JOB = "plan:second-round";
 const MAX_JOB_ERROR = 2000;
+const SHARE_BEFORE_REPLAYS = 0.5;
 const GROUPED_OBSERVED_CHARS = 600;
 const GROUPED_STEPS = 12;
 const GROUPED_STEP_CHARS = 200;
@@ -21,6 +22,8 @@ export async function localRun(opts: {
   agentModelId: string;
   judgeModel: LanguageModel;
   judgeModelId: string;
+  agentStandIn?: LanguageModel;
+  judgeStandIn?: LanguageModel;
   budgetUsd: number;
   maxSteps: number;
   replaySteps: number;
@@ -28,6 +31,7 @@ export async function localRun(opts: {
   openBrowser: OpenBrowser;
   look?: boolean;
   secondRound?: boolean;
+  together?: { maxSteps: number };
 }): Promise<RunSummary> {
   const startedAt = new Date().toISOString();
   const budget = new Budget(opts.budgetUsd);
@@ -37,6 +41,8 @@ export async function localRun(opts: {
     people: Object.fromEntries(opts.project.personas.map((p) => [p.id, p.name])),
     browserFailures: [],
   };
+  const agentModel = () => withStandIn(opts.agentModel, opts.agentStandIn);
+  const judgeModel = () => withStandIn(opts.judgeModel, opts.judgeStandIn);
   const scrubberFor = () => SecretScrubber.forProject(opts.project);
   let findingNo = 0;
 
@@ -75,7 +81,7 @@ export async function localRun(opts: {
     const jobId = `account:${ref}`;
     const scrubber = scrubberFor();
     const checked = await withBrowser(jobId, scrubber, (b) =>
-      checkAccount({ model: opts.agentModel, modelId: opts.agentModelId, project: opts.project, accountRef: ref, browserTools: b.tools, fillField: b.fillField, scrubber, budget, maxSteps: Math.min(ACCOUNT_CHECK_STEPS, opts.replaySteps), emit: opts.emit }),
+      checkAccount({ model: agentModel(), modelId: opts.agentModelId, project: opts.project, accountRef: ref, browserTools: b.tools, fillField: b.fillField, scrubber, budget, maxSteps: Math.min(ACCOUNT_CHECK_STEPS, opts.replaySteps), emit: opts.emit }),
     ).catch((err) => {
       recordFailure(jobId, "account_check", failure(scrubber, err));
       summary.jobs.push({ jobId, ...noUsage(opts.agentModelId) });
@@ -105,7 +111,7 @@ export async function localRun(opts: {
       observed: clipped(finding.observed, GROUPED_OBSERVED_CHARS),
       reproduction: finding.reproduction.slice(0, GROUPED_STEPS).map((step) => clipped(step, GROUPED_STEP_CHARS)),
     }));
-    const grouped = await groupDefects({ model: opts.judgeModel, modelId: opts.judgeModelId, defects, scrubber: scrubberFor(), budget, emit: opts.emit });
+    const grouped = await groupDefects({ model: judgeModel(), modelId: opts.judgeModelId, defects, scrubber: scrubberFor(), budget, emit: opts.emit });
     summary.jobs.push({ jobId: "group", ...grouped.usage });
     if (!grouped.groups) return alone;
     const byId = new Map(reported.map((r) => [r.finding.id, r]));
@@ -117,7 +123,7 @@ export async function localRun(opts: {
     const scrubber = scrubberFor();
     const replayed = await withBrowser(`replay:${finding.id}`, scrubber, (b) =>
       runReplay({
-        model: opts.agentModel, modelId: opts.agentModelId, finding, project: opts.project, accountRef,
+        model: agentModel(), modelId: opts.agentModelId, finding, project: opts.project, accountRef,
         browserTools: b.tools, fillField: b.fillField, botProtection: () => b.botProtection?.() ?? null, captcha: () => b.captcha?.() ?? null, scrubber, budget,
         ...(opts.look ? { look: true, screenshot: () => b.screenshot() } : {}), maxSteps: opts.replaySteps * Math.max(1, new Set(finding.by ?? []).size), emit: opts.emit,
         openBrowser: () => opts.openBrowser({ scrubber, onBlocked: blockedFor(`replay:${finding.id}`, scrubber) }),
@@ -141,8 +147,8 @@ export async function localRun(opts: {
   const story: StoryEntry[] = [];
   const byPersona = new Map<string, RoleResult>();
   const seen = opts.secondRound ? seenPages() : null;
-  let failedTurn: string | null = null;
-  const play = async (session: { persona: Persona; goalIds: string[]; jobId: string; project: ProjectConfig; returning: boolean; secondRound?: boolean }) => {
+  const lostTurns = new Map<number, string>();
+  const play = async (session: { persona: Persona; goalIds: string[]; jobId: string; project: ProjectConfig; returning: boolean; secondRound?: Budget }) => {
     const { persona, jobId } = session;
     const scrubber = scrubberFor();
     const told: StoryEntry[] = [];
@@ -155,8 +161,8 @@ export async function localRun(opts: {
     };
     const { result, usage } = await withBrowser(jobId, scrubber, (b) =>
       runRoleSession({
-        model: opts.agentModel, modelId: opts.agentModelId, persona, project: session.project,
-        browserTools: seen ? seen.watch(b.tools, persona.id) : b.tools, fillField: b.fillField, accountForm: b.accountForm?.bind(b), scrubber, budget, maxSteps: opts.maxSteps, emit,
+        model: agentModel(), modelId: opts.agentModelId, persona, project: session.project,
+        browserTools: seen ? seen.watch(b.tools, persona.id) : b.tools, fillField: b.fillField, accountForm: b.accountForm?.bind(b), scrubber, budget: session.secondRound ?? budget, maxSteps: opts.maxSteps, emit,
         newFindingId: () => `f${++findingNo}`, pageUrl: () => b.pageUrl(), botProtection: () => b.botProtection?.() ?? null,
         goalIds: session.goalIds, story: trimStory(story), signUpSeed, jobId,
         returning: session.returning,
@@ -182,7 +188,8 @@ export async function localRun(opts: {
     if (budget.exceeded) break;
     const persona = opts.project.personas.find((p) => p.id === turn.personaId)!;
     const jobId = teamed ? `role:${persona.id}#${i + 1}` : `role:${persona.id}`;
-    if (teamed && failedTurn) {
+    const failedTurn = lostTurns.get(i);
+    if (failedTurn) {
       const note = `not started: ${failedTurn} ended in an error, so this turn would have built on what never happened`;
       const skipped: RoleResult = { persona: persona.id, goals: turn.goalIds.map((goal) => ({ goal, status: "not_attempted", note })), findings: [], stoppedBy: "error", error: note };
       const earlier = byPersona.get(persona.id);
@@ -190,12 +197,13 @@ export async function localRun(opts: {
       continue;
     }
     const result = await play({ persona, goalIds: turn.goalIds, jobId, project: opts.project, returning: turns.slice(0, i).some((t) => t.personaId === persona.id) });
-    if (result.stoppedBy === "error") failedTurn = `the turn of ${persona.name} (${jobId})`;
+    if (teamed && result.stoppedBy === "error") {
+      for (const later of turnsBuiltOn(opts.project, i)) if (!lostTurns.has(later)) lostTurns.set(later, `the turn of ${persona.name} (${jobId})`);
+    }
   }
 
   const notPlayed = !seen ? null
     : budget.exceeded ? "the budget ran out before the second round"
-    : teamed && failedTurn ? `${failedTurn} ended in an error, so nobody went on to a second round`
     : seen.pages().length === 0 ? "nobody saw a page to plan it from"
     : null;
   if (notPlayed) summary.secondRound = { goals: [], passedBy: [], sessions: [], error: notPlayed };
@@ -211,7 +219,7 @@ export async function localRun(opts: {
     const spentBefore = budget.spent;
     tell({ type: "job_started", jobId: SECOND_ROUND_JOB, kind: "setup" });
     const planned = await planSecondRound({
-      model: opts.agentModel, modelId: opts.agentModelId, budget, scrubber: scrubberFor(), project: opts.project,
+      model: agentModel(), modelId: opts.agentModelId, budget, scrubber: scrubberFor(), project: opts.project,
       outcomes: firstRound.flatMap((r) => r.goals.map((g) => ({ ...g, persona: r.persona }))),
       findings: firstRound.flatMap((r) => r.findings.map((f) => ({ persona: r.persona, kind: f.kind, title: f.title }))),
       pages: seen.pages(), unopened: seen.unopened(),
@@ -228,18 +236,41 @@ export async function localRun(opts: {
       const sessions: NonNullable<RunSummary["secondRound"]>["sessions"] = [];
       summary.secondRound = { goals: plan.goals, passedBy: plan.passedBy, sessions };
       const project = { ...opts.project, goals: [...opts.project.goals, ...plan.goals] };
+      const share = budget.exceeded ? budget : budget.part(SHARE_BEFORE_REPLAYS);
       for (const persona of opts.project.personas) {
         const goalIds = plan.goals.filter((g) => g.personaId === persona.id).map((g) => g.id);
         if (goalIds.length === 0) continue;
-        if (budget.exceeded) {
+        if (share.exceeded) {
           const earlier = byPersona.get(persona.id);
           const goals = goalIds.map((goal) => ({ goal, status: "not_attempted" as const, note: "not started: the budget ran out" }));
           byPersona.set(persona.id, earlier ? { ...earlier, goals: [...earlier.goals, ...goals] } : { persona: persona.id, goals, findings: [], stoppedBy: "budget" });
           continue;
         }
-        const result = await play({ persona, goalIds, jobId: `role:${persona.id}#second-round`, project, returning: byPersona.has(persona.id), secondRound: true });
+        const result = await play({ persona, goalIds, jobId: `role:${persona.id}#second-round`, project, returning: byPersona.has(persona.id), secondRound: share });
         sessions.push({ persona: persona.id, stoppedBy: result.stoppedBy, ...(result.error ? { error: result.error } : {}) });
       }
+    }
+  }
+
+  if (opts.together && opts.project.personas.length > 1 && budget.exceeded) summary.together = { stoppedBy: "budget", error: "not started: the budget ran out" };
+  else if (opts.together && opts.project.personas.length > 1) {
+    const scrubber = scrubberFor();
+    const played = [...byPersona.values()];
+    const spentBefore = budget.spent;
+    const { findings, usage, stoppedBy, error } = await runTogether({
+      model: agentModel(), modelId: opts.agentModelId, project: opts.project, budget: budget.part(SHARE_BEFORE_REPLAYS), scrubber, maxSteps: opts.together.maxSteps, emit: opts.emit, signUpSeed, story,
+      outcomes: played.flatMap((r) => r.goals.map((g) => ({ ...g, persona: r.persona }))),
+      reported: played.flatMap((r) => r.findings),
+      newFindingId: () => `f${++findingNo}`,
+      openBrowser: () => opts.openBrowser({ scrubber, onBlocked: blockedFor(TOGETHER, scrubber) }),
+      ...(opts.look ? { look: true } : {}),
+    }).catch((err) => ({ findings: [], usage: { ...noUsage(opts.agentModelId), costUsd: Math.max(0, budget.spent - spentBefore) }, stoppedBy: "error" as const, error: failure(scrubber, err) }));
+    summary.jobs.push({ jobId: TOGETHER, ...usage });
+    summary.together = { stoppedBy, ...(error ? { error } : {}) };
+    for (const finding of findings) {
+      const persona = finding.by?.at(-1) ?? opts.project.personas[0]!.id;
+      const earlier = byPersona.get(persona);
+      byPersona.set(persona, earlier ? { ...earlier, findings: [...earlier.findings, finding] } : { persona, goals: [], findings: [finding], stoppedBy });
     }
   }
 
@@ -262,7 +293,7 @@ export async function localRun(opts: {
         continue;
       }
       if (wroteNoReport || budget.exceeded) break;
-      const judged = await judge({ model: opts.judgeModel, modelId: opts.judgeModelId, finding, observation: replayed, scrubber: scrubberFor(), budget, emit: opts.emit });
+      const judged = await judge({ model: judgeModel(), modelId: opts.judgeModelId, finding, observation: replayed, scrubber: scrubberFor(), budget, emit: opts.emit });
       summary.jobs.push({ jobId: `judge:${finding.id}`, ...judged.usage });
       if (judged.verdict) summary.verdicts[finding.id] = judged.verdict;
       else if (judged.error) summary.judgeErrors[finding.id] = judged.error;

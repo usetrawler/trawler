@@ -127,16 +127,18 @@ function oneLine(value: unknown): string | undefined {
   return line ? Array.from(line).slice(0, MAX_QUOTE).join("") : undefined;
 }
 
-export function byPerson(value: unknown, people: { id: string; name: string }[], self: string | undefined): { reproduction: unknown; by?: string[] } {
-  if (!Array.isArray(value) || !self || people.length < 2) return { reproduction: value };
-  const named = people.map((p) => ({ id: p.id, prefix: new RegExp(`^\\s*${p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*:\\s*`, "i") }));
+const personPrefixes = (people: { id: string; name: string }[]) => people.map((p) => ({ id: p.id, prefix: new RegExp(`^\\s*${p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*:\\s*`, "i") }));
+
+export function byPerson(value: unknown, people: { id: string; name: string }[], self: string | undefined, everyStepNamed = false): { reproduction: unknown; by?: string[] } {
+  if (!Array.isArray(value) || !self || (people.length < 2 && !everyStepNamed)) return { reproduction: value };
+  const named = personPrefixes(people);
   const split = value.map((step) => {
     if (typeof step !== "string") return { step, by: self };
     const who = named.find((p) => p.prefix.test(step));
     return who ? { step: step.replace(who.prefix, ""), by: who.id } : { step, by: self };
   });
   const by = split.map((s) => s.by);
-  return by.some((id) => id !== self) ? { reproduction: split.map((s) => s.step), by } : { reproduction: split.map((s) => s.step) };
+  return everyStepNamed || by.some((id) => id !== self) ? { reproduction: split.map((s) => s.step), by } : { reproduction: split.map((s) => s.step) };
 }
 
 function steps(value: unknown): unknown {
@@ -158,6 +160,7 @@ export function sessionTools(opts: {
   botProtection?: () => BotProtection | null;
   people?: { id: string; name: string }[];
   self?: string;
+  everyStepNamed?: boolean;
   othersAreWorking?: () => Promise<boolean>;
 }) {
   const { state, emit, jobId } = opts;
@@ -201,7 +204,13 @@ export function sessionTools(opts: {
         if (typeof goal !== "string" || !state.goals.has(goal)) return unknownGoal(input.goal);
         const url = findingUrl(opts.pageUrl ? await opts.inBrowser(async () => opts.pageUrl!()) : null);
         const said = oneLine(input.quote);
-        const attributed = byPerson(steps(input.reproduction), opts.people ?? [], opts.self);
+        const actions = steps(input.reproduction);
+        if (opts.everyStepNamed && Array.isArray(actions)) {
+          const prefixes = personPrefixes(opts.people ?? []);
+          const unnamed = actions.findIndex((step) => typeof step !== "string" || !prefixes.some((p) => p.prefix.test(step)));
+          if (unnamed >= 0) return `rejected: reproduction: step ${unnamed + 1} does not say who does it; start every step with a name and a colon, one of ${(opts.people ?? []).map((p) => p.name).join(", ")}`;
+        }
+        const attributed = byPerson(actions, opts.people ?? [], opts.self, opts.everyStepNamed);
         const candidate = {
           id: "pending", goal, kind: lower(input.kind), title: input.title, observed: input.observed, reproduction: attributed.reproduction, severity: lower(input.severity),
           ...(url ? { url } : {}), ...(said ? { quote: said } : {}), ...(attributed.by ? { by: attributed.by } : {}),
