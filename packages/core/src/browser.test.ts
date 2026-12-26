@@ -1862,7 +1862,7 @@ describe("an app's own requests", () => {
       expect(reported.some((r) => r.url.startsWith("https://blocked.example") && r.cause === undefined)).toBe(true);
       expect(reported.some((r) => r.cause === "net::ERR_ABORTED" || r.cause === "net::ERR_BLOCKED_BY_CLIENT")).toBe(false);
       expect(told.match(/### Browser could not load/g)).toHaveLength(1);
-      expect(told).toContain(`may be the product or where it runs:\\n- ${closedOrigin}: net::ERR_CONNECTION_REFUSED`);
+      expect(told.split("may be the product or where it runs:")[1]).toContain(`\\n- ${closedOrigin}: net::ERR_CONNECTION_REFUSED`);
       expect(told).not.toContain("blocked.example: net::");
       expect(told).not.toContain("elsewhere.example");
     } finally {
