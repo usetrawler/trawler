@@ -68,6 +68,14 @@ function answerUnrunToolCalls(messages: ModelMessage[]): { messages: ModelMessag
   return { messages: [...messages, { role: "tool", content: results }], answered: open.length };
 }
 
+export async function closeBrowsers(browsers: Array<{ close?: () => Promise<void> }>, limitMs = 10_000): Promise<void> {
+  await Promise.allSettled(browsers.map(async (b) => {
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([Promise.resolve(b.close?.()).catch(() => undefined), new Promise((resolve) => (timer = setTimeout(resolve, limitMs)))]);
+    clearTimeout(timer);
+  }));
+}
+
 export async function runAgentLoop(opts: {
   model: LanguageModel;
   tools: ToolSet;

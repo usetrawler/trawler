@@ -136,18 +136,22 @@ export function stepCost(step: { providerMetadata?: Record<string, unknown> }): 
 
 export class Budget {
   #spent = 0;
-  constructor(readonly limitUsd: number) {
+  constructor(readonly limitUsd: number, readonly whole?: Budget) {
     if (!Number.isFinite(limitUsd) || limitUsd <= 0) throw new RangeError(`budget limit must be a positive number, got ${limitUsd}`);
   }
   add(usd: number): void {
     if (!Number.isFinite(usd) || usd < 0) throw new RangeError(`cost must be a non-negative number, got ${usd}`);
     this.#spent += usd;
+    this.whole?.add(usd);
+  }
+  part(share: number): Budget {
+    return new Budget((this.limitUsd - this.#spent) * share, this);
   }
   get spent(): number {
     return this.#spent;
   }
   get exceeded(): boolean {
-    return this.#spent >= this.limitUsd - 1e-9;
+    return this.#spent >= this.limitUsd - 1e-9 || this.whole?.exceeded === true;
   }
 }
 

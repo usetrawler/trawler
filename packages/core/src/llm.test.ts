@@ -340,3 +340,14 @@ test("a stand-in that fails for a moment is asked again without asking and payin
   expect(own.doGenerateCalls).toHaveLength(1);
   expect(usage.costUsd).toBeCloseTo(0.012, 10);
 });
+
+test("a part of a budget ends at its share, and what it spends counts towards the whole", () => {
+  const whole = new Budget(10);
+  whole.add(2);
+  const part = whole.part(0.5);
+  part.add(4);
+  expect([part.exceeded, whole.spent, whole.exceeded]).toEqual([true, 6, false]);
+  const next = whole.part(0.5);
+  whole.add(4);
+  expect(next.exceeded).toBe(true);
+});

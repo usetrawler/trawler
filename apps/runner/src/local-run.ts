@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { LanguageModel } from "ai";
-import { Budget, checkAccount, groupDefects, judge, planSecondRound, runReplay, runRoleSession, SecretScrubber, seenPages, withStandIn, type Browser } from "@usetrawler/core";
+import { Budget, checkAccount, groupDefects, judge, planSecondRound, runReplay, runRoleSession, runTogether, SecretScrubber, seenPages, TOGETHER, withStandIn, type Browser } from "@usetrawler/core";
 import { ACCOUNT_CHECK_STEPS, MAX_GROUPED_DEFECTS, trimStory, turnsBuiltOn, turnsOf, type DefectToGroup, type Finding, type Persona, type ProjectConfig, type RoleResult, type RunEventInput, type StoryEntry } from "@usetrawler/protocol";
 import type { RunSummary } from "./run-dir.ts";
 import { blockedRequest } from "./blocked-request.ts";
@@ -8,6 +8,7 @@ import { blockedRequest } from "./blocked-request.ts";
 const CLOSE_TIMEOUT_MS = 10_000;
 export const SECOND_ROUND_JOB = "plan:second-round";
 const MAX_JOB_ERROR = 2000;
+const SHARE_BEFORE_REPLAYS = 0.5;
 const GROUPED_OBSERVED_CHARS = 600;
 const GROUPED_STEPS = 12;
 const GROUPED_STEP_CHARS = 200;
@@ -30,6 +31,7 @@ export async function localRun(opts: {
   openBrowser: OpenBrowser;
   look?: boolean;
   secondRound?: boolean;
+  together?: { maxSteps: number };
 }): Promise<RunSummary> {
   const startedAt = new Date().toISOString();
   const budget = new Budget(opts.budgetUsd);
@@ -146,7 +148,7 @@ export async function localRun(opts: {
   const byPersona = new Map<string, RoleResult>();
   const seen = opts.secondRound ? seenPages() : null;
   const lostTurns = new Map<number, string>();
-  const play = async (session: { persona: Persona; goalIds: string[]; jobId: string; project: ProjectConfig; returning: boolean; secondRound?: boolean }) => {
+  const play = async (session: { persona: Persona; goalIds: string[]; jobId: string; project: ProjectConfig; returning: boolean; secondRound?: Budget }) => {
     const { persona, jobId } = session;
     const scrubber = scrubberFor();
     const told: StoryEntry[] = [];
@@ -160,7 +162,7 @@ export async function localRun(opts: {
     const { result, usage } = await withBrowser(jobId, scrubber, (b) =>
       runRoleSession({
         model: agentModel(), modelId: opts.agentModelId, persona, project: session.project,
-        browserTools: seen ? seen.watch(b.tools, persona.id) : b.tools, fillField: b.fillField, accountForm: b.accountForm?.bind(b), scrubber, budget, maxSteps: opts.maxSteps, emit,
+        browserTools: seen ? seen.watch(b.tools, persona.id) : b.tools, fillField: b.fillField, accountForm: b.accountForm?.bind(b), scrubber, budget: session.secondRound ?? budget, maxSteps: opts.maxSteps, emit,
         newFindingId: () => `f${++findingNo}`, pageUrl: () => b.pageUrl(), botProtection: () => b.botProtection?.() ?? null,
         goalIds: session.goalIds, story: trimStory(story), signUpSeed, jobId,
         returning: session.returning,
@@ -234,18 +236,41 @@ export async function localRun(opts: {
       const sessions: NonNullable<RunSummary["secondRound"]>["sessions"] = [];
       summary.secondRound = { goals: plan.goals, passedBy: plan.passedBy, sessions };
       const project = { ...opts.project, goals: [...opts.project.goals, ...plan.goals] };
+      const share = budget.exceeded ? budget : budget.part(SHARE_BEFORE_REPLAYS);
       for (const persona of opts.project.personas) {
         const goalIds = plan.goals.filter((g) => g.personaId === persona.id).map((g) => g.id);
         if (goalIds.length === 0) continue;
-        if (budget.exceeded) {
+        if (share.exceeded) {
           const earlier = byPersona.get(persona.id);
           const goals = goalIds.map((goal) => ({ goal, status: "not_attempted" as const, note: "not started: the budget ran out" }));
           byPersona.set(persona.id, earlier ? { ...earlier, goals: [...earlier.goals, ...goals] } : { persona: persona.id, goals, findings: [], stoppedBy: "budget" });
           continue;
         }
-        const result = await play({ persona, goalIds, jobId: `role:${persona.id}#second-round`, project, returning: byPersona.has(persona.id), secondRound: true });
+        const result = await play({ persona, goalIds, jobId: `role:${persona.id}#second-round`, project, returning: byPersona.has(persona.id), secondRound: share });
         sessions.push({ persona: persona.id, stoppedBy: result.stoppedBy, ...(result.error ? { error: result.error } : {}) });
       }
+    }
+  }
+
+  if (opts.together && opts.project.personas.length > 1 && budget.exceeded) summary.together = { stoppedBy: "budget", error: "not started: the budget ran out" };
+  else if (opts.together && opts.project.personas.length > 1) {
+    const scrubber = scrubberFor();
+    const played = [...byPersona.values()];
+    const spentBefore = budget.spent;
+    const { findings, usage, stoppedBy, error } = await runTogether({
+      model: agentModel(), modelId: opts.agentModelId, project: opts.project, budget: budget.part(SHARE_BEFORE_REPLAYS), scrubber, maxSteps: opts.together.maxSteps, emit: opts.emit, signUpSeed, story,
+      outcomes: played.flatMap((r) => r.goals.map((g) => ({ ...g, persona: r.persona }))),
+      reported: played.flatMap((r) => r.findings),
+      newFindingId: () => `f${++findingNo}`,
+      openBrowser: () => opts.openBrowser({ scrubber, onBlocked: blockedFor(TOGETHER, scrubber) }),
+      ...(opts.look ? { look: true } : {}),
+    }).catch((err) => ({ findings: [], usage: { ...noUsage(opts.agentModelId), costUsd: Math.max(0, budget.spent - spentBefore) }, stoppedBy: "error" as const, error: failure(scrubber, err) }));
+    summary.jobs.push({ jobId: TOGETHER, ...usage });
+    summary.together = { stoppedBy, ...(error ? { error } : {}) };
+    for (const finding of findings) {
+      const persona = finding.by?.at(-1) ?? opts.project.personas[0]!.id;
+      const earlier = byPersona.get(persona);
+      byPersona.set(persona, earlier ? { ...earlier, findings: [...earlier.findings, finding] } : { persona, goals: [], findings: [finding], stoppedBy });
     }
   }
 

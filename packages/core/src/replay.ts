@@ -1,7 +1,7 @@
 import { generateText, tool, type LanguageModel, type ToolSet } from "ai";
 import { z } from "zod";
 import { VerdictSchema, type Finding, type JobStopReason, type JobUsage, type ProjectConfig, type ReplayObservation, type RunEventInput, type Verdict } from "@usetrawler/protocol";
-import { browserQueue, oneAtATime, runAgentLoop } from "./agent-loop.ts";
+import { browserQueue, closeBrowsers, oneAtATime, runAgentLoop } from "./agent-loop.ts";
 import { type Budget, failureMessage, stoppedByRun, tallyStep } from "./llm.ts";
 import { judgePrompt, replayPrompt } from "./prompts.ts";
 import type { Screenshot } from "./browser.ts";
@@ -16,7 +16,6 @@ const NUDGE = "Every turn must call a tool; plain text does nothing. Carry on wi
 const MAX_OBSERVED_CODE_POINTS = 4000;
 const JUDGE_OUTPUT_TOKENS = 8000;
 const JUDGE_REPLIES = 2;
-const CLOSE_TIMEOUT_MS = 10_000;
 
 const isNoReport = (o: ReplayObservation) => !o.completed && o.blockedAt === null && !o.botProtection;
 
@@ -221,12 +220,7 @@ export async function runReplay(opts: {
     emitSafely(emit, { type: "job_finished", jobId, usage, stoppedBy, ...(outcome.error ? { error: outcome.error } : {}) });
     return { observation, usage };
   } finally {
-    const limit = opts.closeTimeoutMs ?? CLOSE_TIMEOUT_MS;
-    await Promise.allSettled(opened.map(async (b) => {
-      let timer: NodeJS.Timeout | undefined;
-      await Promise.race([Promise.resolve(b.close?.()).catch(() => undefined), new Promise((resolve) => (timer = setTimeout(resolve, limit)))]);
-      clearTimeout(timer);
-    }));
+    await closeBrowsers(opened, opts.closeTimeoutMs);
   }
 }
 
