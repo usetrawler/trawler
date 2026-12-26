@@ -1,6 +1,7 @@
 import { goalsFor } from "@usetrawler/protocol";
 import { coverageOf, notCheckedParts, type Coverage } from "./coverage.ts";
 import { RUN_TIME_LIMIT_HOURS, UNCLAIMED_RUN_MINUTES } from "./limits.ts";
+import { isModelFault } from "./model-fault.ts";
 import { ACCOUNT_REFUSED, outOfBudget, type CancelReason, type RunSummary } from "./runs.ts";
 import { NOTHING_TO_TEST, thinCoverage } from "./status.ts";
 
@@ -18,7 +19,6 @@ const LIVE = new Set(["queued", "running"]);
 
 type Job = RunSummary["jobs"][number];
 
-const MODEL_FAULT = /^(the model\b|the provider's content filter\b|No output generated|No object generated)/;
 type Finding = RunSummary["findings"][number];
 
 export const isLive = (status: string) => LIVE.has(status);
@@ -34,7 +34,7 @@ function stage(jobs: Job[], runLive: boolean): StageState {
 
 function replayFailedBecause(job: Job): string {
   const detail = job.error ?? "no reason was recorded";
-  return job.stopped_by === "error" && MODEL_FAULT.test(detail) ? `The replay hit a model error: ${detail}` : `The replay failed: ${detail}`;
+  return isModelFault(job, detail) ? `The replay hit a model error: ${detail}` : `The replay failed: ${detail}`;
 }
 
 function notJudgedReason(f: Finding, runLive: boolean, failedReplay: Job | undefined, grouping: boolean, soleDefect: boolean): string {
@@ -56,7 +56,7 @@ export function gaveNoVerdict(job: { status: string; stopped_by: string | null; 
 function whyNotJudged(job: Job, runStatus: string, cancelReason: CancelReason | null, capSpent: boolean): string {
   if (job.status === "failed") {
     const detail = job.error ?? "no reason was recorded";
-    return job.stopped_by === "error" && MODEL_FAULT.test(detail) ? `Model error: ${detail}` : `Failed: ${detail}`;
+    return isModelFault(job, detail) ? `Model error: ${detail}` : `Failed: ${detail}`;
   }
   if (capSpent) return "The run's cap ran out before the judge answered.";
   if (runStatus === "cancelled" && !job.requested) return cancelReason === "key_removed" ? "The model key was removed before the judge answered." : "The run was stopped before the judge answered.";

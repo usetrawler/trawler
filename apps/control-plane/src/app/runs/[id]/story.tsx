@@ -180,7 +180,7 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
   );
 }
 
-const endTone = (t: TrailTurn) => (t.status === "failed" ? "text-bad" : (t.status === "succeeded" && t.stoppedBy === "finish") || t.status === "queued" || t.status === "leased" ? "text-muted" : "text-warn");
+const endTone = (t: TrailTurn) => (t.status === "failed" ? "text-bad" : (t.status === "succeeded" && t.stoppedBy !== "max_steps" && t.stoppedBy !== "budget") || t.status === "queued" || t.status === "leased" ? "text-muted" : "text-warn");
 
 export function StoryList({ groups, people, ref }: { groups: StoryGroup[]; people: Person[]; ref?: React.Ref<HTMLOListElement> }) {
   const turnsOf = new Map<string, Set<string>>();

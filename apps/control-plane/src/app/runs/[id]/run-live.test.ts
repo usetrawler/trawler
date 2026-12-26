@@ -6,7 +6,9 @@ import type { RunSummary } from "../../../runs/runs.ts";
 
 vi.mock("./actions.ts", () => ({ cancelRunAction: async () => true, judgeAgainAction: async () => ({}), runAgainAction: async () => ({}), dismissFindingAction: async () => ({}), undoDismissalAction: async () => ({}) }));
 
-const { RunLive, outcome, personLine } = await import("./run-live.tsx");
+const { RunLive } = await import("./run-live.tsx");
+const { verdictOf } = await import("./verdict.ts");
+const { personLine } = await import("./people-column.tsx");
 
 const job = (kind: string, status: string, extra: Partial<RunSummary["jobs"][number]> = {}) =>
   ({ id: `${kind}-${status}-${Math.random()}`, kind, status, persona_key: null, finding_key: null, usage: null, stopped_by: null, error: null, requested: false, ...extra }) as RunSummary["jobs"][number];
@@ -39,38 +41,38 @@ const live = summary({
 const render = (run: RunSummary) => renderToStaticMarkup(createElement(RunLive, { initial: JSON.parse(JSON.stringify({ run, view: runView(run) })) }));
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replaceAll("&#x27;", "'").replace(/\s+/g, " ").trim();
 const head = (html: string) => html.match(/<header.*?<\/header>/)?.[0] ?? "";
-const band = (html: string) => html.match(/<p data-run-meta="true".*?<\/p>/)?.[0] ?? "";
+const band = (html: string) => html.match(/<dl .*?<\/dl>/)?.[0] ?? "";
 const activity = (html: string) => html.slice(html.indexOf('id="run-details"'));
-const rows = (html: string, title: string) => (html.match(new RegExp(`>${title} <span[^>]*>\\d+</span></h2>.*?</section>`))?.[0] ?? "").split("<li ").slice(1).map((row) => row.slice(row.indexOf(">") + 1));
+const rows = (html: string, title: string) => (html.match(new RegExp(`>${title}</h2>.*?</section>`))?.[0] ?? "").split('<li id="finding-').slice(1).map((row) => row.slice(row.indexOf(">") + 1));
 
 test("a finished run names its result, when it ended, and the actions to run again", () => {
   const html = render(finished);
   const top = head(html);
-  expect(top).toMatch(/<h1[^>]*>1 defect confirmed by replay\.<\/h1>/);
-  expect(text(top)).toContain("app.acme.test · finished 2026-09-25 19:59 UTC");
-  expect(top).toContain('href="/runs/new?project=project-1"');
-  expect(head(render(summary({ ...finished, savedPlan: { id: "plan-9", name: "Plan 2" } })))).toContain('href="/runs/new?project=project-1&amp;plan=plan-9"');
+  expect(top).toMatch(/<h1[^>]*>1 defect confirmed<\/h1>/);
+  expect(text(top)).toContain("Ana and Lee Park reported 2 problems: 1 confirmed and 1 ruled out. Confirmed means a second AI agent followed the same steps, not knowing what was wrong, and saw it too.");
+  expect(text(top)).toContain("Finished 2026-09-25 19:59 UTC Where app.acme.test");
+  expect(head(render(summary({ ...finished, execution: "own", savedPlan: { id: "plan-9", name: "Plan 2" } })))).toContain('href="/runs/new?project=project-1&amp;plan=plan-9"');
   const fromPr = { number: 4, mode: "change" as const, note: null, version: 2, reused: false, createdByRun: null, goals: [] };
-  expect(head(render(summary({ ...finished, savedPlan: { id: "pr-plan-1", name: "PR #4 v2" }, prPlan: fromPr })))).toContain('href="/runs/new?project=project-1"');
+  expect(head(render(summary({ ...finished, execution: "own", savedPlan: { id: "pr-plan-1", name: "PR #4 v2" }, prPlan: fromPr })))).toContain('href="/runs/new?project=project-1"');
   expect(top).toContain(">Run again");
   expect(top).not.toContain("Stop run");
 });
 
-test("one line under the verdict gives the run state, goals, confirmed of reported, spend, product and time; findings open first and spend stays in Details", () => {
+test("the facts under the verdict are goals, spend, time and address; the report opens first and Setup keeps the rest", () => {
   const html = render(finished);
-  expect(text(band(html))).toBe("Complete · 3 of 4 goals worked · 1 of 2 reported confirmed · $0.35 of $2.00 cap · app.acme.test · finished 2026-09-25 19:59 UTC");
-  expect(html).toContain('id="run-findings" class="pt-6"');
+  expect(text(band(html))).toBe("Goals 3 of 4 worked Spent $0.35 of $2.00 Finished 2026-09-25 19:59 UTC Where app.acme.test");
+  expect(html).toContain('id="run-findings" class="pt-7"');
   expect(html).toContain('id="run-timeline" hidden=""');
   expect(html).toContain('id="run-details" hidden=""');
-  expect(text(activity(html))).toContain("Cost $0.35 of $2.00 cap Model deepseek/deepseek-v4.1-flash Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes");
+  expect(text(activity(html))).toContain("Spent $0.35 of $2.00 Model deepseek/deepseek-v4.1-flash Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes");
   const priceless = text(activity(render(summary({ ...finished, tokenCap: 3_000_000, tokensUsed: 1_200_000 }))));
-  expect(priceless).toContain("Cost 1.20M of 3.0M tokens · price unknown");
+  expect(priceless).toContain("Spent 1.20M of 3.0M tokens, price unknown");
 });
 
 test("a run Trawler paid for says so next to its cost, live and finished", () => {
-  expect(text(activity(render(summary({ ...finished, paidBy: "trawler", budgetUsd: 1 }))))).toContain("Cost $0.35 of $1.00 cap · paid by Trawler");
-  expect(text(render(summary({ ...live, paidBy: "trawler", budgetUsd: 1 })))).toContain("Live cost $0.84 of $1.00 cap · paid by Trawler");
-  expect(text(activity(render(summary({ ...finished, paidBy: "trawler", tokenCap: 3_000_000, tokensUsed: 1_200_000 }))))).toContain("Cost 1.20M of 3.0M tokens · price unknown · paid by Trawler");
+  expect(text(activity(render(summary({ ...finished, paidBy: "trawler", budgetUsd: 1 }))))).toContain("Spent $0.35 of $1.00, paid by Trawler");
+  expect(text(render(summary({ ...live, paidBy: "trawler", budgetUsd: 1 })))).toContain("Spent $0.84 of $1.00, paid by Trawler");
+  expect(text(activity(render(summary({ ...finished, paidBy: "trawler", tokenCap: 3_000_000, tokensUsed: 1_200_000 }))))).toContain("Spent 1.20M of 3.0M tokens, paid by Trawler, price unknown");
   expect(text(activity(render(finished)))).not.toContain("paid by Trawler");
 });
 
@@ -91,12 +93,12 @@ test("a run whose pull request touches how people get accounts says who goes thr
   expect(text(activity(render(summary({ ...finished, prPlan: { ...plan, signUps: [] } }))))).not.toContain("real sign-up");
 });
 
-test("a confirmed defect is a row with its severity, number, person, title and what happened, marked as replayed, that opens to its steps and the replay", () => {
+test("a confirmed defect shows its severity, person, title, what happened and Confirmed, and opens to its steps and what the second try saw", () => {
   const [row] = rows(render(finished), "Confirmed");
   const [summaryPart, details] = row!.split("</summary>");
-  expect(text(summaryPart!)).toBe("high severity Saving an invoice fails Ana A 500 page. ✓ Reproduced");
-  expect(text(details!)).toContain("Steps Open Invoices. Save.");
-  expect(text(details!)).toContain("What the replay saw: The same 500 page.");
+  expect(text(summaryPart!)).toBe("high severity Ana Confirmed Saving an invoice fails A 500 page. Confirmed Show steps");
+  expect(text(details!)).toContain("Steps to repeat 1 Open Invoices. 2 Save.");
+  expect(text(details!)).toContain("Second try saw: The same 500 page.");
 });
 
 test("a defect several people found is one row naming each of them once, that opens to how each of the others found it, with their screen capture", () => {
@@ -110,55 +112,60 @@ test("a defect several people found is one row naming each of them once, that op
     ],
   }));
   const [row] = rows(html, "Confirmed");
-  expect(text(row!)).toContain("Saving an invoice fails Ana, Lee Park");
-  expect(text(row!)).toContain("Ana , while trying to: Get an account.");
-  expect(text(row!)).toContain("Also reported by Lee Park, Ana again");
-  expect(text(row!)).toContain("Lee Park , while trying to: Send an invoice. Reported as: Invoice will not save What they saw: o Steps Open Invoices. Press Save twice.");
+  expect(text(row!)).toMatch(/^high severity Ana Lee Park Saving an invoice fails /);
+  expect(text(row!)).toContain("Ana was trying to: Get an account.");
+  expect(text(row!)).toContain("Lee Park met it too: Invoice will not save Lee Park was trying to: Send an invoice. o 1 Open Invoices. 2 Press Save twice.");
+  expect(text(row!)).toContain("Ana met it again: Save fails again");
   expect(row).toContain('href="/captures/11111111-1111-4111-8111-111111111111"');
-  expect(text(band(html))).toContain("1 of 2 reported confirmed");
+  expect(text(head(html))).toContain("reported 2 problems: 1 confirmed and 1 ruled out.");
   expect(rows(html, "Confirmed")).toHaveLength(1);
   const [single] = rows(render(finished), "Confirmed");
   expect(single).not.toContain("Also reported by");
 });
 
-test("a refuted defect is ruled out, tagged Refuted, and carries no reproduced mark", () => {
+test("a defect the second try did not see is ruled out, with what it saw and no Confirmed mark", () => {
   const [row] = rows(render(finished), "Ruled out");
-  expect(text(row!.split("</summary>")[0]!)).toBe("low severity A typo on the button Lee Park Refuted It reads Sav.");
+  expect(text(row!.split("</summary>")[0]!)).toBe("A typo on the button Lee Park Second try did the same steps and did not see it.");
+  expect(row).not.toContain("Confirmed");
+  const seen = render(summary({ ...finished, findings: [{ ...finished.findings[1]!, replay: { completed: true, observed: "The button reads Save.", blockedAt: null } }] }));
+  expect(text(rows(seen, "Ruled out")[0]!)).toContain("Second try did the same steps and saw: The button reads Save.");
 });
 
-test("in Timeline, each person is listed with a mark, one line on how far they got, and every goal in view with its note", () => {
+test("What they did lists each person with their score and every goal with its note", () => {
   const html = render(finished);
-  const aside = text(html.slice(html.indexOf('id="run-timeline"')));
-  expect(aside).toContain("Goals 1 of 2 people reached every goal. 3 of 4 goals worked, 1 stopped by the product. Ana Goal reached 2 of 2 goals Reached all 2 goals. ✓ Reached: Get an account. ✓ Reached: Send an invoice.");
-  expect(aside).toContain("Lee Park Goal not reached 1 of 2 goals The invoice form never saved. ✓ Reached: Get an account. ✕ Not reached: Send an invoice. · the product stopped them — The invoice form never saved.");
-  expect(aside).not.toContain("Each goal");
+  const people = text(html.slice(html.indexOf('id="run-timeline"'), html.indexOf('id="run-details"')));
+  expect(people).toContain("Who did what Ana Both goals worked. Worked: Get an account. Worked: Send an invoice.");
+  expect(people).toContain("Lee Park 1 of 2 goals worked. Worked: Get an account. Did not work: Send an invoice. The product stopped them. The invoice form never saved.");
 });
 
-test("a live run shows its cost against the cap, the four stages, each person and what they are on, and Stop run, with a summary of results so far", () => {
+test("a live run says who is using the product, what was spent, the stages and each person's progress, and can be stopped", () => {
   const html = render(live);
-  expect(text(head(html))).toContain("app.acme.test · started 2026-09-25 19:40 UTC");
-  expect(text(html)).toContain("Live cost $0.84 of $2.00 cap");
-  expect(text(html)).toContain("Use : In progress Replay : Waiting Judge : Waiting Report : Waiting");
-  expect(text(html)).toContain("Right now Ana Goal reached 2 of 2 goals Reached all 2 goals.");
-  expect(text(html)).toContain("Lee Park Exploring 0 of 2 goals Working on: Get an account.");
-  expect(text(html)).toContain("Safe to leave. The run keeps going in the background.");
-  expect(html).toMatch(/<button type="button"[^>]*>Stop run<\/button>/);
-  expect(html).not.toContain("Run again");
-  expect(text(band(html))).toBe("Live · 2 of 4 goals worked · app.acme.test · started 2026-09-25 19:40 UTC");
-  expect(html).toContain('id="run-timeline" class="pt-6"');
+  expect(text(head(html))).toBe("Lee Park is using app.acme.test You can close this page. The run keeps going, and the report will be here. Stop run Goals 2 of 4 worked so far Spent $0.84 of $2.00 Started 2026-09-25 19:40 UTC Where app.acme.test Live. Lee Park is using app.acme.test.");
   expect(html).toContain('id="run-findings" hidden=""');
-  expect(text(html)).toContain("Confirmed 0 Nothing confirmed yet.");
+  expect(text(html)).toContain("Use : In progress");
+  expect(text(html)).toContain("Right now Ana Both goals worked.");
+  expect(text(html)).toContain("Lee Park Working now. 0 of 2 worked so far. Not finished: Get an account.");
+  expect(html).not.toContain("Run again");
+  expect(text(render(summary({ ...live, status: "queued", jobs: [] })))).toContain("Waiting for a runner Most runs start within a minute.");
 });
 
 test("each person's line says how far they got, in every state", () => {
-  const view = runView(summary({
-    status: "succeeded",
-    personas: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }, { id: "d", name: "D" }, { id: "e", name: "E" }],
-    jobs: [job("role_session", "succeeded", { persona_key: "a" }), job("role_session", "succeeded", { persona_key: "b" }), job("role_session", "failed", { persona_key: "c", error: "the browser crashed" }), job("role_session", "succeeded", { persona_key: "e" }), job("role_session", "cancelled", { persona_key: "e" })],
-    goals: [{ personaKey: "a", goal: "g1", status: "reached", note: "" }, { personaKey: "b", goal: "g2", status: "failed", note: "" }],
-  }));
-  expect(view.personas.map(personLine)).toEqual(["Reached 1 of 2 goals.", "Did not reach: Send an invoice.", "Could not finish: the browser crashed", "Stopped before their turn.", "Stopped before the end."]);
-  expect(outcome(view)).toEqual({ people: "0 of 5 people reached every goal.", goals: "1 of 10 goals worked. Not checked: 1 failed with no cause given, 8 not finished." });
+  const goal = (status: string | null) => ({ id: "g", goal: "Get an account.", status, note: "", blockedBy: null });
+  const line = (state: string, goals: Array<ReturnType<typeof goal>>, over = {}) => personLine({ id: "p", name: "P", state, error: null, hadTurn: true, defects: 0, friction: 0, goals, ...over } as Parameters<typeof personLine>[0]);
+  expect(line("finished", [goal("reached"), goal(null)])).toBe("1 of 2 goals worked.");
+  expect(line("reached", [goal("reached")])).toBe("The goal worked.");
+  expect(line("reached", [goal("reached"), goal("reached")])).toBe("Both goals worked.");
+  expect(line("reached", [goal("reached"), goal("reached"), goal("reached")])).toBe("All 3 goals worked.");
+  expect(line("missed", [goal("failed")])).toBe("The goal did not work.");
+  expect(line("finished", [goal(null)])).toBe("Left without trying a goal.");
+  expect(line("failed", [goal(null)], { error: "the page did not load" })).toBe("Could not finish: the page did not load");
+  expect(line("failed", [goal(null)])).toBe("Could not finish.");
+  expect(line("cancelled", [goal("reached"), goal(null)])).toBe("Stopped before the end. 1 of 2 goals worked.");
+  expect(line("cancelled", [goal(null)], { hadTurn: false })).toBe("Stopped before their turn.");
+  expect(line("waiting", [goal(null)], { hadTurn: false })).toBe("Waiting for their turn.");
+  expect(line("waiting", [goal("reached"), goal(null)])).toBe("Waiting for their next turn. 1 of 2 worked so far.");
+  expect(line("standby", [goal("reached")])).toBe("Done, and staying around in case the others need them.");
+  expect(line("exploring", [goal("reached"), goal(null)])).toBe("Working now. 1 of 2 worked so far.");
 });
 
 test("a goal that was not reached says what stopped the person, and only a block by the product counts as checked", () => {
@@ -172,31 +179,20 @@ test("a goal that was not reached says what stopped the person, and only a block
       { personaKey: "b", goal: "g3", status: "failed", note: "No link leads there.", blockedBy: "person" }, { personaKey: "b", goal: "g4", status: "failed", note: "No mail inbox here.", blockedBy: "setup" },
     ],
   }));
-  expect(outcome(view).goals).toBe("1 of 4 goals worked, 1 stopped by the product. Not checked: 1 because the setup lacked what it needed, 1 because a person could not find the way.");
+  const verdict = verdictOf(summary({}), view, "Acme");
+  expect(verdict).toEqual({ headline: "1 of 4 goals worked", lead: "Nobody reported a defect. Not checked: 1 because the setup lacked what it needed, 1 because a person could not find the way." });
   const html = render(summary({ ...finished, personas: [{ id: "a", name: "A" }, { id: "b", name: "B" }], goalTexts: view.personas.flatMap((p) => p.goals.map((g) => ({ id: g.id, instruction: g.goal, personaId: p.id }))), jobs: [job("role_session", "succeeded", { persona_key: "a" }), job("role_session", "succeeded", { persona_key: "b" })], goals: view.personas.flatMap((p) => p.goals.flatMap((g) => (g.status ? [{ personaKey: p.id, goal: g.id, status: g.status, note: g.note, ...(g.blockedBy ? { blockedBy: g.blockedBy } : {}) }] : []))), findings: [] }));
-  expect(text(html)).toContain("Send an invoice. · the product stopped them — Save gives a 500.");
-  expect(text(html)).toContain("Open the setup screen. · they could not find the way — No link leads there.");
-  expect(text(html)).toContain("Read the invitation mail. · the setup lacked what it needed — No mail inbox here.");
-  expect(text(band(html))).toContain("1 of 4 goals worked");
+  expect(text(html)).toContain("Send an invoice. The product stopped them. Save gives a 500.");
+  expect(text(html)).toContain("Open the setup screen. They could not find the way. No link leads there.");
+  expect(text(html)).toContain("Read the invitation mail. The setup lacked what it needed. No mail inbox here.");
+  expect(text(band(html))).toContain("Goals 1 of 4 worked");
 });
 
-test("a person's line also covers waiting, failing without a reason, a single goal, and a failed goal the plan no longer has", () => {
-  const one = [{ id: "g1", instruction: "Get an account." }];
-  const waiting = runView(summary({ status: "running", finishedAt: null, goalTexts: one, personas: [{ id: "a", name: "A" }], jobs: [job("role_session", "queued", { persona_key: "a" })] }));
-  expect(waiting.personas.map(personLine)).toEqual(["Waiting for their turn."]);
-  const ended = runView(summary({
-    goalTexts: one, personas: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }],
-    jobs: [job("role_session", "succeeded", { persona_key: "a" }), job("role_session", "failed", { persona_key: "b" }), job("role_session", "succeeded", { persona_key: "c" })],
-    goals: [{ personaKey: "a", goal: "g1", status: "reached", note: "" }, { personaKey: "c", goal: "gone", status: "failed", note: "" }],
-  }));
-  expect(ended.personas.map(personLine)).toEqual(["Reached the goal.", "Could not finish.", "Did not reach a goal."]);
-});
-
-test("Run again and Start run belong to every run that has ended, and to none that is still going", () => {
+test("a run that has ended can be run again, and one still going cannot", () => {
   for (const status of ["succeeded", "stopped_budget", "failed", "cancelled"]) {
     const top = head(render(summary({ ...finished, status })));
     expect(top).toContain(">Run again<");
-    expect(top).toContain(">Start run</a>");
+    expect(top).not.toContain("Start run");
   }
   for (const status of ["queued", "running"]) {
     const html = render(summary({ ...live, status }));
@@ -226,12 +222,12 @@ test("every defect counts as reported whatever the replay made of it, friction d
       finding("x:d4", "ana", { title: "Export is empty" }), finding("x:d5", "ana"), finding("x:f1", "ana", { kind: "friction" }),
     ],
   }));
-  expect(text(band(html))).toContain("1 of 5 reported confirmed");
+  expect(text(head(html))).toContain("Ana reported 6 problems: 1 confirmed, 3 not settled, 1 rough edge and 1 ruled out.");
   expect(rows(html, "Ruled out")).toHaveLength(1);
-  const [unjudged] = rows(html, "Unverified");
-  expect(text(unjudged!.split("</summary>")[0]!)).toBe("high severity Export is empty Ana Could not be judged Failed: the judge timed out");
-  expect(rows(html, "Unverified").map((row) => text(row.split("</summary>")[0]!).split(" 01 ")[0])).toHaveLength(3);
-  expect(unjudged).toMatch(/<button type="button"[^>]*>Judge again<\/button>/);
+  const [unjudged] = rows(html, "Not settled");
+  expect(text(unjudged!.split("</summary>")[0]!)).toBe("Export is empty high severity Ana Failed: the judge timed out");
+  expect(rows(html, "Not settled").map((row) => text(row.split("</summary>")[0]!).split(" 01 ")[0])).toHaveLength(3);
+  expect(unjudged).toMatch(/<button type="button"[^>]*>Check again<\/button>/);
 });
 
 test("while a run is live, the latest things that happened are listed under the people", () => {
@@ -242,61 +238,52 @@ test("while a run is live, the latest things that happened are listed under the 
       { id: "1", at: new Date(), personaKey: null, kind: "judge", text: "Confirmed: Saving an invoice fails" },
     ] as RunSummary["activity"],
   }));
-  expect(text(html)).toContain("Latest activity Lee Park: Opened the invoices page Judge: Confirmed: Saving an invoice fails");
-  expect(html.indexOf("Working on: Get an account.")).toBeLessThan(html.indexOf(">Latest activity</h2>"));
+  expect(text(html)).toContain("Latest activity Lee Park: Opened the invoices page Second try: Confirmed: Saving an invoice fails");
+  expect(html.indexOf("Working now.")).toBeLessThan(html.indexOf(">Latest activity</h2>"));
 });
 
-test("the actions stay together and move under the text until the page is wide, a finding's line is cut at two lines, and an opened finding wraps long words", () => {
-  const html = render(finished);
-  expect(head(html)).toContain('class="flex shrink-0 flex-wrap gap-2"');
-  expect(head(html)).toContain(">Start run</a>");
-  expect(head(html)).toContain(">Run again");
-  const [row] = rows(html, "Confirmed");
-  expect(row).toMatch(/<span class="mt-1 line-clamp-2 [^"]*\bgroup-open:hidden\b[^"]*">A 500 page\.<\/span>/);
-  expect(row!.match(/<span class="mt-1 line-clamp-2[^"]*"/)?.[0]).not.toMatch(/\bblock\b/);
-  expect(row).toMatch(/<div class="[^"]*\bwrap-anywhere\b[^"]*">/);
-  expect(text(row!.split("</summary>")[1]!)).toMatch(/^Copy as issue (?:Not a bug )?While trying to: /);
+test("what happened is cut at two lines until the finding opens, long words wrap, and the steps come before the buttons", () => {
+  const [row] = rows(render(finished), "Confirmed");
+  expect(row).toMatch(/<span class="line-clamp-2 [^"]*\bgroup-open:hidden\b[^"]*">A 500 page\.<\/span>/);
+  expect(row).toMatch(/<div class="defect-text [^"]*\bwrap-anywhere\b[^"]*">/);
+  expect(text(row!.split("</summary>")[1]!)).toMatch(/^Ana was trying to: .*Steps to repeat .*Copy as issue Not a bug$/);
 });
 
-test("a confirmed defect's card shows both screenshots after its steps, and a card without any shows none", () => {
+test("the first confirmed defect opens as the stage with both captures, later ones stay cards, and one without a capture has no window", () => {
   const html = render(summary({
     findings: [
-      finding("ana:f1", "ana", { title: "Save fails", reproduction: ["Open /", "Click Save"], verdict: "confirmed", replay: { completed: true, observed: "Internal Server Error", blockedAt: null }, screenshots: { reported: "11111111-1111-4111-8111-111111111111", replayed: "22222222-2222-4222-8222-222222222222" } }),
+      finding("ana:f1", "ana", { title: "Save fails", quote: "It never saves.", verdict: "confirmed", url: "https://app.acme.test/invoices", replay: { completed: true, observed: "Internal Server Error", blockedAt: null }, screenshots: { reported: "11111111-1111-4111-8111-111111111111", replayed: "22222222-2222-4222-8222-222222222222" } }),
       finding("ana:f2", "ana", { title: "Load fails", verdict: "confirmed" }),
     ],
   }));
   const [saved, loaded] = rows(html, "Confirmed");
-  expect(saved).toMatch(/Click Save<\/li><\/ol><\/div><div class="@container [^"]*"><div class="grid gap-3 @xl:grid-cols-2">/);
-  expect(saved).toContain('src="/api/artifacts/11111111-1111-4111-8111-111111111111"');
-  expect(saved).toContain('src="/api/artifacts/22222222-2222-4222-8222-222222222222"');
-  expect(loaded).toContain("Load fails");
+  expect(saved).toMatch(/^<details open="" data-opened="auto"/);
+  expect(text(saved!)).toContain("app.acme.test/invoices");
+  expect(text(saved!)).toContain("Ana said “It never saves.”");
+  expect(text(saved!)).toContain("Second try saw Internal Server Error");
+  for (const id of ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]) expect(saved).toContain(`src="/api/artifacts/${id}"`);
+  expect(loaded).toMatch(/^<details (?!open)/);
   expect(loaded).not.toContain("<figure");
-});
-
-test("while a run is live the active stage and the person exploring visibly move, only for those who allow motion, and nothing moves once it ends", () => {
-  const html = render(live);
-  const moving = html.match(/class="[^"]*animate-(spin|ping|pulse)[^"]*"/g) ?? [];
-  expect(moving).toHaveLength(2);
-  expect(moving.every((c) => /motion-safe:animate-/.test(c))).toBe(true);
-  expect(render({ ...live, status: "succeeded", finishedAt: new Date("2026-09-25T20:00:00Z") })).not.toMatch(/animate-(spin|ping|pulse)/);
+  expect(saved).toMatch(/<button [^>]*bg-action[^>]*>Copy as issue/);
+  expect(loaded).not.toMatch(/bg-action/);
 });
 
 test("a person on standby shows as on standby while their job is leased, and not once it completes", () => {
   const standing = job("role_session", "leased", { persona_key: "ana", on_standby: true });
   const goals = live.goals;
   const onStandby = render({ ...live, jobs: [standing, job("role_session", "leased", { persona_key: "lee" })], goals, activity: [{ id: "1", at: new Date(), personaKey: "ana", kind: "role_session", text: "Is on standby for the others" }] });
-  expect(text(onStandby)).toMatch(/Ana On standby \d+ of 2 goals Goals done; on standby for the others\./);
+  expect(text(onStandby)).toContain("Ana Done, and staying around in case the others need them.");
   expect(text(onStandby)).toContain("Ana: Is on standby for the others");
   const after = render({ ...live, jobs: [{ ...standing, status: "succeeded", on_standby: false }, job("role_session", "leased", { persona_key: "lee" })], goals });
-  expect(text(after)).not.toContain("On standby");
+  expect(text(after)).not.toContain("staying around");
 });
 
 test("a defect whose replay failed is not judged, its row gives the reason, and the opened row keeps the whole of it", () => {
   const error = `the browser failed 3 times in a row; last error: ${"x".repeat(300)}`;
   const html = render(summary({ ...finished, jobs: [...finished.jobs, job("replay", "failed", { finding_key: "x:d1", error })], findings: [finding("x:d1", "ana", { title: "Export is empty" })] }));
-  const [row] = rows(html, "Unverified");
-  expect(text(row!.split("</summary>")[0]!)).toBe(`high severity Export is empty Ana Not judged The replay failed: ${error}`);
-  expect(text(row!.split("</summary>")[1]!)).toContain(`Why it was not judged: The replay failed: ${error}`);
+  const [row] = rows(html, "Not settled");
+  expect(text(row!.split("</summary>")[0]!)).toBe(`Export is empty high severity Ana The replay failed: ${error}`);
+  expect(text(row!.split("</summary>")[1]!)).toContain(`Why it is not settled: The replay failed: ${error}`);
 });
 
 test("a finding shows the page it was reported on and the person's own words, and one reported before either existed shows neither", () => {
@@ -309,10 +296,10 @@ test("a finding shows the page it was reported on and the person's own words, an
   }));
   const [first, second] = rows(html, "Confirmed").map(text);
   expect(first).toContain("Page: /invoices/new?step=2");
-  expect(first).toContain("In Ana's words “I saved it twice and still have nothing.”");
+  expect(first).toContain("Ana said: “I saved it twice and still have nothing.”");
   expect(second).toContain("An old finding");
   expect(second).not.toContain("Page:");
-  expect(second).not.toContain("words");
+  expect(second).not.toContain("said");
 });
 
 test("a defect others reported too shows each report's page and words, under the name of who said them", () => {
@@ -325,7 +312,7 @@ test("a defect others reported too shows each report's page and words, under the
   }));
   const row = text(rows(html, "Confirmed")[0]!);
   expect(row).toContain("Page: /invoices/7");
-  expect(row).toContain("In Lee Park's words: “Nothing happened when I saved.”");
+  expect(row).toContain("Lee Park said: “Nothing happened when I saved.”");
 });
 
 test("a confirmed defect a person filed as friction says so, and a defect they filed as one does not", () => {
@@ -334,8 +321,8 @@ test("a confirmed defect a person filed as friction says so, and a defect they f
     finding("lee:f2", "lee", { title: "Saving an invoice fails", verdict: "confirmed", filedAs: null, replay: { completed: true, observed: "A 500 page.", blockedAt: null } }),
     finding("lee:f3", "lee", { kind: "friction", title: "Confirmation shows no balances", verdict: "refuted", filedAs: "friction", severity: "low" }),
   ] });
-  const said = text(render(run)).match(/filed this as friction on a goal they did not reach, so Trawler replayed it too/g);
-  expect(text(render(run))).toContain("Ana filed this as friction on a goal they did not reach, so Trawler replayed it too.");
+  const said = text(render(run)).match(/called it a rough edge, but it kept them from a goal/g);
+  expect(text(render(run))).toContain("Ana called it a rough edge, but it kept them from a goal, so Trawler tried it again too.");
   expect(said).toHaveLength(1);
 });
 
@@ -378,9 +365,9 @@ test("every finding of a finished run opens to Not a bug, in every section, and 
       finding("x:judge-failed", "ana"), finding("x:unjudged", "ana"),
     ],
   }));
-  const all = ["Confirmed", "Unverified", "Rough edges", "Ruled out"].flatMap((group) => rows(html, group).map((row) => [group, row] as const));
+  const all = ["Confirmed", "Not settled", "Rough edges", "Ruled out"].flatMap((group) => rows(html, group).map((row) => [group, row] as const));
   expect(all).toHaveLength(6);
-  for (const [group, row] of all) expect(row.split("</summary>")[1], group).toMatch(/^<div class="[^"]*"><div class="flex flex-wrap items-start gap-3"><div class="flex flex-col gap-2">.*?>Copy as issue<\/button>.*?<div class="min-w-0 has-\[form\]:basis-full"><button type="button"[^>]*>Not a bug<\/button><\/div><\/div>/);
+  for (const [group, row] of all) expect(row.split("</summary>")[1], group).toMatch(/>Copy as issue<\/button>.*?<div class="min-w-0 has-\[form\]:basis-full"><button type="button"[^>]*>Not a bug<\/button><\/div><\/div>/);
   expect(render(summary({ ...live, findings: finished.findings }))).not.toContain(">Not a bug<");
 });
 
@@ -395,16 +382,16 @@ test("a finding marked not a bug leaves its section and the counts for its own, 
       finding("lee:fr", "lee", { kind: "friction", title: "Hard to find Export", dismissal: marked(null) }),
     ],
   }));
-  expect(head(html)).toMatch(/<h1[^>]*>1 defect confirmed by replay\.<\/h1>/);
-  expect(text(band(html))).toContain("1 of 1 reported confirmed");
-  expect(rows(html, "Confirmed").map((row) => text(row.split("</summary>")[0]!))).toEqual(["high severity Export is empty Ana o ✓ Reproduced"]);
-  expect(html).not.toMatch(/>Rough edges </);
+  expect(head(html)).toMatch(/<h1[^>]*>1 defect confirmed<\/h1>/);
+  expect(text(head(html))).toContain("reported 3 problems: 1 confirmed and 2 ruled out.");
+  expect(rows(html, "Confirmed").map((row) => text(row.split("</summary>")[0]!))).toEqual(["high severity Ana Confirmed Export is empty o Confirmed Show steps"]);
+  expect(html).not.toContain(">Rough edges<");
   const [first, second] = rows(html, "Ruled out");
-  expect(text(first!.split("</summary>")[0]!)).toBe("high severity Saving an invoice fails Ana, Lee Park Not a bug o");
-  expect(text(first!.split("</details>")[1]!)).toBe("Not a bug, because: Saving twice is on purpose. Marked by ana@acme.test on 2026-10-02 10:00 UTC . Undo : Saving an invoice fails");
+  expect(text(first!.split("</summary>")[0]!)).toBe("Saving an invoice fails Ana Lee Park");
+  expect(text(first!.split("</details>").at(-1)!)).toBe("Not a bug, because: Saving twice is on purpose. Marked by ana@acme.test on 2026-10-02 10:00 UTC . Undo : Saving an invoice fails");
   expect(first).not.toContain(">Not a bug</button>");
   expect(text(second!.split("</details>")[1]!)).toContain("Marked by a former member on");
-  expect(html).toMatch(/>Ruled out <span[^>]*>2<\/span><\/h2><p[^>]*>The replay did not see the problem, or your team marked it not a bug\. Later runs of this project are told, with the reason\.<\/p>/);
+  expect(text(html)).toContain("Ruled out Nothing to fix. The next run is told why.");
   expect(first).toMatch(/<span class="min-w-0 wrap-anywhere text-muted">Marked by ana@acme.test/);
 });
 
@@ -428,31 +415,31 @@ test("friction replayed as a possible defect whose judge gave no verdict can be 
     jobs: [...finished.jobs, job("judge", "failed", { finding_key: "ana:fr", error: "No output generated." })],
     findings: [finished.findings[0]!, finding("ana:fr", "ana", { kind: "friction", filedAs: "friction", title: "Balance has no history", replay: { completed: true, observed: "No transactions.", blockedAt: null } }), finding("lee:fr", "lee", { kind: "friction", title: "Menu is hard to find" })],
   }));
-  const [row] = rows(html, "Unverified");
-  expect(text(row!.split("</summary>")[0]!)).toBe("high severity Balance has no history Ana Could not be judged Failed: No output generated.");
-  expect(row).toContain("Ana filed this as friction on a goal they did not reach, so Trawler replayed it too.");
-  expect(row).toMatch(/<button type="button"[^>]*>Judge again<\/button>/);
-  expect(rows(html, "Rough edges").map((r) => text(r.split("</summary>")[0]!))).toEqual(["high severity Menu is hard to find Lee Park o"]);
-  expect(text(band(html))).toContain("1 of 1 reported confirmed");
+  const [row] = rows(html, "Not settled");
+  expect(text(row!.split("</summary>")[0]!)).toBe("Balance has no history high severity Ana Failed: No output generated.");
+  expect(row).toContain("Ana called it a rough edge, but it kept them from a goal, so Trawler tried it again too.");
+  expect(row).toMatch(/<button type="button"[^>]*>Check again<\/button>/);
+  expect(rows(html, "Rough edges").map((r) => text(r.split("</summary>")[0]!))).toEqual(["Menu is hard to find high severity Lee Park o"]);
+  expect(text(head(html))).toContain("reported 3 problems: 1 confirmed, 1 not settled and 1 rough edge.");
 });
 
-test("an account the beta list will refuse is told so in place of Run again and Judge again, and Start run stays", () => {
+test("an account the beta list will refuse is told so in place of Run again and Check again, and Start run stays", () => {
   const message = "Hosted runs are in private beta. Write to contact@usetrawler.com to get access.";
   const run = summary({ ...finished, jobs: [...finished.jobs, job("judge", "failed", { finding_key: "x:d4", error: "the judge timed out" })], findings: [...finished.findings, finding("x:d4", "ana", { title: "Export is empty" })] });
   const html = renderToStaticMarkup(createElement(RunLive, { initial: JSON.parse(JSON.stringify({ run, view: runView(run) })), closedBeta: message }));
   expect(html).not.toMatch(/>Run again/);
   expect(html).toContain(">Start run</a>");
-  expect(html).toContain(`<p class="mt-3 max-w-md self-end max-wide:self-start notice notice-warn text-sm">${message}</p>`);
-  const [unjudged] = rows(html, "Unverified");
-  expect(unjudged).not.toContain(">Judge again</button>");
-  expect(unjudged).toContain(`<p class="text-sm text-muted">${message}</p>`);
+  expect(html).toContain(`<p class="max-w-md notice notice-warn text-sm">${message}</p>`);
+  const [unjudged] = rows(html, "Not settled");
+  expect(unjudged).not.toContain(">Check again</button>");
+  expect(unjudged).toContain(`<p class="text-muted">${message}</p>`);
   expect(render(run)).toMatch(/>Run again/);
 
   const liveRun = summary({ ...live, findings: finished.findings });
   expect(renderToStaticMarkup(createElement(RunLive, { initial: JSON.parse(JSON.stringify({ run: liveRun, view: runView(liveRun) })), closedBeta: message }))).not.toContain(message);
   const judging = summary({ ...finished, jobs: [...finished.jobs, job("judge", "queued", { finding_key: "x:d4", requested: true })], findings: [...finished.findings, finding("x:d4", "ana", { title: "Export is empty" })] });
-  const [beingJudged] = rows(renderToStaticMarkup(createElement(RunLive, { initial: JSON.parse(JSON.stringify({ run: judging, view: runView(judging) })), closedBeta: message })), "Unverified");
-  expect(beingJudged).toContain("Judging again…");
+  const [beingJudged] = rows(renderToStaticMarkup(createElement(RunLive, { initial: JSON.parse(JSON.stringify({ run: judging, view: runView(judging) })), closedBeta: message })), "Not settled");
+  expect(beingJudged).toContain("Checking again…");
   expect(beingJudged).not.toContain(message);
 });
 
@@ -529,25 +516,25 @@ test("a run started over MCP says which assistant started it, for whom, and a ru
 test("a run an assistant stopped says who stopped it", () => {
   const via = { kind: "mcp" as const, client: "Claude Code", clientHost: null, person: "Lee Park" };
   const stopped = summary({ status: "cancelled", cancelReason: "stopped_over_mcp", stoppedVia: via });
-  expect(head(render(stopped))).toMatch(/<h1[^>]*>Stopped by Claude Code for Lee Park over MCP\.<\/h1>/);
+  expect(head(render(stopped))).toMatch(/<h1[^>]*>Stopped by Claude Code for Lee Park over MCP<\/h1>/);
 });
 
 test("a run skipped because nothing in the change shows in the UI says so in a short headline, with no empty tabs, and opens on its details", () => {
   const prPlan = { number: 13, mode: "change" as const, note: "Nothing in this change can be tested through the product's UI.", version: null, reused: false, createdByRun: null, goals: [] };
   const html = render(summary({ status: "cancelled", cancelReason: "nothing_to_test", prPlan, pullRequest: { number: 13, title: "chore: store amounts as grosze", url: null, repository: "acme/app", branch: null, commit: null } as RunSummary["pullRequest"] }));
-  expect(head(html)).toMatch(/<h1[^>]*>Nothing to test in the UI\.<\/h1>/);
+  expect(head(html)).toMatch(/<h1[^>]*>Nothing to test in the UI<\/h1>/);
   expect(text(head(html))).toContain("Nothing in this change can be tested through the product's UI.");
   expect(html).not.toContain('id="pr-plan"');
   expect(html).toMatch(/<nav aria-label="Run report" hidden=""/);
   expect(html).toContain('id="run-findings" hidden=""');
   expect(html).toContain('id="run-timeline" hidden=""');
-  expect(html).toMatch(/id="run-details" class="pt-8"/);
+  expect(html).toMatch(/id="run-details" class="pt-7"/);
   expect(text(activity(html))).toContain("Pull request PR #13 · chore: store amounts as grosze");
 });
 
 test("the details list the cost, models, times, who started the run and how long it took", () => {
   const html = text(activity(render(summary({ ...finished, judgeModel: "anthropic/claude-sonnet-5.5", execution: "own" }))));
-  expect(html).toContain("Cost $0.35 of $2.00 cap Model deepseek/deepseek-v4.1-flash Judge model anthropic/claude-sonnet-5.5 Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes Started by Your CI job");
+  expect(html).toContain("Spent $0.35 of $2.00 Model deepseek/deepseek-v4.1-flash Judge model anthropic/claude-sonnet-5.5 Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes Started by Your CI job");
   expect(text(activity(render(live)))).not.toContain("Finished");
 });
 
@@ -565,14 +552,6 @@ test("the details name an API token as the starter, and a run that never started
   expect(queuedThenStopped).not.toContain("Started 2026");
 });
 
-test("a finding carries the number its mark has on the timeline, counted across the whole run, and none without a mark", () => {
-  const mark = (id: string, findingKey: string) => ({ id, at: new Date("2026-09-25T19:45:00Z"), jobId: "j", jobKind: "role_session", personaKey: "ana", kind: "finding", findingKind: "defect", title: findingKey, findingKey }) as RunSummary["marks"][number];
-  const html = render(summary({ ...finished, marks: [mark("1", "lee:f2"), mark("2", "ana:f1")] }));
-  expect(text(rows(html, "Confirmed")[0]!.split("</summary>")[0]!)).toContain("2 Finding 2 on the timeline, by Ana");
-  expect(text(rows(html, "Ruled out")[0]!.split("</summary>")[0]!)).toContain("1 Finding 1 on the timeline, by Lee Park");
-  expect(text(rows(render(finished), "Confirmed")[0]!)).not.toContain("on the timeline");
-});
-
 test("a finished run without a single report shows what each person checked instead of an empty list", () => {
   const findings = (html: string) => html.slice(html.indexOf('id="run-findings"'), html.indexOf('id="run-timeline"'));
   const calm = summary({ ...finished, findings: [], goals: [
@@ -580,19 +559,39 @@ test("a finished run without a single report shows what each person checked inst
     { personaKey: "lee", goal: "g2", status: "failed", note: "No Send button.", blockedBy: "product" },
   ] });
   const shown = text(findings(render(calm)));
-  expect(shown).toContain("What was checked Nobody reported a defect.");
-  expect(shown).toContain("Get an account. — Signed up as ana-1 and landed on Invoices.");
-  expect(shown).toContain("— No Send button.");
+  expect(text(head(render(calm)))).toContain("1 of 4 goals worked Nobody reported a defect.");
+  expect(shown).toContain("What they tried, and what they saw Ana 1 of 2 goals worked.");
+  expect(shown).toContain("Worked: Get an account. Signed up as ana-1 and landed on Invoices.");
+  expect(shown).toContain("The product stopped them. No Send button.");
   expect(shown).toContain("What Ana did");
-  expect(shown).not.toContain("No defect was confirmed.");
-  expect(text(findings(render(finished)))).not.toContain("What was checked");
-  expect(text(findings(render(live)))).toContain("Nothing confirmed yet.");
+  expect(text(findings(render(finished)))).not.toContain("What they tried");
+  expect(text(findings(render(live)))).toContain("Nobody has reported anything yet.");
 });
 
-test("a person whose turn ended before any goal is not called finished, and a failed run says it proves nothing", () => {
-  const none = summary({ status: "failed", goalTexts: [{ id: "g1", instruction: "Get an account." }], personas: [{ id: "a", name: "A" }, { id: "b", name: "B" }], jobs: [job("role_session", "succeeded", { persona_key: "a" }), job("role_session", "failed", { persona_key: "b", error: "502 Bad Gateway" })], goals: [], findings: [] });
-  const html = text(render(none));
-  expect(html).toContain("No goal tried");
-  expect(html).toContain("Left without trying a goal.");
-  expect(html).not.toContain("Nobody reported a defect.");
+test("a run that failed before anyone tried a goal leads with the cause, what to do about it and who did not get in", () => {
+  const people = { goalTexts: [{ id: "g1", instruction: "Get an account." }], personas: [{ id: "a", name: "Ana" }, { id: "b", name: "Lee" }], goals: [], findings: [] };
+  const broken = (error: string, stopped_by: string | null = null) => summary({ status: "failed", ...people, jobs: [job("role_session", "succeeded", { persona_key: "a" }), job("role_session", "failed", { persona_key: "b", error, stopped_by })] });
+  const html = render(broken("502 Bad Gateway"));
+  expect(text(head(html))).toContain("502 Bad Gateway This says nothing about defects in app.acme.test. Goals none of 2 tried");
+  expect(text(html)).toContain("Check the address, then run it again 1 Open app.acme.test (opens in a new tab) in your own browser.");
+  expect(text(html)).toContain("Nobody got to these Nothing was lost. The next run tries all of them. Ana 1 goal Lee 1 goal");
+  expect(text(html)).toContain("Left without trying a goal.");
+  expect(html.match(/>Run again</g)).toHaveLength(1);
+  const model = text(render(broken("the model did not answer within 3 minutes", "error")));
+  expect(model).toContain("Check your AI key, then run it again 1 Open your AI key and model in Settings.");
+  const long = text(render(broken(`page.goto failed ${"x".repeat(200)}`)));
+  expect(long).toContain("This run could not finish This says nothing about defects");
+  expect(long).toContain("Lee got this from app.acme.test page.goto failed");
+});
+
+test("a run that ended without a confirmed defect says what that means", () => {
+  const goals = (n: number) => finished.goals.slice(0, n);
+  const says = (over: Partial<RunSummary>) => { const run = summary({ ...finished, findings: [], ...over }); return verdictOf(run, runView(run), "Acme"); };
+  expect(says({ goals: finished.goals.map((g) => ({ ...g, status: "reached" as const })) })).toEqual({ headline: "All 4 goals worked", lead: "Nobody found a defect in the 4 things this plan tries. It says nothing about the parts nobody tried." });
+  expect(says({ goals: goals(1) })).toEqual({ headline: "Only 1 of 4 goals were checked", lead: "Nobody found a defect. Not checked: 3 not finished. So this run cannot say the change works." });
+  expect(says({ goals: [] }).headline).toBe("No defects found");
+  expect(says({ findings: [finished.findings[1]!] })).toEqual({ headline: "No defect was confirmed", lead: "Lee Park reported 1 problem and it was ruled out. A second AI agent followed the same steps and did not see the defects." });
+  expect(says({ status: "stopped_budget", findings: [finished.findings[0]!] }).lead).toMatch(/^The run stopped at its spending limit, so not everything was tried\. Ana reported 1 problem/);
+  expect(says({ status: "cancelled", cancelReason: "stopped", goals: [] })).toEqual({ headline: "Someone stopped this run", lead: "This says nothing about defects in Acme." });
+  expect(says({ status: "cancelled", cancelReason: "ci_gone", goals: [] }).headline).toBe("This run was stopped");
 });

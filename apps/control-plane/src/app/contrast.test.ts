@@ -6,7 +6,7 @@ const css = readFileSync(fileURLToPath(new URL("./globals.css", import.meta.url)
 const block = (selector: string) => { const start = css.indexOf(`\n${selector}`); return css.slice(start, css.indexOf("}", start)); };
 const token = (text: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`).exec(text)![1]!;
 const dark = block(':root[data-theme="dark"],');
-const themes = { light: block(":root {"), dark, "system dark": block('  :root:not([data-theme="light"])') };
+const themes = { light: block(":root,\n.evidence {"), dark, "system dark": block('  :root:not([data-theme="light"])') };
 const stages = { light: themes.light, dark: block(':root[data-theme="dark"] {'), "system dark": themes["system dark"] };
 const people = ["p1", "p2", "p3", "p4", "p5", "p6", "second"];
 
