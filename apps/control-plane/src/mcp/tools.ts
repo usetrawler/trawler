@@ -154,7 +154,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
   tool("list_runs", {
     _meta: RUN_REPORT_META,
     title: "List runs",
-    description: `Lists runs newest first, with confirmed defects and goals reached as the dashboard shows them. Filter by project, plan or status. Pages of ${LIMITS.runs.default} (at most ${LIMITS.runs.max}); pass nextBefore as before for older runs.`,
+    description: `Lists runs newest first, with confirmed defects and goals that worked, as the dashboard shows them. Filter by project, plan or status. Pages of ${LIMITS.runs.default} (at most ${LIMITS.runs.max}); pass nextBefore as before for older runs.`,
     inputSchema: z.object({
       project: Id.optional().describe("Project id from list_projects."), plan: Id.optional().describe("Plan id from list_plans."),
       status: Status.optional().describe("all (default), completed, or attention (stopped, failed or cancelled)."),
@@ -201,7 +201,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
   tool("compare_runs", {
     _meta: RUN_REPORT_META,
     title: "Compare two runs",
-    description: "Compares two runs of the same project: goals reached, failed or not tested in each, and which findings both runs reported. Absence of a finding is not proof of a fix, and a goal without an outcome is not tested; the result says which. Takes the older run as base and the newer as head.",
+    description: "Compares two runs of the same project: goals that worked, did not work or were not tested in each, and which findings both runs reported. Absence of a finding is not proof of a fix, and a goal without an outcome is not tested; the result says which. Takes the older run as base and the newer as head.",
     inputSchema: z.object({ base: RunArg, head: RunArg }).strict(),
     outputSchema: z.object({
       swapped: z.boolean(),

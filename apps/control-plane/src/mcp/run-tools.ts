@@ -15,7 +15,7 @@ export interface RunToolDeps extends ToolDeps {
   runApi: () => RunApiDeps;
 }
 
-const NOT_GRANTED = "This connection was not granted run control. Disconnect it under Settings, Your AI assistant connections, and connect again with \"Read access and run control\".";
+const NOT_GRANTED = "This connection was not granted run control. Disconnect it under Settings, Connections, and connect again with \"Read access and run control\".";
 const COST_NOTE = "Each run spends money: up to its own spending limit from this workspace's AI key or budget, and it visits the project's target app. This connection also has its own spending limit.";
 const RunArg = z.union([z.number().int().min(1).max(2_147_483_647), z.string().min(1).max(36)]).describe("A run number such as 12, or a run id. Both come from list_runs.");
 
