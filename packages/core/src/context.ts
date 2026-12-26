@@ -41,6 +41,13 @@ export function pruneMessages(messages: ModelMessage[], opts: { keepLargeResults
   });
 }
 
+export function settledMessages(messages: ModelMessage[], opts: { reasoningSteps: number; largeResultChars: number }): number {
+  const assistants = messages.flatMap((m, i) => (m.role === "assistant" ? [i] : []));
+  const mayLoseReasoning = assistants.at(-opts.reasoningSteps) ?? 0;
+  const mayBeElided = messages.findIndex((m) => m.role === "tool" && m.content.some((p) => p.type === "tool-result" && !isElided(p) && size(p) > opts.largeResultChars));
+  return mayBeElided < 0 ? mayLoseReasoning : Math.min(mayLoseReasoning, mayBeElided);
+}
+
 function picturesIn(output: ToolResultPart["output"]): FilePart[] {
   if (output.type !== "content") return [];
   return output.value.flatMap((p) => (p.type === "file" && p.mediaType.startsWith("image") ? [{ type: "file" as const, data: p.data, mediaType: p.mediaType }] : []));
