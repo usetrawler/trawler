@@ -192,7 +192,7 @@ One component, three sizes, the same order of content: severity and person, titl
 
 - All from [`controls.ts`](src/components/controls.ts); never hand-roll a control class. 44px high, 6px radius; `bigPrimaryButton` is 52px (fields 56px) for the one step that starts something.
 - A field has a visible label above it, never a placeholder instead of one. Forms are `noValidate`: the app says what is wrong in its own words, and the server checks again.
-- `primaryButton` orange, once per page. `secondaryButton` with an `edge` border. `dangerButton` outlined in `bad`. 
+- `primaryButton` orange, once per page. `secondaryButton` with an `edge` border. `dangerButton` outlined in `bad`.
 - Links, from the same file:
 
 | Style | Use |
@@ -204,7 +204,7 @@ One component, three sizes, the same order of content: severity and person, titl
 | `rowLink` | The title of a row that is one link |
 | `tapArea` | Added to any of them to make the target 40px high without moving the text |
 
-- Surfaces, from the same file: `panel` (white, hairline, card radius), `menuPanel` (the same with a shadow), `rows` (a list with hairlines). `quietButton` is the way out next to a `dangerButton`.
+- Surfaces, from the same file: `panel` (panel colour, hairline, card radius), `menuPanel` (the same with a shadow), `rows` (a list with hairlines). `quietButton` is the way out next to a `dangerButton`.
 - A disabled button looks disabled. If a button waits for a tick, it stays clickable and says what is missing next to itself.
 - A consent box is never ticked in advance.
 - Focus is a 2px ink outline, 2px away.
