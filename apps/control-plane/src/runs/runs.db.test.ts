@@ -792,8 +792,8 @@ describe("judge again", () => {
     await ingestEvents(t.db, judge.token, [ev({ type: "verdict", jobId: judge.jobId, findingId: "ana:f1", verdict: "refuted", observed: "It worked" })]);
     await completeJob(t.db, judge.token, { usage: usage(0), stoppedBy: "done" });
     expect((await summaryOf(run.id)).status).toBe("succeeded");
-    await refused(again(run.id), /gave no verdict/);
-    await refused(again(run.id, "ana:nope"), /gave no verdict/);
+    await refused(again(run.id), /two tries/);
+    await refused(again(run.id, "ana:nope"), /two tries/);
   });
 
   test("is refused while a judge again is pending", async () => {
@@ -817,10 +817,10 @@ describe("judge again", () => {
   test("is refused when the run has spent its cap", async () => {
     const run = await runWithFailedJudge();
     await sql`update runs set cost_usd = budget_usd where id = ${run.id}`.execute(t.db);
-    await refused(again(run.id), /cap/);
+    await refused(again(run.id), /spending limit/);
     const capped = await runWithFailedJudge();
     await sql`update runs set token_cap = 1000, tokens_used = 1000 where id = ${capped.id}`.execute(t.db);
-    await refused(again(capped.id), /cap/);
+    await refused(again(capped.id), /spending limit/);
   });
 
   test("is refused when the workspace key is gone or belongs to another provider", async () => {

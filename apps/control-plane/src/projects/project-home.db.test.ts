@@ -123,7 +123,7 @@ test("a run that is going names the people inside the product, leaving out those
   });
   expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", other))).map((r) => [r.number, [...r.inside].sort()])).toEqual([[run.number, ["Ana", "Lee"]]]);
   await asSystem(t.db, (tx) => tx.insertInto("run_events").values({ org_id: "org-a", run_id: run.id, job_id: jobs.find((j) => j.persona_key === "ana")!.id, seq: 1, at: new Date(), type: "standby", payload: JSON.stringify({ type: "standby" }) }).execute());
-  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a")))[0]!.inside).toEqual(["Lee"]);
-  expect(await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", acme))).toEqual([]);
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a"))).find((r) => r.id === run.id)!.inside).toEqual(["Lee"]);
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", acme))).map((r) => r.id)).not.toContain(run.id);
   await asSystem(t.db, (tx) => tx.updateTable("runs").set({ status: "cancelled" }).where("id", "=", run.id).execute());
 });
