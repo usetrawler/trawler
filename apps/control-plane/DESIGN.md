@@ -2,7 +2,12 @@
 
 How the app at app.usetrawler.com looks, reads and behaves. This file is the one place for these rules: change it in the same pull request as a UI change that breaks one of them. The code it points to is the implementation; when they disagree, fix one of them.
 
-The run report has the stage, the evidence window and the defect card. The live run and the overview get them next; until then they keep their rows. New words arrive with the screen they belong to.
+## How a UI change goes
+
+1. Draw it first, from the [Trawler design system](https://claude.ai/artifact/J6iaTXQi8L2opWNWoWWagv) in Claude and the nearest screen on its canvas. Draw 1440 and 390 wide, both themes, and every state the page can be in. The owner accepts the drawing before any code.
+2. Answer three questions before drawing: what does the page conclude (the headline), what is the reader's next click (the one orange button), and is there a real capture that proves it (only then a stage).
+3. Build it from the components named below. A missing one is added once and shared, not hand-rolled on a page.
+4. Check it as [Checking a change](#checking-a-change) says. If a rule changed, change this file and the design system with it.
 
 ## The idea
 
@@ -10,13 +15,13 @@ Trawler sends AI people into a customer's app and comes back with proof. The pro
 
 - **The window.** Evidence is a browser window holding the real capture of the customer's app.
 - **The lights go down when people go in.** The dark stage appears only where something is happening now or was recorded. Everything else is light, flat and quiet.
-- **People are cursors.** The cursors with name flags on the landing page are the people in the app.
+- **People are cursors.** The cursors with name flags on the home page are the people in the app.
 
 ## Principles
 
 1. **The headline is the conclusion.** "2 defects confirmed", "Your sign-in page answered 502". Never the name of the page when there is something to conclude.
 2. **One hero per screen.** One display headline, then at most one stage. A second stage on a page needs a reason.
-3. **Orange once.** Orange means "this is your next click" and nothing else. Which button is orange depends on the state of the page: with open defects the Overview's orange button opens the worst defect, not a new run.
+3. **Orange once.** Orange means "this is your next click" and nothing else. Which button is orange depends on the state of the page: with open defects the Overview's orange button opens the worst defect, not a run.
 4. **Proof before decision.** A defect shows its capture, then what happened, then steps, then the buttons.
 5. **A frame is a promise.** The browser frame appears only around a real picture of the customer's app. Text without a picture goes in a plain panel, with no tabs and no address bar.
 6. **Rows by default.** Lists are rows and hairlines. A border or a filled surface belongs to a control, a notice, a defect card or a stage.
@@ -117,7 +122,7 @@ One `display` or `pageTitle` per page. Text lines stop at 68 characters. Fields 
 | Page | Left | Right |
 | --- | --- | --- |
 | Run report | Window with the capture | 356px: severity, person, what happened, steps, buttons |
-| Live run | Current action | 356px: who is where, goals |
+| Live run | Current action | 356px: what happened so far |
 | Overview | Defects, then recent runs | 320px: projects |
 | Settings | 300px: what this setting does | The fields |
 
@@ -127,14 +132,12 @@ One `display` or `pageTitle` per page. Text lines stop at 68 characters. Fields 
 ## People
 
 - Use [`Cursor`, `Person` and `PersonFlag`](src/components/person.tsx) with `toneOf(index)` from [`person-tones.ts`](src/app/runs/[id]/person-tones.ts).
-- A person is a **coloured cursor, a name and a role**: `Maya household owner`. The colour follows the order in the plan and is the same on the plan, live, in a defect and in messages.
-- Two forms: the **flag** (cursor and filled name, for introductions: the plan, an empty state) and the **inline** form (small cursor, bold name, muted role, everywhere else).
+- A person is a **coloured cursor and a name**. The colour follows the order in the plan and is the same on the plan, live, in a defect and in messages.
+- Two forms: the **flag** (cursor and filled name, for introductions: the plan, an empty state) and the **inline** form (small cursor, bold name, everywhere else).
 - Colour is never the only sign. The name is always there.
 - From the seventh person the six colours repeat with an outlined cursor. A plan holds at most 12.
-- The second try is a graphite cursor with the words "Second try". It has no name and no role.
+- The second try is a graphite cursor with the words "Second try". It has no name.
 - Two cursors together, a person's and the graphite one, mean "Confirmed" and always stand next to that word.
-
-**Needs an engine change:** `PersonaSchema` has no role. Until an optional `role` (40 characters at most) exists, show the name alone. Do not cut one out of the brief.
 
 ## A defect
 
@@ -150,7 +153,6 @@ One component, three sizes, the same order of content: severity and person, titl
 - **The window** ([`EvidenceWindow`](src/app/runs/[id]/evidence-window.tsx)) has a tab for the person and one for the second try, the address, and `Enlarge`. Under the picture, both captures stay visible as thumbnails with what each agent said. The second try is never only behind a tab. A defect without captures has no window: its stage is text at reading width, with `Confirmed` beside the person.
 - **Buttons:** `Copy as issue` is orange on the worst defect only; `Not a bug` is secondary.
 - Groups on a report: confirmed (no heading, they lead), **Not settled**, **Rough edges**, **Ruled out**. Ruled-out titles are muted, never struck through, and always give the reason and who decided.
-- Never draw "expected against actual" or a marked spot on the capture. The engine records neither.
 
 ### The example on Add a project
 
@@ -179,12 +181,12 @@ One component, three sizes, the same order of content: severity and person, titl
 ## States
 
 - **Notice:** one shape, a tinted surface with an icon and text: `errorNote`, `warnNote`, `okNote` and `infoNote`. The first sentence says what happened, the button fixes it. No bars down the side.
-- **Empty:** says what will appear here and has the one button that makes it appear. On New project it is a real example of a defect.
+- **Empty:** says what will appear here and has the one button that makes it appear. On Add a project it is a real example of a defect.
 - **Loading:** pages are drawn on the server and arrive whole. There is no `loading.tsx` on purpose: it would send the page before a redirect or a missing page is known, so both would answer 200. A part that loads later draws its own shape in `soft`, without a shimmer.
 - **Page error:** what failed, that runs keep going, `Try again`.
 - **The verdict** of every run, its headline and the sentence under it, comes from [`verdictOf`](src/app/runs/[id]/verdict.ts); the row of facts is [`Facts`](src/components/facts.tsx).
 - **Failed run:** the headline is the cause. Then the steps to fix it, and that this says nothing about defects in the product. No stage. People who never got in are not "Finished".
-- **Clean run:** says what was checked, and lists what was not tried yet.
+- **Clean run:** says what was checked and what the page showed.
 
 ## Buttons and fields
 
@@ -197,7 +199,7 @@ One component, three sizes, the same order of content: severity and person, titl
 
 ## Motion
 
-- **One moment:** when the second try sees the same thing, the `Confirmed` stamp lands: 420ms, `cubic-bezier(.23, 1, .32, 1)`, from scale 1.55 and -9° to its resting tilt. It plays once, live, and never on opening an old report.
+- **One moment:** when the second try sees the same thing, the `Confirmed` stamp lands: 420ms, `cubic-bezier(.23, 1, .32, 1)`, from scale 1.55 and -9° to its resting tilt. It plays once, live, and never on opening a finished report.
 - A pulse marks what is running now.
 - Colours and borders change in 150ms on hover; a button presses to 0.98.
 - With `prefers-reduced-motion: reduce` the stamp appears in place, nothing pulses and nothing presses.
@@ -206,35 +208,39 @@ One component, three sizes, the same order of content: severity and person, titl
 
 Sentence case, no exclamation marks, no full stop on buttons and labels. Times are local, `8 Nov 2026, 18:11`, from [`LocalTime`](src/components/local-time.tsx), and say which time they are (started, finished). Money is `$0.20 of $10.00`. Counts agree with their noun. `Run 0017`, `PR #21`, `Plan 1`.
 
-| On screen | Replaces | Means |
-| --- | --- | --- |
-| **AI people**, then people | People, unexplained | AI models with a role and goals, in a real browser |
-| **Second try** | Replay, Reproduced | A second agent repeats the steps without knowing what was wrong |
-| **Confirmed** | Confirmed by replay, Seen again | The second try saw the same |
-| **Not settled** | Unverified, Could not be judged, Inconclusive | The second try gave no answer |
-| **Ruled out** | Refuted, Not a bug (as a group) | Nothing to fix, with the reason |
-| **Not a bug** | | Only the button |
-| **Check again** | Judge again | Compare both tries once more |
-| **Who goes when** | Order of play | Order of people |
-| **Spending limit**, "Stops at $2.00" | Cap | The amount at which a run stops |
-| **Your AI key** | Model key | Key to a model provider |
-| **Trawler** | The lead | Writes goals from a pull request |
-| **Goals worked** | Goals checked, reached | The goal was achieved. One number across the app |
-| **What they did** | Timeline | Steps, messages and defects in one story |
-| **Add a project** | New project | Also the page's title |
-| **Open defects** | Findings, Inbox | Confirmed and not fixed yet |
+One thing has one name. Use these and no synonyms.
+
+| On screen | Means |
+| --- | --- |
+| **AI people**, then people | AI models with a role and goals, in a real browser |
+| **Second try** | A second agent repeats the steps without knowing what was wrong |
+| **Confirmed** | The second try saw the same |
+| **Not settled** | The second try gave no answer |
+| **Ruled out** | Nothing to fix, with the reason |
+| **Rough edge** | Not broken, but it slowed someone down |
+| **Not a bug** | Only the button |
+| **Check again** | Compare both tries once more |
+| **Who goes when** | Order of people |
+| **Spending limit**, "Stops at $2.00" | The amount at which a run stops |
+| **Your AI key** | Key to a model provider |
+| **Trawler** | Whoever writes the plan, also from a pull request |
+| **Goals worked** | The goal was achieved. One number across the app |
+| **What they did** | Steps, messages and defects in one story |
+| **Add a project** | The action and its page |
+| **Open defects** | Confirmed and not fixed yet |
 
 The first use of "AI people" and "Confirmed" on a page explains itself in the same sentence.
 
-## Not possible with today's data
+## Draw only what Trawler records
 
-Do not draw these before the engine records them.
+A screen that shows more promises something false. These are not recorded:
 
-| Wanted | Missing |
-| --- | --- |
-| A live picture of the customer's app | A capture after each step; today captures exist only for a report and at the end of the second try |
-| A person's role | `role` in `PersonaSchema` |
-| Proof of what should have been there | A capture of the expected state, such as the full list that does show the charge |
+- **A live picture of the customer's app.** Captures exist for a report and at the end of the second try.
+- **Proof of what should have been there,** or the spot on the capture where it went wrong. Never draw "expected against actual".
+- **A person's role as its own field.** `PersonaSchema` has none: show the name alone and do not cut a role out of the brief.
+- **What nobody has tried.** A clean run lists only what was checked.
+
+A task that needs one of these starts in the engine.
 
 ## Checking a change
 
