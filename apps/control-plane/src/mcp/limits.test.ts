@@ -30,7 +30,7 @@ test("a cap that does not fit the allowance is refused with what is left and whe
   const refused = refusalFor(runs, { runsPerDay: 10, spendUsdPerDay: 10 }, 5)!;
   expect(refused.limit).toBe("spend");
   expect(refused.message).toContain("$10.00 in 24 hours and $2.00 is left");
-  expect(refused.message).toContain("cap of $5.00");
+  expect(refused.message).toContain("spending limit of $5.00");
   expect(refused.message).toContain(at(24).toISOString());
   expect(refusalFor(runs, { runsPerDay: 10, spendUsdPerDay: 10 }, 2)).toBeNull();
 });
@@ -38,6 +38,6 @@ test("a cap that does not fit the allowance is refused with what is left and whe
 test("a cap above the whole limit says so instead of promising it will free up", () => {
   const refused = refusalFor([], { runsPerDay: 10, spendUsdPerDay: 3 }, 5)!;
   expect(refused.limit).toBe("cap");
-  expect(refused.message).toContain("Start it with a lower cap");
+  expect(refused.message).toContain("Start it with a lower one");
   expect(refused.message).not.toContain("frees up");
 });

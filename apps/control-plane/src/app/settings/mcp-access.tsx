@@ -1,10 +1,11 @@
 "use client";
-import { infoNote } from "../../components/controls.ts";
+import { checkbox, infoNote } from "../../components/controls.ts";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { updatedSinceOpened } from "../../components/updated-since-opened.ts";
 import { setMcpAccessAction, type McpAccessState } from "./actions.ts";
-import { alert, button, heading, panel } from "./styles.ts";
+import { SettingsSection } from "./settings-section.tsx";
+import { alert, button, done } from "./styles.ts";
 
 export async function setMcpAccess(previous: McpAccessState, form: FormData): Promise<McpAccessState> {
   try {
@@ -27,20 +28,11 @@ export function saidAfterSaving(state: McpAccessState): string {
 
 export function McpAccess({ orgId, connectionsAllowed, runControlAllowed, canManage }: { orgId: string; connectionsAllowed: boolean; runControlAllowed: boolean; canManage: boolean }) {
   return (
-    <section aria-labelledby="mcp-heading" className={panel}>
-      <h2 id="mcp-heading" className={heading}>AI assistant access (MCP)</h2>
-      <p className="text-sm text-muted">
-        Lets an AI assistant such as Claude or Cursor, signed in as a member, read this workspace&apos;s projects, runs and findings. Starting and stopping runs
-        spends the workspace&apos;s budget, so it is a separate choice and starts switched off.
-      </p>
+    <SettingsSection id="mcp-heading" title="AI assistants" about={<><p>Let Claude, Cursor or another assistant read this workspace&apos;s projects, runs and defects. They connect over MCP, signed in as the member who connects them.</p>{!canManage && <p>Only an owner or admin of this workspace can change this.</p>}</>}>
       {canManage
         ? <McpAccessForm orgId={orgId} connectionsAllowed={connectionsAllowed} runControlAllowed={runControlAllowed} />
-        : <p className="text-sm">
-            <span className="text-muted">Connections: </span>{connectionsAllowed ? "allowed" : "off"}
-            <span className="text-muted"> · Run control: </span>{runControlAllowed ? "allowed" : "off"}
-            <span className="block text-muted">Only an owner or admin of this workspace can change this.</span>
-          </p>}
-    </section>
+        : <p>{connectionsAllowed ? `Assistants can connect, and ${runControlAllowed ? "can" : "cannot"} start and stop runs.` : "Assistants cannot connect."}</p>}
+    </SettingsSection>
   );
 }
 
@@ -58,7 +50,7 @@ function McpAccessForm({ orgId, connectionsAllowed, runControlAllowed }: { orgId
   const takingControl = !disconnecting && runControlAllowed && !runControl;
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-[18px]"
       onChange={() => setTouched(true)}
       onSubmit={(e) => {
         e.preventDefault();
@@ -69,19 +61,19 @@ function McpAccessForm({ orgId, connectionsAllowed, runControlAllowed }: { orgId
       }}
     >
       <input type="hidden" name="org" value={orgId} />
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="connections" checked={connections} onChange={(e) => { setConnections(e.target.checked); if (!e.target.checked) setRunControl(false); }} className="mt-1" />
-        <span><strong>Allow AI assistants to connect.</strong> <span className="text-muted">Turning this off disconnects every connection of this workspace at once.</span></span>
+      <label className="flex items-start gap-3">
+        <input type="checkbox" name="connections" checked={connections} onChange={(e) => { setConnections(e.target.checked); if (!e.target.checked) setRunControl(false); }} className={checkbox} />
+        <span><strong className="font-medium">Assistants can connect</strong><span className="block text-muted">Turning this off disconnects all of them at once.</span></span>
       </label>
-      <label className={`flex items-start gap-3 text-sm ${connections ? "" : "opacity-60"}`}>
-        <input type="checkbox" name="runControl" checked={runControl} disabled={!connections} onChange={(e) => setRunControl(e.target.checked)} className="mt-1" />
-        <span><strong>Allow assistants to start and stop runs.</strong> <span className="text-muted">Turning this off removes that right from existing connections; turning it on again does not bring it back, so each person has to connect again and agree.</span></span>
+      <label className={`flex items-start gap-3 ${connections ? "" : "opacity-60"}`}>
+        <input type="checkbox" name="runControl" checked={runControl} disabled={!connections} onChange={(e) => setRunControl(e.target.checked)} className={checkbox} />
+        <span><strong className="font-medium">Assistants can start and stop runs</strong><span className="block text-muted">Runs spend this workspace&apos;s budget. Turning this off takes the right from the assistants connected now; to get it back, each person connects again and agrees.</span></span>
       </label>
       {disconnecting && <p className={alert}>Saving disconnects every AI assistant connection of this workspace, for everyone, at once. They have to connect again and agree again once you allow it.</p>}
       {takingControl && <p className={infoNote}>Saving removes the right to start and stop runs from every existing connection. Turning it on again later does not bring it back.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={pending || undefined} className={button}>{pending ? "Saving…" : disconnecting ? "Disconnect everyone and save" : "Save"}</button>
-        <span role="status" className="text-sm text-ok">{said}</span>
+        <span role="status" className={done}>{said}</span>
       </div>
       {state.error && !pending && <p role="alert" className={alert}>{state.error}</p>}
     </form>

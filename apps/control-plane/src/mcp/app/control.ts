@@ -30,6 +30,6 @@ export function stoppedView(s: Stopped, host: Host): View {
   if (host.canGoBack()) put(root, el("div", { class: "toolbar" }, button("Back", { icon: "back", onclick: () => host.back() })));
   put(root, el("section", { class: "card hero" }, el("p", { class: "eyebrow" }, statusPill(s.status)),
     el("h1", {}, s.stopped ? "Run stopped" : "Nothing to stop"),
-    el("p", { class: "muted" }, s.stopped ? "The run was stopped and what it had found is kept. Its unused cap went back to this connection's limit." : `The run is already ${s.status.replaceAll("_", " ")}.`)));
+    el("p", { class: "muted" }, s.stopped ? "The run was stopped and what it had found is kept. What it did not spend went back to this connection's limit." : `The run is already ${s.status.replaceAll("_", " ")}.`)));
   return { el: root, dispose() {} };
 }

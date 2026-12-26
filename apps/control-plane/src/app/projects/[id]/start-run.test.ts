@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { Recognised } from "../../../components/key-fields.tsx";
 import { Estimate, OnUs, StartRun } from "./start-run.tsx";
 
-test("a member who cannot add the model key is told that an owner or admin can", () => {
+test("a member who cannot add the AI key is told that an owner or admin can", () => {
   const html = renderToStaticMarkup(createElement(StartRun, { projectId: "p1", planId: "pl1", projectName: "Acme Invoices", personas: 2, keyHint: null, canManageKey: false, authorisedBefore: false }));
   expect(html).toContain("Ask an owner or admin of this workspace to add an AI key.");
 });

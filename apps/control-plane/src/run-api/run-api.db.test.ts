@@ -78,7 +78,7 @@ describe("run api", () => {
   const post = (token: string, body: unknown, over?: Partial<RunApiDeps>) =>
     handleStartRun(new Request("http://x/api/v1/runs", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) }), deps(over));
 
-  test("an enterprise workspace without a model key runs on Trawler's key, many times, without using its first run", async () => {
+  test("an enterprise workspace without an AI key runs on Trawler's key, many times, without using its first run", async () => {
     const { token } = await mint("org-ent");
     const first = await post(token, { project: projects.ent, execution: "own", cap: 0.5 });
     expect(first.status).toBe(201);
@@ -121,7 +121,7 @@ describe("run api", () => {
     const { token } = await mint("org-b");
     const refused = await post(token, { project: projects.otherOrg }, { trawlerPays: false });
     expect(refused.status).toBe(422);
-    expect((await refused.json()).error).toMatch(/Add a model key/);
+    expect((await refused.json()).error).toMatch(/Add an AI key/);
     const override = await post(token, { project: projects.otherOrg, url: "http://localhost:3000" });
     expect(override.status).toBe(422);
     expect((await post(token, { project: projects.ent })).status).toBe(404);

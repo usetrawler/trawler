@@ -46,7 +46,7 @@ async function endpointOf(deps: ProxyDeps, call: LlmCall): Promise<Endpoint | Re
     return endpointFor("openrouter", deps.trawlerKey, { openRouterUrl: deps.openRouterUrl });
   }
   const stored = await asSystem(deps.db, (tx) => modelKey(tx, call.orgId, deps.keys));
-  if (!stored) return failure(402, "the workspace has no model key");
+  if (!stored) return failure(402, "the workspace has no AI key");
   if (stored.provider !== call.provider || (call.provider === "custom" && stored.baseUrl !== call.providerBaseUrl)) return failure(402, "the workspace key changed to another provider or endpoint; start a new run");
   return endpointFor(stored.provider, stored.key, { openRouterUrl: deps.openRouterUrl, customUrl: stored.baseUrl });
 }

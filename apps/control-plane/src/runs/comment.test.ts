@@ -18,12 +18,12 @@ describe("renderComment", () => {
       ],
     });
     expect(md.startsWith(`${COMMENT_MARKER}\n`)).toBe(true);
-    expect(md).toContain("### Trawler: 2 defects confirmed by replay");
+    expect(md).toContain("### Trawler: 2 defects confirmed");
     expect(md).toContain("#### Save &lt;fails&gt; on `/settings`");
     expect(md).toContain("Found by Ana, Lee (high severity). A 500 error appeared.");
     expect(md).toContain("<details>\n<summary>Steps to reproduce</summary>\n\n1. Open /settings\n2. Click Save\n\n</details>");
     expect(md).toContain("#### Logo overlaps menu\n");
-    expect(md).toContain("3 people used the product and reached 5 of 6 goals. Cost $0.42.");
+    expect(md).toContain("3 people used the product. 5 of 6 goals worked. Cost $0.42.");
     expect(md).toContain("[Full report](https://app.trawler.test/runs/0012)");
   });
 
@@ -36,22 +36,22 @@ describe("renderComment", () => {
     const md = renderComment({ ...base, people: 2, goalsReached: 1, goalsTotal: 7, unreachedGoals: ["You invite Maya to the team", "You open the board"] });
     expect(md).toContain("### Trawler could check only part of this change");
     expect(md).not.toContain("found no confirmed defects");
-    expect(md).toContain("2 people used the product and reached 1 of 7 goals.");
+    expect(md).toContain("2 people used the product. 1 of 7 goals worked.");
     expect(md).toContain("finding no defect is not proof that the change works. Not checked:\n- You invite Maya to the team\n- You open the board");
     expect(renderComment({ ...base, goalsReached: 3, goalsTotal: 6 })).toContain("### Trawler found no confirmed defects");
     const withDefect = renderComment({ ...base, goalsReached: 1, goalsTotal: 7, defects: { confirmed: 1, refuted: 0, inconclusive: 0 }, confirmed: [{ title: "T", page: null, severity: "low", person: "Ana", observed: "x", steps: ["a"] }] });
-    expect(withDefect).toContain("### Trawler: 1 defect confirmed by replay");
+    expect(withDefect).toContain("### Trawler: 1 defect confirmed");
     expect(withDefect).toContain("other defects may be missing");
   });
 
   test("does not call a run clean when the lead could not plan for the change and the project's plan ran instead", () => {
-    const leadFallback = "The lead could not plan for this pull request (the model provider refused Trawler's key; Trawler has been told), so the project's plan ran as it is.";
+    const leadFallback = "Trawler could not plan for this pull request (the model provider refused Trawler's key; Trawler has been told), so the project's plan ran as it is.";
     const md = renderComment({ ...base, goalsReached: 6, goalsTotal: 6, leadFallback });
     expect(md).toContain("### Trawler could not plan for this change, so it ran the project's plan instead");
     expect(md).not.toContain("found no confirmed defects");
     expect(md).toContain(`${leadFallback} None of its goals was aimed at this change, so finding no defect is not proof that the change works.`);
     const withDefect = renderComment({ ...base, leadFallback, defects: { confirmed: 1, refuted: 0, inconclusive: 0 }, confirmed: [{ title: "T", page: null, severity: "low", person: "Ana", observed: "x", steps: ["a"] }] });
-    expect(withDefect).toContain("### Trawler: 1 defect confirmed by replay");
+    expect(withDefect).toContain("### Trawler: 1 defect confirmed");
     expect(withDefect).toContain(leadFallback);
     expect(renderComment({ ...base, goalsReached: 6, goalsTotal: 6 })).toContain("### Trawler found no confirmed defects");
   });
@@ -106,7 +106,7 @@ describe("renderComment", () => {
     expect(md).not.toContain("found no confirmed defects");
     expect(md).toContain("2 people could not finish");
     const withDefect = renderComment({ ...base, defects: { confirmed: 1, refuted: 0, inconclusive: 0 }, confirmed: [{ title: "T", page: null, severity: "low", person: "Ana", observed: "x", steps: ["a"] }], peopleFailed: 1 });
-    expect(withDefect).toContain("### Trawler: 1 defect confirmed by replay");
+    expect(withDefect).toContain("### Trawler: 1 defect confirmed");
     expect(withDefect).toContain("1 person could not finish");
   });
 
@@ -114,7 +114,7 @@ describe("renderComment", () => {
     const md = renderComment({ ...base, people: 2, unverified: 1 });
     expect(md).toContain("### Trawler: 1 report not verified before the run ended");
     expect(md).not.toContain("found no confirmed defects");
-    expect(md).toContain("1 reported defect could not be verified by replay");
+    expect(md).toContain("1 reported defect could not be checked by a second try");
     expect(renderComment({ ...base, unverified: 0 })).toContain("found no confirmed defects");
   });
 
@@ -122,12 +122,12 @@ describe("renderComment", () => {
     const empty = renderComment({ ...base, status: "stopped_budget" });
     expect(empty).toContain("### Trawler ran out of its budget before it finished testing this change");
     expect(empty).not.toContain("found no confirmed defects");
-    expect(empty).toContain("The run stopped at its cap, so this is not a clean result.");
+    expect(empty).toContain("The run stopped at its spending limit, so this is not a clean result.");
     const unreplayed = renderComment({ ...base, status: "stopped_budget", unverified: 3 });
     expect(unreplayed).toContain("### Trawler ran out of its budget before it finished testing this change");
-    expect(unreplayed).toContain("3 reported defects were not replayed or judged, so they are not confirmed.");
-    expect(unreplayed).not.toContain("could not be verified by replay");
-    expect(renderComment({ ...base, status: "stopped_budget", unverified: 1 })).toContain("1 reported defect was not replayed or judged, so it is not confirmed.");
+    expect(unreplayed).toContain("3 reported defects were not checked by a second try, so they are not confirmed.");
+    expect(unreplayed).not.toContain("could not be checked by a second try");
+    expect(renderComment({ ...base, status: "stopped_budget", unverified: 1 })).toContain("1 reported defect was not checked by a second try, so it is not confirmed.");
   });
 
   test("lists confirmed defects under the cap headline", () => {
@@ -136,15 +136,15 @@ describe("renderComment", () => {
       confirmed: [{ title: "Save fails", page: "/settings", severity: "high", person: "Ana", observed: "A 500 error.", steps: ["Open /settings"] }],
     });
     expect(md).toContain("### Trawler ran out of its budget before it finished testing this change");
-    expect(md).toContain("1 defect confirmed by replay so far.");
+    expect(md).toContain("1 defect confirmed so far.");
     expect(md).toContain("#### Save fails on `/settings`");
-    expect(md).not.toContain("### Trawler: 1 defect confirmed by replay");
+    expect(md).not.toContain("### Trawler: 1 defect confirmed");
   });
 
   test("says so when nothing was confirmed", () => {
     const md = renderComment({ ...base, defects: { confirmed: 0, refuted: 2, inconclusive: 1 } });
     expect(md).toContain("### Trawler found no confirmed defects");
-    expect(md).toContain("Also reported: 2 reports refuted on replay, 1 inconclusive.");
+    expect(md).toContain("Also reported: 2 reports ruled out by a second try, 1 not settled.");
   });
 
   test("does not claim a verdict while the run is going", () => {

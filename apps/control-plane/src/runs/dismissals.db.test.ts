@@ -77,14 +77,14 @@ beforeAll(async () => {
 describe("marking a finding not a bug", () => {
   test("moves it out of its section and the headline into its own, with the reason, who and when, and undo puts it back", async () => {
     const run = await finishedRun("org-a", acme, [{ key: "f1", verdict: "confirmed" }, { key: "f2", verdict: "confirmed" }, { key: "f3", sameAs: "f1" }, { key: "fr", kind: "friction" }]);
-    expect((await view("org-a", run)).headline).toBe("2 defects confirmed by replay.");
+    expect((await view("org-a", run)).headline).toBe("2 defects confirmed.");
 
     const before = Date.now();
     await dismiss("org-a", run, "f1", "  It is meant to ask twice.  ", "u7");
     await dismiss("org-a", run, "fr", "The menu is where our users expect it.");
     expect(await stored(run)).toEqual([{ finding_key: "f1", reason: "It is meant to ask twice.", dismissed_by: "u7" }, { finding_key: "fr", reason: "The menu is where our users expect it.", dismissed_by: "u1" }]);
     const after = await view("org-a", run);
-    expect(after.headline).toBe("1 defect confirmed by replay.");
+    expect(after.headline).toBe("1 defect confirmed.");
     expect(after.report.confirmed.map((f) => f.key)).toEqual(["f2"]);
     expect(after.report.friction).toEqual([]);
     expect(after.report.dismissed.map((f) => [f.key, f.dismissal.reason, f.dismissal.userId, f.sameReports.map((s) => s.key)])).toEqual([
@@ -97,7 +97,7 @@ describe("marking a finding not a bug", () => {
 
     await undo("org-a", run, "f1");
     const undone = await view("org-a", run);
-    expect(undone.headline).toBe("2 defects confirmed by replay.");
+    expect(undone.headline).toBe("2 defects confirmed.");
     expect(undone.report.dismissed.map((f) => f.key)).toEqual(["fr"]);
     await refused(undo("org-a", run, "f1"), /no longer marked/, "settled");
   });
@@ -243,7 +243,7 @@ describe("a report that matches a finding marked not a bug", () => {
     const { runId, seen } = await runWith(project, [defect("f1", "Checkout refuses my postcode"), defect("f2", "Pay does nothing")], (keys, ref) => [{ key: keys.find((k) => k.endsWith("f1"))!, ref }]);
     expect(seen.filter((k) => k !== "role_session")).toEqual(["group", "replay", "replay", "judge", "judge"]);
     const shown = await view("org-a", runId);
-    expect(shown.headline).toBe("1 defect confirmed by replay.");
+    expect(shown.headline).toBe("1 defect confirmed.");
     expect(shown.report.confirmed.map((f) => f.title)).toEqual(["Pay does nothing"]);
     expect(shown.report.dismissed.map((f) => [f.title, f.verdict, f.dismissal.reason, f.dismissal.userId, f.dismissal.matched])).toEqual([
       ["Checkout refuses my postcode", "confirmed", "We deliver to a fixed list of postcodes.", "trawler", { runNumber: sourceNumber, findingKey: "pc" }],
@@ -254,7 +254,7 @@ describe("a report that matches a finding marked not a bug", () => {
     const after = await view("org-a", runId);
     expect(after.report.dismissed).toEqual([]);
     expect(after.report.confirmed.map((f) => f.title)).toEqual(["Checkout refuses my postcode", "Pay does nothing"]);
-    expect(after.headline).toBe("2 defects confirmed by replay.");
+    expect(after.headline).toBe("2 defects confirmed.");
     expect(await notBugs(project)).toEqual([]);
   });
 

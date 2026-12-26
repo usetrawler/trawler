@@ -72,8 +72,8 @@ test("New run opens one page that picks the project and plan, the first of each 
   expect(html).toMatch(/aria-current="page"[^>]*>First run</);
   expect(state.edited).toEqual([[ACME, PLANS[0]!.id]]);
   expect(html).toMatch(/<form [^>]*action="\/runs\/new" method="get">/);
-  expect(html).toMatch(new RegExp(`<option value="${ACME}" selected="">Acme · app\\.acme\\.test</option><option value="${GLOBEX}">Globex · shop\\.globex\\.test</option>`));
-  expect(html).toContain(">Plan 1 · 2 people</option>");
+  expect(html).toMatch(new RegExp(`<option value="${ACME}" selected="">Acme, app\\.acme\\.test</option><option value="${GLOBEX}">Globex, shop\\.globex\\.test</option>`));
+  expect(html).toContain(">Plan 1, 2 people</option>");
   await render({ project: GLOBEX, plan: PLANS[1]!.id });
   expect(state.edited.at(-1)).toEqual([GLOBEX, PLANS[1]!.id]);
   await render({ project: "unknown", plan: "unknown" });

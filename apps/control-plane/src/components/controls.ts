@@ -42,4 +42,4 @@ export const infoNote = "notice text-sm";
 export const tabRow = "flex gap-x-[22px] border-b border-line sm:gap-x-7";
 export const tab = (on: boolean) => `-mb-px flex min-h-[46px] shrink-0 items-center gap-1.5 border-b-2 text-sm font-medium whitespace-nowrap ${on ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"}`;
 export const tabCount = "text-sm font-normal text-muted tabular-nums";
-export const phoneEdgeFade = "max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]";
+export const phoneEdgeFade = "max-sm:pr-7 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]";

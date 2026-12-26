@@ -55,7 +55,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <div className="flex max-w-3xl flex-col gap-10">
           <a href={`/projects/${id}/pull-requests`} className="w-fit text-sm text-muted underline-offset-4 hover:text-ink hover:underline"><span aria-hidden>← </span>Pull requests</a>
           <PrPlanView
-            title={`${prPlan.name} · v${prPlan.version}`}
+            title={`${prPlan.name} v${prPlan.version}`}
             people={project.personas.map((p) => ({ id: p.key, name: p.name }))}
             goals={project.goals.map((g) => ({ id: g.key, instruction: g.instruction, personaId: g.persona_key }))}
           />

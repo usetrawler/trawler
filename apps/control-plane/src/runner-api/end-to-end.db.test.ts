@@ -209,7 +209,7 @@ test("a run whose cost only the proxy can see is stopped at the cap by the proxy
   expect(summary.status).toBe("stopped_budget");
   expect(summary.costUsd).toBeCloseTo(0.00246, 6);
   expect(summary.jobs[0]).toMatchObject({ status: "succeeded", stopped_by: "budget", error: null, usage: expect.objectContaining({ steps: 2, costUsd: 0 }) });
-  expect(runView(summary).headline).toMatch(/^Stopped at the cap\. No defects /);
+  expect(runView(summary).headline).toMatch(/^Stopped at the spending limit\. No defects /);
 });
 
 test("the proxy marks the 402s that mean the run stopped the job, and only those", async () => {
@@ -233,7 +233,7 @@ test("the proxy marks the 402s that mean the run stopped the job, and only those
   await withOrg(t.db, "org-m", (tx) => setModelKey(tx, "org-m", { provider: "openai", key: "sk-proj-" + "m".repeat(40) }, "u", keys));
   expect(await refusal()).toEqual({ code: 402, message: "the workspace key changed to another provider or endpoint; start a new run" });
   await sql`delete from credentials where org_id = 'org-m'`.execute(t.db);
-  expect(await refusal()).toEqual({ code: 402, message: "the workspace has no model key" });
+  expect(await refusal()).toEqual({ code: 402, message: "the workspace has no AI key" });
   await withOrg(t.db, "org-m", (tx) => setModelKey(tx, "org-m", { provider: "openrouter", key: ORG_KEY }, "u", keys));
 
   await sql`update runs set cost_usd = budget_usd - 0.000001 where id = ${run.id}`.execute(t.db);

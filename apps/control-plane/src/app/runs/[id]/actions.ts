@@ -37,7 +37,7 @@ export async function judgeAgainAction(runId: string, findingKey: string): Promi
   const member = await signedInMember(await headers());
   if (!member) return { error: "Sign in again." };
   const { orgId } = member;
-  if (!UUID.test(runId) || typeof findingKey !== "string" || findingKey.length < 1 || findingKey.length > 200) return { error: "This finding cannot be judged again." };
+  if (!UUID.test(runId) || typeof findingKey !== "string" || findingKey.length < 1 || findingKey.length > 200) return { error: "This report cannot be checked again." };
   const refusal = betaRefusal(member.email);
   if (refusal) return { error: refusal };
   try {
@@ -46,7 +46,7 @@ export async function judgeAgainAction(runId: string, findingKey: string): Promi
   } catch (err) {
     if (err instanceof CannotJudgeAgain) return { error: err.message };
     await logError("judge again could not start", { orgId, runId, err });
-    return { error: "The judge could not be started. Try again." };
+    return { error: "The check could not be started. Try again." };
   }
 }
 
@@ -61,7 +61,7 @@ export async function dismissFindingAction(runId: string, findingKey: string, re
   const member = await signedInMember(await headers());
   if (!member) return { error: "Sign in again." };
   const { orgId } = member;
-  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This finding was not found." };
+  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This report was not found." };
   try {
     await withOrg(getDb(), orgId, (tx) => dismissFinding(tx, orgId, runId, findingKey, reason, member.userId));
     return {};
@@ -76,7 +76,7 @@ export async function undoDismissalAction(runId: string, findingKey: string): Pr
   const member = await signedInMember(await headers());
   if (!member) return { error: "Sign in again." };
   const { orgId } = member;
-  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This finding was not found." };
+  if (!UUID.test(runId) || !isFindingKey(findingKey)) return { error: "This report was not found." };
   try {
     await withOrg(getDb(), orgId, (tx) => undoDismissal(tx, orgId, runId, findingKey));
     return {};
@@ -132,7 +132,7 @@ export async function runAgainAction(_previous: RunAgainState, form: FormData): 
   if (refused) return refusedState(refused);
   const onUs = previous.paid_by === "trawler";
   if (onUs && (await withOrg(getDb(), orgId, (tx) => firstRunOnUsLeft(tx, orgId)))) return { error: "This run ended before Trawler paid for any model call, so the first run on Trawler is still yours. Start it from the plan." };
-  if (!stored) return { error: onUs ? "Trawler paid for this workspace's first run. To run it again, start a run from the plan and add a model key there." : "The workspace has no model key any more. An owner or admin can add one in Settings." };
+  if (!stored) return { error: onUs ? "Trawler paid for this workspace's first run. To run it again, start a run from the plan and add an AI key there." : "The workspace has no AI key any more. An owner or admin can add one in Settings." };
   const provider = previous.provider as Provider;
   if (stored.provider !== provider) return { error: `This run was paid ${onUs ? "by Trawler on OpenRouter" : `with ${keyName(provider)}`}, and the workspace key is now ${keyName(stored.provider)}. Start a run from the plan to choose a model for it.` };
   if (provider === "custom" && stored.baseUrl !== previous.provider_base_url) return { error: "The workspace key now points to another OpenAI-compatible address. Start a run from the plan to choose a model for it." };
@@ -164,7 +164,7 @@ export async function runAgainAction(_previous: RunAgainState, form: FormData): 
     });
     started = run.number;
   } catch (err) {
-    if (err instanceof KeyGone) return { error: "The workspace's model key was removed or changed while the run was starting. Check the key and run it again." };
+    if (err instanceof KeyGone) return { error: "The workspace's AI key was removed or changed while the run was starting. Check the key and run it again." };
     if (err instanceof NeedsAccount) return { error: `${err.message} Choose one on the plan, then run it again.` };
     if (err instanceof RunRefused) return refusedState(err);
     await logError("run could not start again", { orgId, runId, err }, scrubberWith([endpoint.key]));

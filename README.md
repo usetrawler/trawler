@@ -55,7 +55,7 @@ Nothing a person reports reaches the top of your report on their word alone. Eve
 
 - **Teams with a staging or preview environment** who want to know where a first-day user gets stuck before a first-day user does.
 - **Anyone who built something quickly** — a prototype, a proof of concept, a new feature — and wants it used by someone who is not its author.
-- **People who would rather read five confirmed defects than fifty guesses.** A run costs a few dollars on your own model key.
+- **People who would rather read five confirmed defects than fifty guesses.** A run costs a few dollars on your own AI key.
 
 It is not a scripted test suite, a load test or a security scan. The people decide how to reach each goal, one person at a time, and report what they saw in the browser — not opinions about the design.
 
@@ -65,7 +65,7 @@ It is not a scripted test suite, a load test or a security scan. The people deci
 - **Reach.** A browser limited to your product's own origins — every other request is stopped before it is sent — and a handful of tools: no shell, no file system, no uploads, no JavaScript in the page.
 - **Spend.** In the app, a run is estimated before you start and capped while it runs: $2 by default, $50 at most. A model with no known price, such as one on an OpenAI-compatible service, gets no estimate, and its run stops after 3 million tokens. Only through OpenRouter, which reports each call's cost, is it held to the dollar cap as well, so watch your provider's billing. The local runner caps a run at `--budget`, $5 unless you set it. Either way, the last call can take a run slightly past its cap.
 - **Your key.** Runs in the app, except your workspace's first, are billed to your workspace's own key — OpenRouter, OpenAI, Anthropic, Google or any OpenAI-compatible service. Trawler adds nothing on top, and setting up a project in the app costs you nothing.
-- **Isolation.** The model key and passwords are encrypted at rest, runners never hold the model key, and the database itself keeps each workspace's rows from every other.
+- **Isolation.** The AI key and passwords are encrypted at rest, runners never hold the AI key, and the database itself keeps each workspace's rows from every other.
 - **Execution.** Hosted at app.usetrawler.com, or entirely on your own machine with the runner in this repository.
 
 The details are in [Security and data](https://usetrawler.com/docs/reference/security-and-data/), including what masking cannot hide, and in [Models, estimates and the cap](https://usetrawler.com/docs/models/models-and-cost/).
@@ -73,7 +73,7 @@ The details are in [Security and data](https://usetrawler.com/docs/reference/sec
 ## Use it in the app
 
 > [!NOTE]
-> Hosted runs are open to anyone who signs in. Your workspace's first run is on Trawler's model, with no key needed; after that runs use your own model key. The Free plan includes 1 project and 3 hosted runs a day — see [pricing](https://usetrawler.com/pricing/).
+> Hosted runs are open to anyone who signs in. Your workspace's first run is on Trawler's model, with no key needed; after that runs use your own AI key. The Free plan includes 1 project and 3 hosted runs a day — see [pricing](https://usetrawler.com/pricing/).
 
 1. Open [app.usetrawler.com](https://app.usetrawler.com) and choose **Continue with GitHub** or **Continue with Google** — Trawler has no passwords of its own. Your first sign-in creates your workspace, unless your email address already has an invitation to one.
 2. Put the address of the page a new user would open first into **Product URL** and, if you like, a few words such as *the new team-invite flow* into **Anything specific to test?** Then choose **Analyse product**.

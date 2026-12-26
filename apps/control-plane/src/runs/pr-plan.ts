@@ -112,7 +112,7 @@ function providerStatus(err: unknown): number | undefined {
 
 const trawlerSide = (err: unknown) => TRAWLER_SIDE[providerStatus(err) ?? 0];
 const reasonOf = (err: unknown) => trawlerSide(err)?.reason ?? (err instanceof Error ? err.message : String(err));
-const noteOf = (err: unknown) => `The lead could not plan for this pull request (${reasonOf(err).slice(0, 300)}), so the project's plan ran as it is.`;
+const noteOf = (err: unknown) => `Trawler could not plan for this pull request (${reasonOf(err).slice(0, 300)}), so the project's plan ran as it is.`;
 export const NOTHING = "Nothing in this pull request points at a feature, so the project's plan ran as it is.";
 
 async function claimPrPlan(db: Database) {
@@ -151,7 +151,7 @@ async function ask(deps: PrPlanDeps, job: Claimed): Promise<Outcome> {
       features: job.features, people: snapshot.personas.map((p) => ({ id: p.id, name: p.name, brief: p.brief, account: p.accountRef ?? null })),
       goals: playedGoals(snapshot).map((g) => ({ person: name.get(g.personaId) ?? g.personaId, instruction: g.instruction })), takenGoalIds: snapshot.goals.map((g) => g.id), page,
     });
-    if (planned.turns.length === 0 && planned.dropped > 0) throw new Error(`every one of the ${planned.dropped} goals the lead wrote was dropped; the first: ${planned.firstDrop}`);
+    if (planned.turns.length === 0 && planned.dropped > 0) throw new Error(`every one of the ${planned.dropped} goals Trawler wrote was dropped; the first: ${planned.firstDrop}`);
     return { turns: planned.turns, accountFlow: planned.accountFlow, signUps: planned.signUps ?? [], ...(planned.accountReason ? { accountReason: planned.accountReason } : {}), ...(planned.notVisibleHere ? { notVisibleHere: planned.notVisibleHere } : {}), ...(planned.brief ? { brief: planned.brief } : {}), usage: planned.usage };
   } catch (err) {
     return { failure: err };
@@ -232,7 +232,7 @@ export async function failStalePrPlans(db: Database): Promise<void> {
       .skipLocked()
       .execute();
     for (const job of stale) {
-      const note = "The lead did not answer in time, so the project's plan ran as it is.";
+      const note = "Trawler's model did not answer in time, so the project's plan ran as it is.";
       await tx.updateTable("jobs").set({ status: "failed", error: note, finished_at: new Date(), lease_until: null }).where("id", "=", job.id).execute();
       await tx.updateTable("runs").set({ pr_plan: JSON.stringify({ ...(job.pr_plan as object), goalIds: [], note, leadFailed: true }) }).where("id", "=", job.run_id).execute();
     }

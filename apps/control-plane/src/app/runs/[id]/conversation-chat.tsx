@@ -50,7 +50,7 @@ function Avatar({ person }: { person: Person | undefined }) {
 }
 
 function EventLine({ children }: { children: React.ReactNode }) {
-  return <li className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-7 text-sm text-muted before:h-px before:w-5 before:bg-line">{children}</li>;
+  return <li className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-7 text-muted before:h-px before:w-5 before:bg-line">{children}</li>;
 }
 
 export function ConversationChat({ run, live, now }: { run: RunSummary; live: boolean; now: number }) {
@@ -82,15 +82,15 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="conversation" className={sectionTitle}>Conversation</h2>
-          <p className="text-sm text-muted">
-            {messages.length === 0 ? "No one has said anything yet." : `${messages.length} ${messages.length === 1 ? "message" : "messages"}${minutes ? ` in ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}${live ? " so far · new ones appear as they are said" : ""}`}
+          <p className="mt-0.5 text-muted">
+            {messages.length === 0 ? "No one has said anything yet." : `${messages.length} ${messages.length === 1 ? "message" : "messages"}${minutes ? ` in ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}${live ? " so far" : ""}`}
           </p>
         </div>
       </div>
       {(items.length > 0 || working) && (
         <ol className="flex flex-col gap-3.5" aria-live={live ? "polite" : undefined}>
           {!all && firstShown > 0 && (
-            <li className="pl-7"><button type="button" onClick={() => setAll(true)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Show the earlier {messages.length - SHOWN} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
+            <li className="pl-7"><button type="button" onClick={() => setAll(true)} className="py-2 text-muted underline underline-offset-4 hover:text-ink">Show the earlier {messages.length - SHOWN} {messages.length - SHOWN === 1 ? "message" : "messages"}</button></li>
           )}
           {shown.map((item) => {
             if (item.kind === "message") {
@@ -110,7 +110,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
               return (
                 <EventLine key={item.id}>
                   <span aria-hidden className={item.status === "reached" ? "text-ok" : item.status === "failed" ? "text-bad" : ""}>{item.status === "reached" ? "✓" : item.status === "failed" ? "✕" : "·"}</span>
-                  <span>{who?.name ?? "Someone"} {item.status === "reached" ? "reached" : item.status === "failed" ? "did not reach" : "left"}</span>
+                  <span>{item.status === "reached" ? "Worked for" : item.status === "failed" ? "Did not work for" : "Left without an answer by"} {who?.name ?? "someone"}:</span>
                   <span className="text-ink">{item.goal}</span>
                 </EventLine>
               );
@@ -121,7 +121,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
                 <EventLine key={item.id}>
                   <a href={`#${findingAnchor(item.findingKey)}`} className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 hover:text-ink">
                     <span aria-hidden className="grid size-[22px] place-items-center rounded-md text-xs font-semibold text-ink shadow-[0_0_0_1.5px_var(--ink)]">{item.n}</span>
-                    <span>{who?.name ?? "Someone"} {item.findingKind === "defect" ? "reported a defect" : "noted friction"}</span>
+                    <span>{who?.name ?? "Someone"} {item.findingKind === "defect" ? "reported a problem" : "noted a rough edge"}</span>
                     <span className="text-ink underline underline-offset-4">{item.title}</span>
                   </a>
                 </EventLine>
@@ -135,7 +135,7 @@ export function ConversationChat({ run, live, now }: { run: RunSummary; live: bo
               <li aria-live="off" className="grid grid-cols-[18px_minmax(0,1fr)] items-start gap-2.5">
                 <Avatar person={who} />
                 <div>
-                  <p className="text-xs"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name}</b> <span className="text-ok">is working · step {working.steps}</span></p>
+                  <p className="text-xs"><b className="text-sm font-semibold" style={{ color: who?.tone.text }}>{who?.name}</b> <span className="text-muted">is working, step {working.steps}</span></p>
                   <span aria-hidden className="mt-1 inline-flex gap-1 rounded-[4px_12px_12px_12px] px-3.5 py-3" style={{ background: who?.tone.tint }}>
                     {[0, 1, 2].map((i) => <i key={i} className="size-1.5 rounded-full motion-safe:animate-pulse" style={{ background: who?.tone.bar, animationDelay: `${i * 160}ms` }} />)}
                   </span>

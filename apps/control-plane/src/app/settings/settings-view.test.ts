@@ -29,7 +29,7 @@ test("a key added by someone who has left says so, and an OpenAI-compatible key 
 
 test("an owner or admin without a key is asked for one here, without the page jumping to it", () => {
   const html = render(createElement(ModelKey, { saved: null, addedBy: null, canManage: true }));
-  expect(text(html)).toContain("No model key yet. Runs are paid with it: add one here, or when you start a run.");
+  expect(text(html)).toContain("No AI key yet. Add one here, or when you start a run.");
   expect(html).toMatch(/<input [^>]*name="apiKey"/);
   expect(html.match(/<input [^>]*name="apiKey"[^>]*>/)?.[0]).not.toContain("autofocus");
   expect(html).toMatch(/<button type="submit"[^>]*>Save key<\/button>/);
@@ -39,11 +39,11 @@ test("an owner or admin without a key is asked for one here, without the page ju
 test("a member reads the key but cannot change it, and without a key is told who adds one", () => {
   const html = render(createElement(ModelKey, { saved, addedBy: "ana@acme.test", canManage: false }));
   expect(text(html)).toContain("OpenRouter key …a1b2");
-  expect(text(html)).toContain("Only an owner or admin of this workspace can change the key.");
+  expect(text(html)).toContain("Only an owner or admin of this workspace can add or change it.");
   expect(html).not.toMatch(/<button|<form|name="apiKey"/);
   const none = text(render(createElement(ModelKey, { saved: null, addedBy: null, canManage: false })));
-  expect(none).toContain("No model key yet. Runs are paid with it, and an owner or admin of this workspace adds it.");
-  expect(none).not.toMatch(/Start panel|Save key|Only an owner/);
+  expect(none).toContain("No AI key yet. An owner or admin of this workspace adds it.");
+  expect(none).not.toMatch(/Start panel|Save key/);
 });
 
 test("replacing a key starts in its field, with Keep beside it and outside its label", () => {
@@ -100,8 +100,8 @@ test("a saved or removed key is reported, with any runs it stopped, and a key no
   expect(removedStatus({ saved: true, stoppedRuns: 0, alreadyRemoved: true })).toBe("The key was already removed.");
 });
 
-test("the key's status line sits under its heading, is always there for screen readers, and takes no room while empty", () => {
-  expect(render(createElement(ModelKey, { saved, addedBy: null, canManage: true }))).toMatch(/^<section aria-labelledby="key-heading" [^>]*><h2 id="key-heading" tabindex="-1" class="[^"]*">Model key<\/h2><p role="status" class="text-sm text-ok empty:-mt-4"><\/p>/);
+test("the key's status line comes first beside its heading, is always there for screen readers, and takes no room while empty", () => {
+  expect(render(createElement(ModelKey, { saved, addedBy: null, canManage: true }))).toMatch(/^<section aria-labelledby="key-heading" [^>]*><div class="min-w-0"><h2 id="key-heading" tabindex="-1" class="[^"]*">AI key<\/h2>.*?<\/div><\/div><div class="[^"]*"><p role="status" class="text-sm font-medium empty:-mb-4"><\/p>/);
 });
 
 test("an owner or admin edits the workspace name; a member reads it as text, with nothing to submit", () => {
@@ -110,7 +110,7 @@ test("an owner or admin edits the workspace name; a member reads it as text, wit
   expect(owner).toMatch(/<button type="submit"[^>]*>Save name<\/button>/);
   const member = render(createElement(WorkspaceName, { name: "Acme", canManage: false }));
   expect(member).not.toMatch(/<form|<input|<button/);
-  expect(member).toMatch(/<p class="font-medium wrap-anywhere">Acme<\/p><p class="text-sm text-muted">Only an owner or admin of this workspace can rename it\.<\/p>/);
+  expect(member).toMatch(/Only an owner or admin of this workspace can rename it\.<\/p>.*<p class="font-medium wrap-anywhere">Acme<\/p>/);
 });
 
 test("starting a step, or sending one, clears what the last one said, so an old error never comes back", () => {

@@ -55,8 +55,8 @@ test("not a bug and its undo are refused to a session without a workspace and to
   expect(await undoDismissalAction(RUN, "f1")).toEqual({ error: "Sign in again." });
   state.member = { userId: "u1", email: "ana@acme.test", orgId: "org-2", orgName: "Acme workspace", role: "member" };
   for (const [run, key] of [["run-1", "f1"], [RUN, ""], [RUN, "k".repeat(201)], [RUN, 7]] as const) {
-    expect(await dismissFindingAction(run, key as string, "Intended.")).toEqual({ error: "This finding was not found." });
-    expect(await undoDismissalAction(run, key as string)).toEqual({ error: "This finding was not found." });
+    expect(await dismissFindingAction(run, key as string, "Intended.")).toEqual({ error: "This report was not found." });
+    expect(await undoDismissalAction(run, key as string)).toEqual({ error: "This report was not found." });
   }
   expect(state.tenants).toEqual([]);
 });

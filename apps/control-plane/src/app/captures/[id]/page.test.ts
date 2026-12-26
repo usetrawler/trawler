@@ -50,9 +50,9 @@ test("a capture opens at an address that stays valid, under its finding's title,
   state.capture = capture;
   const html = renderToStaticMarkup(await open());
   const crumbs = html.match(/<nav aria-label="Breadcrumb".*?<\/nav>/)?.[0] ?? "";
-  expect(crumbs).toMatch(new RegExp(`<a href="/projects/p1"[^>]*>Acme</a>.*<a href="/runs/0017#finding-ana%3Af1"[^>]*>Run 0017</a>.*<li aria-current="page"[^>]*>Screen capture</li>`));
+  expect(crumbs).toMatch(new RegExp(`<a href="/projects/p1/overview"[^>]*>Acme</a>.*<a href="/runs/0017#finding-ana%3Af1"[^>]*>Run 0017</a>.*<li aria-current="page"[^>]*>Screen capture</li>`));
   expect(html).toMatch(/<h1[^>]*>Saving fails<\/h1>/);
-  expect(html).toContain(">Screen capture · when reported</p>");
+  expect(html).toContain(">The page when it was reported.</p>");
   expect(html).toMatch(new RegExp(`<a href="/api/artifacts/${ID}" target="_blank" rel="noreferrer" tabindex="-1" class="[^"]*\\bmax-w-\\[1282px\\][^"]*"><img src="/api/artifacts/${ID}" alt="The page when “Saving fails” was reported" width="1280" height="720" class="[^"]*\\bborder\\b[^"]*"/><span class="sr-only"> \\(opens the original in a new tab\\)</span></a>`));
   expect(html).not.toContain("max-w-3xl");
   expect(html).toContain(">Passwords and other secrets are blacked out in screen captures.</span>");
@@ -60,12 +60,12 @@ test("a capture opens at an address that stays valid, under its finding's title,
   expect(state.shells).toEqual([member]);
 });
 
-test("a replay's capture says where the replay ended", async () => {
+test("a replay's capture says where the second try ended", async () => {
   state.member = member;
   state.capture = { ...capture, replay: true };
   const html = renderToStaticMarkup(await open());
-  expect(html).toContain(">Screen capture · where the replay ended</p>");
-  expect(html).toContain('alt="The page where the replay of “Saving fails” ended"');
+  expect(html).toContain(">The page where the second try ended.</p>");
+  expect(html).toContain('alt="The page where the second try of “Saving fails” ended"');
 });
 
 test("a capture whose finding is gone leads back to its run alone", async () => {

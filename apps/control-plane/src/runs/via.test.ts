@@ -19,6 +19,6 @@ test("a run came from the assistant, an API token or the app, in that order of e
 });
 
 test("the label names the assistant and the person", () => {
-  expect(viaLabel(viaOf(via)!)).toBe("MCP · Claude Code (claude.ai) · Ana Lopez");
-  expect(viaLabel({ ...viaOf(via)!, clientHost: null })).toBe("MCP · Claude Code · Ana Lopez");
+  expect(viaLabel(viaOf(via)!)).toBe("started by Ana Lopez from Claude Code (claude.ai)");
+  expect(viaLabel({ ...viaOf(via)!, clientHost: null })).toBe("started by Ana Lopez from Claude Code");
 });

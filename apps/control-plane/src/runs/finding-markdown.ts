@@ -27,7 +27,7 @@ export function findingMarkdown(f: IssueFinding, where: { status: string; runTit
   const replayed = (f.replay as { observed?: string } | null)?.observed;
   const captures = [
     f.screenshots.reported && `[when reported](${where.origin}/captures/${f.screenshots.reported})`,
-    f.screenshots.replayed && `[where the replay ended](${where.origin}/captures/${f.screenshots.replayed})`,
+    f.screenshots.replayed && `[where the second try ended](${where.origin}/captures/${f.screenshots.replayed})`,
   ].filter(Boolean);
   return [
     `## ${line(f.title)}`,
@@ -40,7 +40,7 @@ export function findingMarkdown(f: IssueFinding, where: { status: string; runTit
     "",
     "### Steps to reproduce",
     ...f.reproduction.map((step, i) => `${i + 1}. ${line(step)}`),
-    ...(replayed ? ["", "### What the replay saw", ...quoted(replayed)] : []),
+    ...(replayed ? ["", "### What the second try saw", ...quoted(replayed)] : []),
     ...(f.quote ? ["", ...quoted(f.quote), `> — ${line(f.personaName)}`] : []),
     "",
     ...(captures.length > 0 ? [`Screen captures: ${captures.join(" · ")}`] : []),

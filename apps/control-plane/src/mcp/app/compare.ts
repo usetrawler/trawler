@@ -4,7 +4,7 @@ import type { Compared } from "./types.ts";
 import { button, chip, label, pill, STATUS_LABEL, STATUS_TONE, VERDICT_LABEL, VERDICT_TONE, verdictChip, type Tone } from "./ui.ts";
 
 const CHANGE: Record<string, { text: string; tone: Tone }> = {
-  now_reached: { text: "Now reached", tone: "ok" }, regressed: { text: "Regressed", tone: "bad" }, same: { text: "Same", tone: "neutral" },
+  now_reached: { text: "Works now", tone: "ok" }, regressed: { text: "Stopped working", tone: "bad" }, same: { text: "Same", tone: "neutral" },
   not_checked_in_head: { text: "Not checked in the newer run", tone: "warn" }, not_checked_in_base: { text: "Not checked in the older run", tone: "warn" }, same_not_checked: { text: "Not checked in either", tone: "neutral" },
 };
 const STATE_TONE: Record<string, Tone> = { reached: "ok", failed: "bad", not_attempted: "warn", not_tested: "neutral", not_in_plan: "neutral" };

@@ -142,7 +142,7 @@ test("a run on a model without a known price runs again under the token cap, and
 
 test("a clear message when the key is gone, is now from another provider, or points elsewhere", async () => {
   state.stored = null;
-  expect(await runAgainAction(RUN)).toEqual({ error: "The workspace has no model key any more. An owner or admin can add one in Settings." });
+  expect(await runAgainAction(RUN)).toEqual({ error: "The workspace has no AI key any more. An owner or admin can add one in Settings." });
   state.stored = { provider: "anthropic", key: "sk-ant-" + "k".repeat(40), baseUrl: null };
   expect(await runAgainAction(RUN)).toEqual({ error: "This run was paid with an OpenRouter key, and the workspace key is now an Anthropic key. Start a run from the plan to choose a model for it." });
   state.previous = { ...state.previous!, provider: "custom", provider_base_url: "https://llm.example.com/v1" };
@@ -158,7 +158,7 @@ test("Run again on the run Trawler paid for says why a key is needed now, and na
   expect(await runAgainAction(RUN)).toEqual({ error: "This run ended before Trawler paid for any model call, so the first run on Trawler is still yours. Start it from the plan." });
   state.onUsLeft = false;
   state.stored = null;
-  expect(await runAgainAction(RUN)).toEqual({ error: "Trawler paid for this workspace's first run. To run it again, start a run from the plan and add a model key there." });
+  expect(await runAgainAction(RUN)).toEqual({ error: "Trawler paid for this workspace's first run. To run it again, start a run from the plan and add an AI key there." });
   state.stored = { provider: "anthropic", key: "sk-ant-" + "k".repeat(40), baseUrl: null };
   expect(await runAgainAction(RUN)).toEqual({ error: "This run was paid by Trawler on OpenRouter, and the workspace key is now an Anthropic key. Start a run from the plan to choose a model for it." });
   expect(state.started).toEqual([]);
@@ -205,7 +205,7 @@ test("the key is held in the transaction the run starts in, for the provider and
 
 test("a key removed, or replaced by one for another provider or address, while the run was starting starts nothing, and says so", async () => {
   state.keyHeld = false;
-  expect(await runAgainAction(RUN)).toEqual({ error: "The workspace's model key was removed or changed while the run was starting. Check the key and run it again." });
+  expect(await runAgainAction(RUN)).toEqual({ error: "The workspace's AI key was removed or changed while the run was starting. Check the key and run it again." });
   expect(state.started).toEqual([]);
   expect(state.logged).toEqual([]);
 });
@@ -237,7 +237,7 @@ test("Run again shares the Start panel's limit on key checks, and refuses past i
   const { runCheckRefusal } = await import("../../../llm/key-input.ts");
   state.userId = "user-again";
   for (let i = 0; i < 30; i++) runCheckRefusal({ userId: "user-again", orgId: "org-elsewhere" });
-  expect(await runAgainAction(RUN)).toEqual({ error: "You have checked the model key too often in the last 10 minutes. Try again in 10 minutes." });
+  expect(await runAgainAction(RUN)).toEqual({ error: "You have checked the AI key too often in the last 10 minutes. Try again in 10 minutes." });
   expect(state.checked).toEqual([]);
   expect(state.started).toEqual([]);
 });

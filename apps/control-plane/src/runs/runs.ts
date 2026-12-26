@@ -109,13 +109,13 @@ export class TooManyPeople extends RunRefused {
 
 export class FirstRunOnUsUsed extends RunRefused {
   constructor() {
-    super("This workspace has used its first run on Trawler. Add a model key to start more runs.");
+    super("This workspace has used its first run on Trawler. Add an AI key to start more runs.");
   }
 }
 
 export class TooManyForFirstRun extends RunRefused {
   constructor(readonly people: number) {
-    super(`The first run on Trawler takes up to ${FIRST_RUN_ON_US.maxPeople} people, and this plan has ${people}. Remove people from the plan, or pay with your own model key.`);
+    super(`The first run on Trawler takes up to ${FIRST_RUN_ON_US.maxPeople} people, and this plan has ${people}. Remove people from the plan, or pay with your own AI key.`);
   }
 }
 
@@ -387,9 +387,9 @@ export async function judgeAgain(tx: Tx, orgId: string, runId: string, findingKe
     .forUpdate()
     .executeTakeFirst();
   if (!run) throw new CannotJudgeAgain("This run was not found.");
-  if (run.status === "queued" || run.status === "running") throw new CannotJudgeAgain("The run is still going. You can judge it again once it has finished.");
-  if (runsHalted()) throw new CannotJudgeAgain("Trawler has paused hosted runs for now, so nothing can be judged again. Try again later.");
-  if (await projectPaused(tx, run.project_id)) throw new CannotJudgeAgain("Runs on this project are paused. Resume them on the project's page, then judge it again.");
+  if (run.status === "queued" || run.status === "running") throw new CannotJudgeAgain("The run is still going. You can check it again once it has finished.");
+  if (runsHalted()) throw new CannotJudgeAgain("Trawler has paused hosted runs for now, so nothing can be checked again. Try again later.");
+  if (await projectPaused(tx, run.project_id)) throw new CannotJudgeAgain("Runs on this project are paused. Resume them on the project's page, then check it again.");
   const budget = run.paid_by === "trawler" ? null : await monthlyBudget(tx, orgId);
   const left = budgetLeft(budget);
   if (budget && (left <= 0 || affordableOutputTokens(left, run.completion_usd_per_mtok === null ? null : Number(run.completion_usd_per_mtok)) < 1)) throw new CannotJudgeAgain(budgetSpentMessage(budget));
@@ -401,14 +401,14 @@ export async function judgeAgain(tx: Tx, orgId: string, runId: string, findingKe
     .where("finding_key", "=", findingKey)
     .orderBy("position", "desc")
     .executeTakeFirst();
-  if (latest?.status === "queued" || latest?.status === "leased") throw new CannotJudgeAgain("It is already being judged again.");
+  if (latest?.status === "queued" || latest?.status === "leased") throw new CannotJudgeAgain("It is already being checked again.");
   const finding = await tx.selectFrom("findings").select("verdict").where("run_id", "=", runId).where("key", "=", findingKey).executeTakeFirst();
-  if (!latest || !finding || !gaveNoVerdict(latest, finding.verdict)) throw new CannotJudgeAgain("Only a defect whose judge gave no verdict can be judged again.");
-  if (await tx.selectFrom("finding_dismissals").select("run_id").where("run_id", "=", runId).where("finding_key", "=", findingKey).executeTakeFirst()) throw new CannotJudgeAgain("It is marked not a bug. Undo that to judge it again.");
-  if (capSpent(run)) throw new CannotJudgeAgain("This run has spent its cap, so it cannot be judged again.");
+  if (!latest || !finding || !gaveNoVerdict(latest, finding.verdict)) throw new CannotJudgeAgain("Only a defect whose two tries were never compared can be checked again.");
+  if (await tx.selectFrom("finding_dismissals").select("run_id").where("run_id", "=", runId).where("finding_key", "=", findingKey).executeTakeFirst()) throw new CannotJudgeAgain("It is marked not a bug. Undo that to check it again.");
+  if (capSpent(run)) throw new CannotJudgeAgain("This run has reached its spending limit, so it cannot be checked again.");
   const stored = run.paid_by === "trawler" ? null : await modelKey(tx, orgId, keys);
   if (run.paid_by !== "trawler" && (!stored || stored.provider !== run.provider || (run.provider === "custom" && stored.baseUrl !== run.provider_base_url))) {
-    throw new CannotJudgeAgain("The workspace model key was removed or changed since this run, so this run's model cannot be called. Start a new run instead.");
+    throw new CannotJudgeAgain("The workspace AI key was removed or changed since this run, so this run's model cannot be called. Start a new run instead.");
   }
   const { next } = await tx.selectFrom("jobs").select(sql<number>`coalesce(max(position), -1) + 1`.as("next")).where("run_id", "=", runId).executeTakeFirstOrThrow();
   await tx.insertInto("jobs").values({ org_id: orgId, run_id: runId, kind: "judge", position: next, finding_key: findingKey, requested_by: requestedBy }).execute();
@@ -606,13 +606,13 @@ const blockerOf = (value: string | null): GoalBlocker | null => (GOAL_BLOCKERS.i
 
 export type RunSummary = NonNullable<Awaited<ReturnType<typeof runSummary>>>;
 
-const VERDICT_LABEL: Record<Verdict, string> = { confirmed: "Confirmed", refuted: "Refuted", inconclusive: "Inconclusive" };
+const VERDICT_LABEL: Record<Verdict, string> = { confirmed: "Confirmed", refuted: "Ruled out", inconclusive: "Not settled" };
 
 function activityText(e: RunEvent, goalText: Map<string, string>, findingTitle: Map<string, string>): string {
   if (e.type === "note" || e.type === "message") return e.text;
-  if (e.type === "finding") return `${e.finding.kind === "defect" ? "Reported a defect" : "Noted friction"}: ${e.finding.title}`;
-  if (e.type === "goal_status") return `Goal ${e.outcome.status === "reached" ? "reached" : "not reached"}: ${goalText.get(e.outcome.goal) ?? e.outcome.goal}`;
-  if (e.type === "standby") return "Is on standby for the others";
+  if (e.type === "finding") return `${e.finding.kind === "defect" ? "Reported a problem" : "Noted a rough edge"}: ${e.finding.title}`;
+  if (e.type === "goal_status") return `${e.outcome.status === "reached" ? "Worked" : e.outcome.status === "failed" ? "Did not work" : "Left without an answer"}: ${goalText.get(e.outcome.goal) ?? e.outcome.goal}`;
+  if (e.type === "standby") return "Done, and staying around in case the others need them";
   if (e.type === "verdict") return `${VERDICT_LABEL[e.verdict]}: ${findingTitle.get(e.findingId) ?? e.findingId}`;
   return e.type;
 }

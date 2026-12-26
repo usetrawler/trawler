@@ -14,7 +14,7 @@ export function generateMetadata(): Metadata {
   const other = sentryMeta();
   return {
     title: { default: "Trawler", template: "%s · Trawler" },
-    description: "Agents use your product in a real browser and report what they found, confirmed by a blind replay.",
+    description: "Agents use your product in a real browser and report what they found, confirmed by a second try that was not told what to look for.",
     ...(other ? { other } : {}),
   };
 }

@@ -36,9 +36,9 @@ test("Run again sends the run's id through the form, so the framework follows th
 });
 
 test("a refusal is shown on its own, and goes while the next try runs, so a repeat is announced again", () => {
-  react.state = { error: "The workspace has no model key any more. An owner or admin can add one in Settings." };
+  react.state = { error: "The workspace has no AI key any more. An owner or admin can add one in Settings." };
   const shown = RunAgainError({ again: useRunAgain() }) as unknown as Node;
-  expect(shown.props).toMatchObject({ role: "alert", children: "The workspace has no model key any more. An owner or admin can add one in Settings." });
+  expect(shown.props).toMatchObject({ role: "alert", children: "The workspace has no AI key any more. An owner or admin can add one in Settings." });
   react.pending = true;
   expect(RunAgainError({ again: useRunAgain() })).toBeNull();
   react.state = {};

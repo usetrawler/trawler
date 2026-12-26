@@ -99,7 +99,7 @@ test("a row of tabs leads to each part of the settings, marking the one open", a
   expect(text(html)).toContain(" Sign out Settings General ");
   const items = [...(html.match(/<nav aria-label="Settings"[^>]*>.*?<\/nav>/)?.[0] ?? "").matchAll(/<a href="([^"]*)"( aria-current="page")?[^>]*>([^<]*)<\/a>/g)].map((m) => [m[3], m[1], Boolean(m[2])]);
   expect(items).toEqual([
-    ["General", "/settings", true], ["Members", "/settings?section=members", false], ["Model &amp; budget", "/settings?section=model", false], ["API tokens &amp; MCP", "/settings?section=tokens", false], ["Billing", "/settings?section=billing", false],
+    ["General", "/settings", true], ["Members", "/settings?section=members", false], ["AI key and budget", "/settings?section=model", false], ["Connections", "/settings?section=tokens", false], ["Billing", "/settings?section=billing", false],
   ]);
   expect(renderToStaticMarkup(await open("billing"))).toMatch(/<a href="\/settings\?section=billing" aria-current="page"/);
 });
@@ -132,7 +132,7 @@ test("a member gets the name and the key to read, with who can change them", asy
   state.key = { provider: "openrouter", hint: "…a1b2", baseUrl: null, addedBy: "user-2", addedAt };
   const html = renderToStaticMarkup(await open()) + renderToStaticMarkup(await open("model"));
   expect(text(html)).toContain("Only an owner or admin of this workspace can rename it.");
-  expect(text(html)).toContain("Only an owner or admin of this workspace can change the key.");
+  expect(text(html)).toContain("Only an owner or admin of this workspace can add or change it.");
   expect(html).not.toContain("<form");
 });
 
@@ -159,7 +159,8 @@ test("the monthly budget shows this month's spend to everyone, and only an owner
   state.spent = 12.4;
   const month = new Date().toLocaleString("en-GB", { month: "long", timeZone: "UTC" });
   const ownerView = text(renderToStaticMarkup(await open("model")));
-  expect(ownerView).toContain(`Monthly budget Spent on runs since ${month} 1 (UTC): $12.40 of $50.00`);
+  expect(ownerView).toContain("Monthly budget When the workspace reaches it");
+  expect(ownerView).toContain(`Spent on runs since ${month} 1 (UTC): $12.40 of $50.00`);
   expect(ownerView).toContain("Save budget");
   expect(ownerView).toContain("Remove budget");
   expect(renderToStaticMarkup(await open("model")).match(/<input[^>]*name="monthly"[^>]*>/)?.[0]).toMatch(/type="number"[^>]*value="50.00"/);
@@ -169,7 +170,7 @@ test("the monthly budget shows this month's spend to everyone, and only an owner
   expect(memberView).toContain("Only an owner or admin of this workspace can change the budget.");
   expect(memberView).not.toContain("Save budget");
   state.budget = null;
-  expect(text(renderToStaticMarkup(await open("model")))).toContain("No budget is set, so only each run's own cap limits what runs spend.".replace("'", "&#x27;"));
+  expect(text(renderToStaticMarkup(await open("model")))).toContain("No budget is set, so only each run's own spending limit holds back what runs spend.".replace("'", "&#x27;"));
 });
 
 test("the plan shows what the workspace has used of its limits, and what to do past them", async () => {
@@ -190,18 +191,18 @@ test("the plan shows what the workspace has used of its limits, and what to do p
 
 test("AI assistant access shows both choices to everyone, and only an owner or admin can change them", async () => {
   const ownerHtml = renderToStaticMarkup(await open("tokens"));
-  expect(text(ownerHtml)).toContain("AI assistant access (MCP)");
+  expect(text(ownerHtml)).toContain("AI assistants Let Claude, Cursor");
   expect(ownerHtml.match(/<input[^>]*name="org"[^>]*>/)?.[0]).toContain('value="org-1"');
-  expect(ownerHtml.match(/<input[^>]*name="connections"[^>]*>/)?.[0]).toContain("checked");
-  expect(ownerHtml.match(/<input[^>]*name="runControl"[^>]*>/)?.[0]).not.toContain("checked");
+  expect(ownerHtml.match(/<input[^>]*name="connections"[^>]*>/)?.[0]).toContain('checked=""');
+  expect(ownerHtml.match(/<input[^>]*name="runControl"[^>]*>/)?.[0]).not.toContain('checked=""');
   state.mcp = { connectionsAllowed: false, runControlAllowed: false };
   const off = renderToStaticMarkup(await open("tokens"));
-  expect(off.match(/<input[^>]*name="connections"[^>]*>/)?.[0]).not.toContain("checked");
+  expect(off.match(/<input[^>]*name="connections"[^>]*>/)?.[0]).not.toContain('checked=""');
   expect(off.match(/<input[^>]*name="runControl"[^>]*>/)?.[0]).toContain("disabled");
   state.member = { ...owner, role: "member" };
   state.mcp = { connectionsAllowed: true, runControlAllowed: true };
   const memberView = text(renderToStaticMarkup(await open("tokens")));
-  expect(memberView).toContain("Connections: allowed · Run control: allowed");
+  expect(memberView).toContain("Assistants can connect, and can start and stop runs.");
   expect(memberView).toContain("Only an owner or admin of this workspace can change this.");
   expect(renderToStaticMarkup(await open("tokens"))).not.toContain('name="connections"');
 });
@@ -216,19 +217,19 @@ test("your connections are listed with who published the client, what it reaches
   state.usage = { "g-2": { runsPerDay: 5, spendUsdPerDay: 20, runs: 2, spentUsd: 3.5, nextFreeAt: new Date("2026-10-09T08:00:00Z") } };
   const html = renderToStaticMarkup(await open("tokens"));
   const view = text(html);
-  expect(view).toContain("Your AI assistant connections");
-  expect(view).toContain("Last 24 hours: 2 of 5 runs, $3.50 of $20.00 spent, counting the whole cap of runs that have not finished.");
+  expect(view).toContain("Connected now");
+  expect(view).toContain("Last 24 hours: 2 of 5 runs, $3.50 of $20.00 spent, counting the whole spending limit of runs that have not finished.");
   expect(view.match(/Last 24 hours/g)).toHaveLength(1);
-  expect(view).toContain("Claude Code · claude.ai read only · only Checkout");
-  expect(view).toContain("Cursor read and run control · only a project that no longer exists");
-  expect(view).toContain("Plain read only · whole workspace");
+  expect(view).toContain("Claude Code , claude.ai Can read only, only Checkout");
+  expect(view).toContain("Cursor Can start and stop runs , only a project that no longer exists");
+  expect(view).toContain("Plain Can read only, every project");
   expect(view).toContain("never used");
   expect(view.match(/never used/g)).toHaveLength(2);
-  expect(view).toMatch(/Cursor read and run control · only a project that no longer exists · connected [^·]+ · last used/);
-  expect(view).toContain("They are separate from the API tokens above");
+  expect(view).toMatch(/Cursor Can start and stop runs , only a project that no longer exists, connected [^,]+, last used/);
+  expect(view).toContain("These belong to you, not to the workspace.");
   expect(html).toContain('aria-label="Disconnect Claude Code, only Checkout, connected 2026-10-08"');
   expect(html).toContain('aria-label="Disconnect Cursor, only a project that no longer exists, connected 2026-10-07"');
-  expect(html).toContain('aria-label="Disconnect Plain, whole workspace, connected 2026-10-06"');
+  expect(html).toContain('aria-label="Disconnect Plain, every project, connected 2026-10-06"');
 });
 
 test("a member sees and disconnects their own connections too, since a connection acts as them", async () => {
@@ -241,15 +242,15 @@ test("a member sees and disconnects their own connections too, since a connectio
 test("a deployment without MCP shows neither MCP section", async () => {
   state.mcpOn = false;
   const view = text(renderToStaticMarkup(await open("tokens")));
-  expect(view).not.toContain("AI assistant access (MCP)");
-  expect(view).not.toContain("Your AI assistant connections");
+  expect(view).not.toContain("AI assistants Let Claude, Cursor");
+  expect(view).not.toContain("Connected now");
 });
 
 test("General also says who you are signed in as and what your role lets you do", async () => {
   const general = text(renderToStaticMarkup(await open()));
-  expect(general).toMatch(/You Signed in as .+ Role Owner You can rename the workspace/);
+  expect(general).toMatch(/You You can rename the workspace .+ Signed in as .+ Role Owner/);
   state.member = { ...owner, role: "member" };
-  expect(text(renderToStaticMarkup(await open()))).toMatch(/Role Member An owner or admin manages the members/);
+  expect(text(renderToStaticMarkup(await open()))).toMatch(/You An owner or admin manages the members.+ Role Member/);
 });
 
 test("a workspace over a plan limit says how far over it is instead of a count that reads backwards", async () => {

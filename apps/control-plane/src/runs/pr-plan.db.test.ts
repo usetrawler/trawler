@@ -174,7 +174,7 @@ test("a failing lead never fails the run: the stored plan runs and the run says 
   await planDueRuns(lead(scriptedModel([new Error("provider is down"), new Error("provider is down")])));
   const planned = (await summary(run.id))!;
   expect(planned.prPlan).toMatchObject({ goals: [], leadFailed: true, note: expect.stringContaining("the project's plan ran as it is") });
-  expect(runResultOf(planned, "https://app.trawler.test").leadFallback).toBe("The lead could not plan for this pull request (the setup model could not propose a project: provider is down), so the project's plan ran as it is.");
+  expect(runResultOf(planned, "https://app.trawler.test").leadFallback).toBe("Trawler could not plan for this pull request (the setup model could not propose a project: provider is down), so the project's plan ran as it is.");
   expect(planned.status).toBe("queued");
   expect((await kinds(run.id)).filter((j) => j.kind === "role_session").map((j) => j.persona_key)).toEqual(["ana", "lee"]);
   expect((await kinds(run.id))[0]).toMatchObject({ kind: "pr_plan", status: "failed" });
@@ -187,7 +187,7 @@ test("a provider that refuses Trawler's own key is reported as Trawler's problem
   const refused = new APICallError({ message: "User not found.", url: "https://openrouter.ai/api/v1/chat/completions", requestBodyValues: {}, statusCode: 401, isRetryable: false });
   await planDueRuns(lead(scriptedModel([refused])));
   const planned = (await summary(run.id))!;
-  expect(planned.prPlan).toMatchObject({ leadFailed: true, note: "The lead could not plan for this pull request (the model provider refused Trawler's key; Trawler has been told), so the project's plan ran as it is." });
+  expect(planned.prPlan).toMatchObject({ leadFailed: true, note: "Trawler could not plan for this pull request (the model provider refused Trawler's key; Trawler has been told), so the project's plan ran as it is." });
   expect(planned.status).toBe("queued");
   await finish(run.id);
 });
@@ -206,7 +206,7 @@ test("both: a lead whose goals all name code or addresses leaves the stored plan
   const leaky = answer([{ person: "ana", goals: [{ id: "a", instruction: "Click the InvoiceExportButton" }, { id: "b", instruction: "Open https://app.acme.test/export" }] }]);
   const { run } = await start("leaky", { planMode: "both" });
   await planDueRuns(lead(scriptedModel([leaky, leaky])));
-  expect((await summary(run.id))!.prPlan).toMatchObject({ goals: [], note: expect.stringContaining("every one of the 2 goals the lead wrote was dropped; the first: \"Click the InvoiceExportButton\" uses a name from the code") });
+  expect((await summary(run.id))!.prPlan).toMatchObject({ goals: [], note: expect.stringContaining("every one of the 2 goals Trawler wrote was dropped; the first: \"Click the InvoiceExportButton\" uses a name from the code") });
   expect((await kinds(run.id)).filter((j) => j.kind === "role_session")).toHaveLength(2);
   await finish(run.id);
   const { run: bare } = await start("no-model");
@@ -231,7 +231,7 @@ test("a lead that never answers is given up on after a few minutes", async () =>
   await planDueRuns(lead(null));
   const { rows } = await sql<{ status: string }>`select status from jobs where run_id = ${run.id} and kind = 'pr_plan'`.execute(t.db);
   expect(rows[0]!.status).toBe("failed");
-  expect(runResultOf((await summary(run.id))!, "https://app.trawler.test").leadFallback).toBe("The lead did not answer in time, so the project's plan ran as it is.");
+  expect(runResultOf((await summary(run.id))!, "https://app.trawler.test").leadFallback).toBe("Trawler's model did not answer in time, so the project's plan ran as it is.");
   expect(await claimJob(t.db, keys)).toMatchObject({ runId: run.id });
   await finish(run.id);
 });

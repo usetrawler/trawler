@@ -44,7 +44,7 @@ test("an invitation shows the workspace, who invited and as what, with Join and 
   expect(page).toMatch(/<input type="hidden" name="invitationId" value="inv-1"\/><button type="submit"[^>]*>Join<span class="sr-only"> Acme Labs<\/span>/);
   expect(page).toContain("Start my own workspace");
   expect(page).toContain("Every invitation to your address is declined.");
-  expect(page).toContain("everyone in it sees your projects and test accounts, and its runs are paid with the model key it holds.");
+  expect(page).toContain("everyone in it sees your projects and test accounts, and its runs are paid with the AI key it holds.");
   expect(page).not.toContain("Joining one withdraws");
   expect(page).toMatch(/Signed in as<span[^>]*>ana@acme\.test<\/span>/);
 });

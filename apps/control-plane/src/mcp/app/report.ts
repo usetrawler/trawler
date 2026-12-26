@@ -1,8 +1,8 @@
 import { clear, el, icon, inlineText, put, textOf, untrustedBlock } from "./dom.ts";
 import { EvidenceStore, findingPanel } from "./evidence.ts";
 import type { Host, View } from "./host.ts";
-import { failureText, GROUP_LABEL, GROUPS, payloadOf, type Detail, type Group, type Item, type Payload, type Report } from "./types.ts";
-import { avatar, button, chip, goalMark, GROUP_VERDICT, VERDICT_TONE, hostOf, meter, money, person, segmented, severityChip, stack, statusPill, tile, verdictChip, label as pretty } from "./ui.ts";
+import { failureText, FILTERS, GROUP_LABEL, GROUPS, payloadOf, type Detail, type Group, type Item, type Payload, type Report } from "./types.ts";
+import { avatar, button, castPeople, chip, goalMark, GROUP_VERDICT, hostOf, meter, money, person, segmented, severityChip, stack, statusPill, tile, verdictChip, label as pretty } from "./ui.ts";
 
 const POLL_MS = 5000;
 const MAX_POLLS = 120;
@@ -60,6 +60,7 @@ export function reportView(initial: Report, host: Host): View {
 
   function renderHead() {
     const r = state.report;
+    castPeople(r.people.map((p) => p.name));
     const had = document.activeElement?.getAttribute("data-role") === "open-link" && parts.head!.contains(document.activeElement);
     const headingHadFocus = !!document.activeElement && document.activeElement.tagName === "H1" && parts.head!.contains(document.activeElement);
     clear(parts.head!);
@@ -77,14 +78,15 @@ export function reportView(initial: Report, host: Host): View {
     clear(parts.tiles!);
     const f = r.findings;
     const confirmed = f.confirmed.total;
-    const others = f.refuted.total + f.inconclusive.total + f.couldNotJudge.total + f.notJudged.total;
+    const unsettled = f.inconclusive.total + f.couldNotJudge.total + f.notJudged.total;
+    const others = f.refuted.total + unsettled;
     put(parts.tiles!, el("div", { class: "tiles" },
-      tile("Confirmed defects", String(confirmed), confirmed > 0 ? "bad" : "ok", el("p", { class: "tile-sub" }, confirmed === 1 ? "confirmed by a blind replay" : "confirmed by blind replays")),
-      tile("Goals reached", `${r.goals.reached}/${r.goals.total}`, goalTone(r.goals.reached, r.goals.total), meter(r.goals.reached, r.goals.total, goalTone(r.goals.reached, r.goals.total), "Goals reached")),
-      tile("Cost", money(r.costUsd), "neutral", meter(r.costUsd, r.budgetUsd, r.costUsd >= r.budgetUsd ? "warn" : "info", "Cost against cap", money), el("p", { class: "tile-sub" }, `of a ${money(r.budgetUsd)} cap`)),
-      tile("Findings", String(confirmed + others + f.friction.total), "neutral",
-        stack([{ value: confirmed, tone: "bad", label: "confirmed" }, { value: f.inconclusive.total, tone: "warn", label: "inconclusive" }, { value: f.refuted.total, tone: "ok", label: "refuted" }, { value: f.couldNotJudge.total + f.notJudged.total, tone: "neutral", label: "not judged" }, { value: f.friction.total, tone: "info", label: "friction" }]),
-        el("p", { class: "tile-sub" }, `${f.refuted.total} refuted · ${f.inconclusive.total} inconclusive`))));
+      tile("Confirmed defects", String(confirmed), confirmed > 0 ? "bad" : "ok", el("p", { class: "tile-sub" }, "a second try saw the same")),
+      tile("Goals worked", `${r.goals.reached}/${r.goals.total}`, goalTone(r.goals.reached, r.goals.total), meter(r.goals.reached, r.goals.total, goalTone(r.goals.reached, r.goals.total), "Goals worked")),
+      tile("Cost", money(r.costUsd), "neutral", meter(r.costUsd, r.budgetUsd, r.costUsd >= r.budgetUsd ? "warn" : "info", "Cost against the spending limit", money), el("p", { class: "tile-sub" }, `stops at ${money(r.budgetUsd)}`)),
+      tile("Reported", String(confirmed + others + f.friction.total), "neutral",
+        stack([{ value: confirmed, tone: "bad", label: "confirmed" }, { value: unsettled, tone: "warn", label: "not settled" }, { value: f.friction.total, tone: "info", label: "rough edges" }, { value: f.refuted.total, tone: "neutral", label: "ruled out" }]),
+        el("p", { class: "tile-sub" }, `${unsettled} not settled, ${f.refuted.total} ruled out`))));
   }
 
   function renderPeople() {
@@ -93,7 +95,7 @@ export function reportView(initial: Report, host: Host): View {
     clear(parts.people!);
     if (r.people.length === 0) return;
     const goalLine = (g: Report["people"][number]["goals"][number]) => el("li", {}, goalMark(g.status), el("span", { class: "goal-text" }, inlineText(g.goal), g.note && untrustedBlock(g.note, "p")));
-    const card = (p: Report["people"][number]) => el("li", { class: "person-card" }, el("div", { class: "person-head" }, avatar(p.name, 32), el("div", {}, el("strong", {}, p.name), el("p", { class: "muted small" }, `${pretty(p.state)} · ${p.defects} ${p.defects === 1 ? "defect" : "defects"}${p.friction ? ` · ${p.friction} friction` : ""}`))), el("ul", { class: "goals" }, ...p.goals.map(goalLine)));
+    const card = (p: Report["people"][number]) => el("li", { class: "person-card" }, el("div", { class: "person-head" }, avatar(p.name, 32), el("div", {}, el("strong", {}, p.name), el("p", { class: "muted small" }, [pretty(p.state), `${p.defects} ${p.defects === 1 ? "defect" : "defects"}`, p.friction ? `${p.friction} ${p.friction === 1 ? "rough edge" : "rough edges"}` : ""].filter(Boolean).join(", ")))), el("ul", { class: "goals" }, ...p.goals.map(goalLine)));
     const details = el("details", { class: "card fold", ...(state.peopleOpen ? { open: true } : {}) }, el("summary", {}, el("span", {}, `People and goals`), el("span", { class: "muted" }, `${r.people.length}`), icon("chevron", 16)), el("ul", { class: "people-grid" }, ...r.people.map(card)));
     details.ontoggle = () => { state.peopleOpen = details.open; };
     parts.people!.append(details);
@@ -116,18 +118,21 @@ export function reportView(initial: Report, host: Host): View {
     const focused = (document.activeElement as HTMLElement | null)?.dataset?.filter;
     clear(parts.filters!);
     state.filterSignature = filterSignature(r);
-    if (state.filter !== "all" && r.findings[state.filter].total === 0) state.filter = "all";
+    const sizes = FILTERS.map((f) => ({ value: f.id, label: f.label, count: f.groups.reduce((n, g) => n + r.findings[g].total, 0) })).filter((f) => f.count > 0);
+    if (state.filter !== "all" && !sizes.some((f) => f.value === state.filter)) state.filter = "all";
     const total = GROUPS.reduce((n, g) => n + r.findings[g].total, 0);
     if (total === 0) return;
-    const options = [{ value: "all", label: "All", count: total }, ...GROUPS.filter((g) => r.findings[g].total > 0).map((g) => ({ value: g, label: GROUP_LABEL[g], count: r.findings[g].total }))];
-    put(parts.filters!, segmented(options, state.filter, (value) => { state.filter = value as "all" | Group; renderFilters(); renderList(); (parts.filters!.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.focus(); }, "Filter findings"));
+    const options = [{ value: "all", label: "All", count: total }, ...sizes];
+    put(parts.filters!, segmented(options, state.filter, (value) => { state.filter = value as "all" | Group; renderFilters(); renderList(); (parts.filters!.querySelector('[aria-pressed="true"]') as HTMLElement | null)?.focus(); }, "Filter what was reported"));
     if (focused) ((parts.filters!.querySelector(`[data-filter="${CSS.escape(focused)}"]`) ?? parts.filters!.querySelector('[aria-pressed="true"]')) as HTMLElement | null)?.focus();
   }
 
-  const shownItems = (): Item[] => GROUPS.filter((g) => state.filter === "all" || state.filter === g).flatMap((g) => state.report.findings[g].items);
+  const shownGroups = (): Group[] => FILTERS.filter((f) => state.filter === "all" || state.filter === f.id).flatMap((f) => f.groups);
+  const shownItems = (): Item[] => shownGroups().flatMap((g) => state.report.findings[g].items);
 
   function renderList() {
     const r = state.report;
+    castPeople(r.people.map((p) => p.name));
     const active = document.activeElement as HTMLElement | null;
     const focusedKey = active?.dataset?.key;
     const titleHadFocus = active?.dataset?.role === "detail-title";
@@ -135,13 +140,12 @@ export function reportView(initial: Report, host: Host): View {
     clear(parts.list!);
     const items = shownItems();
     if (items.length === 0) {
-      put(parts.list!, el("div", { class: "empty" }, el("p", {}, GROUPS.every((g) => r.findings[g].total === 0) ? (r.live ? "No findings yet. They appear here as the people report them." : "Nobody reported a finding in this run.") : "No findings in this group.")));
+      put(parts.list!, el("div", { class: "empty" }, el("p", {}, GROUPS.every((g) => r.findings[g].total === 0) ? (r.live ? "Nothing reported yet. Problems appear here as people report them." : "Nobody reported a problem in this run.") : "Nothing in this group.")));
       return;
     }
     const cards = items.map((i) => {
       const open = state.selected === i.key;
       const header = el("button", { type: "button", class: "finding-head", "data-key": i.key, "aria-expanded": open },
-        el("span", { class: `rail tone-${VERDICT_TONE[GROUP_VERDICT[i.group] ?? ""] ?? "neutral"}`, "aria-hidden": "true" }),
         el("span", { class: "finding-main" }, el("span", { class: "finding-title" }, i.title.text),
           el("span", { class: "finding-meta" }, severityChip(i.severity), person(i.person, 18), i.evidence > 0 && chip(String(i.evidence), "neutral", icon("camera", 12)))),
         verdictChip(GROUP_VERDICT[i.group] ?? null), icon("chevron", 16));
@@ -154,7 +158,7 @@ export function reportView(initial: Report, host: Host): View {
       }
       return card;
     });
-    put(parts.list!, el("ul", { class: "findings", "aria-label": "Findings" }, ...cards), ...GROUPS.filter((g) => r.findings[g].more > 0 && (state.filter === "all" || state.filter === g)).map((g) => el("p", { class: "muted small" }, `…${r.findings[g].more} more ${GROUP_LABEL[g].toLowerCase()} not shown. Open the run in Trawler to see them all.`)));
+    put(parts.list!, el("ul", { class: "findings", "aria-label": "What they reported" }, ...cards), ...shownGroups().filter((g) => r.findings[g].more > 0).map((g) => el("p", { class: "muted small" }, `…${r.findings[g].more} more ${GROUP_LABEL[g].toLowerCase()} not shown. Open the run in Trawler to see them all.`)));
     if (focusedKey) (parts.list!.querySelector(`[data-key="${CSS.escape(focusedKey)}"]`) as HTMLElement | null)?.focus();
     if (titleHadFocus) (parts.list!.querySelector('[data-role="detail-title"], [data-role="detail-error"]') as HTMLElement | null)?.focus();
     if (focusedEvidence) ((parts.list!.querySelector(focusedEvidence) ?? parts.list!.querySelector(focusedEvidence.replace(/\[data-role="[^"]*"\]/, '[data-role="show"]'))) as HTMLElement | null)?.focus();
@@ -169,7 +173,7 @@ export function reportView(initial: Report, host: Host): View {
     renderList();
     const result = await host.call("get_finding", { run: r.number, finding: key }).catch(() => null);
     if (state.disposed || state.selected !== key || state.report.number !== r.number) return;
-    if (!result || result.isError) state.detailError = result ? failureText(result) : "Could not load this finding. Try again.";
+    if (!result || result.isError) state.detailError = result ? failureText(result) : "Could not load this report. Try again.";
     else state.detail = result.structuredContent as Detail;
     renderList();
     if (moveFocus) (parts.list!.querySelector('[data-role="detail-title"], [data-role="detail-error"]') as HTMLElement | null)?.focus();

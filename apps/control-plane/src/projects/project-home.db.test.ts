@@ -8,7 +8,7 @@ import { Keyring } from "../lib/secrets.ts";
 import { startRun } from "../runs/runs.ts";
 import { createProject, listPlans } from "./projects.ts";
 import { runResult } from "../runs/run-result.ts";
-import { openFindings, projectCounts, projectPullRequests } from "./project-home.ts";
+import { goingRuns, openFindings, projectCounts, projectPullRequests } from "./project-home.ts";
 import { runLinesByIds, type RunLine } from "./overview.ts";
 
 const t = await testDb();
@@ -77,7 +77,7 @@ test("open findings are the confirmed defects of the latest finished run of each
     ["ana:pr22", "PR #22", pr22.number],
     ["ana:plan", "Plan 1", expect.any(Number)],
   ]);
-  expect(open[0]).toMatchObject({ title: "Finding lee:pr21", severity: "high", person: "Lee" });
+  expect(open[0]).toMatchObject({ title: "Finding lee:pr21", severity: "high", person: "Lee", personIndex: 1, screenshot: null });
   expect((await withOrg(t.db, "org-a", (tx) => runLinesByIds(tx, "org-a", [pr21.id]))).get(pr21.id)!.confirmed).toBe(1);
   expect(await withOrg(t.db, "org-a", (tx) => openFindings(tx, "org-b", acme))).toEqual([]);
   const everywhere = await withOrg(t.db, "org-a", (tx) => openFindings(tx, "org-a"));
@@ -108,9 +108,22 @@ test("a run's result reads the way the pull request list shows it", () => {
   const run = (patch: Partial<RunLine>) => ({ status: "succeeded", confirmed: 0, unchecked: false, ...patch }) as RunLine;
   expect(runResult(run({}))).toBe("No defect confirmed");
   expect(runResult(run({ confirmed: 2 }))).toBe("2 confirmed");
-  expect(runResult(run({ unchecked: true }))).toBe("Not checked: every replay failed");
-  expect(runResult(run({ status: "stopped_budget", confirmed: 1 }))).toBe("Stopped at cap · 1 confirmed");
+  expect(runResult(run({ unchecked: true }))).toBe("Not checked: every second try failed");
+  expect(runResult(run({ status: "stopped_budget", confirmed: 1 }))).toBe("Stopped at its spending limit, 1 confirmed");
   expect(runResult(run({ status: "failed" }))).toBe("Failed");
   expect(runResult(run({ status: "cancelled" }))).toBe("Stopped");
   expect(runResult(run({ status: "queued" }))).toBe("Queued");
+});
+
+test("a run that is going names the people inside the product, leaving out those on standby", async () => {
+  const run = await withOrg(t.db, "org-a", (tx) => startRun(tx, "org-a", other, keys, options));
+  const jobs = await asSystem(t.db, async (tx) => {
+    await tx.updateTable("runs").set({ status: "running" }).where("id", "=", run.id).execute();
+    return await tx.updateTable("jobs").set({ status: "leased", together: true }).where("run_id", "=", run.id).where("kind", "=", "role_session").returning(["id", "persona_key"]).execute();
+  });
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", other))).map((r) => [r.number, [...r.inside].sort()])).toEqual([[run.number, ["Ana", "Lee"]]]);
+  await asSystem(t.db, (tx) => tx.insertInto("run_events").values({ org_id: "org-a", run_id: run.id, job_id: jobs.find((j) => j.persona_key === "ana")!.id, seq: 1, at: new Date(), type: "standby", payload: JSON.stringify({ type: "standby" }) }).execute());
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a"))).find((r) => r.id === run.id)!.inside).toEqual(["Lee"]);
+  expect((await withOrg(t.db, "org-a", (tx) => goingRuns(tx, "org-a", acme))).map((r) => r.id)).not.toContain(run.id);
+  await asSystem(t.db, (tx) => tx.updateTable("runs").set({ status: "cancelled" }).where("id", "=", run.id).execute());
 });

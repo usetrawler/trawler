@@ -74,7 +74,7 @@ test("a refusal about the key or the base URL is tied to that field, and the mes
   expect(tree.find((n) => n.props?.role === "alert")?.props?.id).toBe("start-error");
   react.state = { error: "The base URL must start with https://.", field: "baseUrl" };
   expect(keyFields(draw({ replacing: true }))).toMatchObject({ errorId: undefined, baseUrlErrorId: "start-error" });
-  react.state = { error: "Set a cap between $0.10 and $50." };
+  react.state = { error: "Set a spending limit between $0.10 and $50." };
   tree = draw({ replacing: true });
   expect(keyFields(tree)).toMatchObject({ errorId: undefined, baseUrlErrorId: undefined });
 });

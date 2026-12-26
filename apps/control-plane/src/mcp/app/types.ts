@@ -2,7 +2,8 @@ import type { Goal, Untrusted } from "./dom.ts";
 
 export const GROUPS = ["confirmed", "refuted", "inconclusive", "couldNotJudge", "notJudged", "friction", "dismissed"] as const;
 export type Group = (typeof GROUPS)[number];
-export const GROUP_LABEL: Record<Group, string> = { confirmed: "Confirmed", refuted: "Refuted", inconclusive: "Inconclusive", couldNotJudge: "Could not be judged", notJudged: "Not judged", friction: "Friction", dismissed: "Not a bug" };
+export const GROUP_LABEL: Record<Group, string> = { confirmed: "Confirmed", refuted: "Ruled out", inconclusive: "Not settled", couldNotJudge: "Not settled", notJudged: "Not settled", friction: "Rough edges", dismissed: "Marked not a bug" };
+export const FILTERS = (["confirmed", "inconclusive", "friction", "refuted", "dismissed"] as Group[]).map((id) => ({ id, label: GROUP_LABEL[id], groups: GROUPS.filter((g) => GROUP_LABEL[g] === GROUP_LABEL[id]) }));
 
 export interface Item { key: string; group: string; severity: string; verdict: string | null; person: string; goal: Goal; title: Untrusted; evidence: number; reason?: Untrusted }
 

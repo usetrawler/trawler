@@ -143,7 +143,7 @@ test("invitations that can still be used are listed with their role and expiry, 
 test("an owner or admin invites by address, as a member unless they pick admin", () => {
   const form = inviteForm(render());
   expect(form).toMatch(/<input type="email" placeholder="name@company.com"[^>]*aria-describedby="invite-hint"[^>]*name="email" value=""\/>/);
-  expect(form).toMatch(/<span class="text-sm text-muted">Role<\/span><select name="role"[^>]*><option value="member" selected="">Member<\/option><option value="admin">Admin<\/option><\/select>/);
+  expect(form).toMatch(/<span class="font-medium">Role<\/span><select name="role"[^>]*><option value="member" selected="">Member<\/option><option value="admin">Admin<\/option><\/select>/);
   expect(form).toMatch(/<button type="submit"[^>]*>Invite<\/button>/);
 });
 

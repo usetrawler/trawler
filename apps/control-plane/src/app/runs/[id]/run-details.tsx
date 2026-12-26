@@ -8,9 +8,9 @@ import { viaClient } from "../../../runs/via.ts";
 import { type View, usd, plural, prLabel } from "./run-types.ts";
 
 function PullRequestSubject({ pr }: { pr: NonNullable<RunSummary["pullRequest"]> }) {
-  const label = `${pr.number ? `PR #${pr.number}` : "Pull request"}${pr.title ? ` · ${pr.title}` : ""}`;
+  const label = `${pr.number ? `PR #${pr.number}` : "Pull request"}${pr.title ? ` ${pr.title}` : ""}`;
   const href = webLink(pr.url);
-  const where = [pr.repository, pr.branch, pr.commit?.slice(0, 7)].filter(Boolean).join(" · ");
+  const where = [pr.repository, pr.branch, pr.commit?.slice(0, 7)].filter(Boolean).join(", ");
   return (
     <div className="flex flex-col gap-0.5">
       <p className="break-words">
@@ -61,7 +61,7 @@ export function RunDetails({ run, live, startedBy = null }: { run: RunSummary; l
   const rows: Array<[string, React.ReactNode]> = [
     ["Spent", `${spentLine(run)}${run.tokenCap ? ", price unknown" : ""}`],
     ["Model", <span key="model" className="font-mono text-sm">{run.agentModel}</span>],
-    ...(run.judgeModel && run.judgeModel !== run.agentModel ? [["Judge model", <span key="judge" className="font-mono text-sm">{run.judgeModel}</span>] as [string, React.ReactNode]] : []),
+    ...(run.judgeModel && run.judgeModel !== run.agentModel ? [["Model that compares the tries", <span key="judge" className="font-mono text-sm">{run.judgeModel}</span>] as [string, React.ReactNode]] : []),
     [run.startedAt ? "Started" : "Created", <LocalTime key="started" iso={new Date(started).toISOString()} />],
   ];
   if (run.finishedAt) rows.push(["Finished", <LocalTime key="finished" iso={new Date(run.finishedAt).toISOString()} />]);

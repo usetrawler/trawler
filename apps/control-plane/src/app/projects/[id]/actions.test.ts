@@ -53,7 +53,7 @@ vi.mock("../../../runs/runs.ts", async (importOriginal) => ({
 }));
 
 const { modelsForKeyAction, startRunAction } = await import("./actions.ts");
-const OWNERS_AND_ADMINS = "Only an owner or admin of this workspace can change its model key.";
+const OWNERS_AND_ADMINS = "Only an owner or admin of this workspace can change its AI key.";
 const PROJECT = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const KEY = "sk-or-v1-" + "k".repeat(40);
 const startForm = (fields: Record<string, string> = {}) => {
@@ -100,14 +100,14 @@ test("the first run on Trawler starts without a key, on the fixed model and cap 
 
 test("the first run on Trawler is refused plainly when this server has no platform key, or the workspace has used it, and nothing starts", async () => {
   state.stored = false;
-  expect(await startRunAction({}, startForm({ onUs: "1" }))).toEqual({ error: "Trawler cannot pay for runs on this server. Add a model key to start." });
+  expect(await startRunAction({}, startForm({ onUs: "1" }))).toEqual({ error: "Trawler cannot pay for runs on this server. Add an AI key to start." });
   state.platformKey = true;
   state.onUsLeft = false;
-  expect(await startRunAction({}, startForm({ onUs: "1" }))).toEqual({ error: "This workspace has used its first run on Trawler. Add a model key to start more runs." });
+  expect(await startRunAction({}, startForm({ onUs: "1" }))).toEqual({ error: "This workspace has used its first run on Trawler. Add an AI key to start more runs." });
   const { FirstRunOnUsUsed } = await vi.importActual<typeof import("../../../runs/runs.ts")>("../../../runs/runs.ts");
   state.onUsLeft = true;
   state.startFails = new FirstRunOnUsUsed();
-  expect(await startRunAction({}, startForm({ onUs: "1" }))).toEqual({ error: "This workspace has used its first run on Trawler. Add a model key to start more runs.", refused: true });
+  expect(await startRunAction({}, startForm({ onUs: "1" }))).toEqual({ error: "This workspace has used its first run on Trawler. Add an AI key to start more runs.", refused: true });
   expect(state.runsStarted).toBe(0);
   expect(state.logged).toEqual([]);
 });
@@ -161,11 +161,11 @@ test("a session that no longer belongs to its workspace can neither list models 
   expect(state.tenants).toEqual([]);
 });
 
-test("a member who is neither owner nor admin is told who may change the model key, when listing models", async () => {
+test("a member who is neither owner nor admin is told who may change the AI key, when listing models", async () => {
   expect(await modelsForKeyAction({ key: KEY })).toEqual({ ok: false, error: OWNERS_AND_ADMINS });
 });
 
-test("a member who is neither owner nor admin is told who may change the model key, when starting with a new key", async () => {
+test("a member who is neither owner nor admin is told who may change the AI key, when starting with a new key", async () => {
   expect(await startRunAction({}, startForm({ apiKey: KEY }))).toEqual({ error: OWNERS_AND_ADMINS });
   expect(state.keysSaved).toBe(0);
 });
@@ -187,7 +187,7 @@ test("a malformed project id starts nothing, checks and saves no key, and reads 
 
 test("a run whose saved key is removed or changed while it starts is refused, not started without a key", async () => {
   state.keyStillStored = false;
-  expect(await startRunAction({}, startForm())).toEqual({ error: "The workspace's model key was removed or changed while the run was starting. Check the key and start again." });
+  expect(await startRunAction({}, startForm())).toEqual({ error: "The workspace's AI key was removed or changed while the run was starting. Check the key and start again." });
   expect(state.runsStarted).toBe(0);
   expect(state.revalidated).toEqual([`/projects/${PROJECT}`]);
 });
@@ -212,17 +212,17 @@ test("Start refuses before checking the key while a signing-in person has no acc
 test("key checks for new runs are limited to 30 per person and 60 per workspace in 10 minutes, and a refusal before the check does not count", async () => {
   const busy = (userId: string, orgId: string) => ({ userId, email: `${userId}@acme.test`, orgId, orgName: "Acme", role: "owner" });
   state.member = busy("busy-1", "org-busy");
-  for (let i = 0; i < 40; i++) expect(await startRunAction({}, startForm({ budget: "0" }))).toEqual({ error: "Set a cap between $0.10 and $50." });
+  for (let i = 0; i < 40; i++) expect(await startRunAction({}, startForm({ budget: "0" }))).toEqual({ error: "Set a spending limit between $0.10 and $50." });
   state.check = { ok: false, reason: "model" };
   for (let i = 0; i < 30; i++) expect(await startRunAction({}, startForm())).toEqual({ error: "This key cannot use deepseek/deepseek-v4.1-flash. Pick another model." });
-  expect(await startRunAction({}, startForm())).toEqual({ error: "You have checked the model key too often in the last 10 minutes. Try again in 10 minutes." });
+  expect(await startRunAction({}, startForm())).toEqual({ error: "You have checked the AI key too often in the last 10 minutes. Try again in 10 minutes." });
   expect(state.keyChecks).toBe(30);
 
   state.member = busy("busy-2", "org-busy");
   for (let i = 0; i < 30; i++) await startRunAction({}, startForm());
   expect(state.keyChecks).toBe(60);
   state.member = busy("busy-3", "org-busy");
-  expect(await startRunAction({}, startForm())).toEqual({ error: "This workspace's model key was checked too often in the last 10 minutes. Try again in 10 minutes." });
+  expect(await startRunAction({}, startForm())).toEqual({ error: "This workspace's AI key was checked too often in the last 10 minutes. Try again in 10 minutes." });
   state.member = busy("quiet-1", "org-quiet");
   expect(await startRunAction({}, startForm())).toEqual({ error: "This key cannot use deepseek/deepseek-v4.1-flash. Pick another model." });
   expect(state.keyChecks).toBe(61);

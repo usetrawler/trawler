@@ -177,7 +177,7 @@ test("a pull request plan opens as a read-only plan view with its people's goals
     { key: "pr-goal-2", instruction: "Ana finds her invoice in the spreadsheet", persona_key: "p0" },
   ];
   const html = await render(PR.id);
-  expect(html).toContain("PR #578 · v2");
+  expect(html).toContain("PR #578 v2");
   expect(html).toContain("Made by Trawler from the pull request; it is replaced when the pull request changes.");
   expect(html).toContain('aria-label="Runs of this plan"');
   expect(html.indexOf("P1")).toBeLessThan(html.indexOf("P0"));

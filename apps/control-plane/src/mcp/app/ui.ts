@@ -3,9 +3,9 @@ import { el, icon, put } from "./dom.ts";
 export type Tone = "ok" | "bad" | "warn" | "info" | "neutral";
 
 export const STATUS_TONE: Record<string, Tone> = { succeeded: "ok", running: "info", queued: "info", failed: "bad", cancelled: "neutral", stopped_budget: "warn", skipped: "neutral" };
-export const STATUS_LABEL: Record<string, string> = { succeeded: "Complete", running: "Live", queued: "Queued", failed: "Failed", cancelled: "Cancelled", stopped_budget: "Stopped at cap", skipped: "Skipped" };
-export const VERDICT_TONE: Record<string, Tone> = { confirmed: "bad", refuted: "ok", inconclusive: "warn", could_not_judge: "neutral", unchecked: "neutral", friction: "info", dismissed: "neutral" };
-export const VERDICT_LABEL: Record<string, string> = { confirmed: "Confirmed", refuted: "Refuted", inconclusive: "Inconclusive", could_not_judge: "Could not be judged", unchecked: "Not judged", friction: "Friction", dismissed: "Not a bug" };
+export const STATUS_LABEL: Record<string, string> = { succeeded: "Complete", running: "Live", queued: "Queued", failed: "Failed", cancelled: "Cancelled", stopped_budget: "Stopped at its limit", skipped: "Skipped" };
+export const VERDICT_TONE: Record<string, Tone> = { confirmed: "bad", refuted: "neutral", inconclusive: "warn", could_not_judge: "warn", unchecked: "warn", friction: "info", dismissed: "neutral" };
+export const VERDICT_LABEL: Record<string, string> = { confirmed: "Confirmed", refuted: "Ruled out", inconclusive: "Not settled", could_not_judge: "Not settled", unchecked: "Not settled", friction: "Rough edge", dismissed: "Not a bug" };
 export const GROUP_VERDICT: Record<string, string> = { confirmed: "confirmed", refuted: "refuted", inconclusive: "inconclusive", couldNotJudge: "could_not_judge", notJudged: "unchecked", friction: "friction", dismissed: "dismissed" };
 const SEVERITY_TONE: Record<string, Tone> = { critical: "bad", high: "bad", medium: "warn", low: "neutral" };
 
@@ -28,11 +28,13 @@ export function chip(text: string, tone: Tone = "neutral", ...lead: Array<Node |
   return node;
 }
 
+const order: string[] = [];
+export const castPeople = (names: string[]): void => void order.splice(0, order.length, ...names);
+
 export function avatar(name: string, size = 28): HTMLElement {
-  let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.codePointAt(0)!) % 360;
+  const place = order.indexOf(name);
   const initial = [...name.trim()][0]?.toUpperCase() ?? "?";
-  const node = el("span", { class: "avatar", "aria-hidden": "true", style: `--h:${hash};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.46)}px` }, initial);
+  const node = el("span", { class: "avatar", "aria-hidden": "true", style: `--p:var(--${place < 0 ? "second" : `p${(place % 6) + 1}`});width:${size}px;height:${size}px;font-size:${Math.round(size * 0.46)}px` }, initial);
   return node;
 }
 
@@ -65,7 +67,7 @@ export function button(text: string, options: { icon?: string; kind?: "primary" 
 }
 
 export function goalMark(status: string | null): HTMLElement {
-  const [name, tone, text] = status === "reached" ? ["check", "ok", "Reached"] : status === "failed" ? ["x", "bad", "Missed"] : status === "not_attempted" ? ["minus", "warn", "Not attempted"] : ["minus", "neutral", "Not tested"];
+  const [name, tone, text] = status === "reached" ? ["check", "ok", "Worked"] : status === "failed" ? ["x", "bad", "Did not work"] : status === "not_attempted" ? ["minus", "warn", "Not attempted"] : ["minus", "neutral", "Not tested"];
   return el("span", { class: `mark tone-${tone}`, role: "img", "aria-label": text, title: text }, icon(name!, 13));
 }
 

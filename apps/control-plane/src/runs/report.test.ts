@@ -56,7 +56,7 @@ test("a finished run sorts defects by verdict and explains the ones never judged
   expect(view.report.notJudged[0]!.reason).toMatch(/could not follow/);
   expect(view.report.friction).toHaveLength(1);
   expect(view.personas.map((p) => p.state)).toEqual(["missed", "failed"]);
-  expect(view.headline).toBe("1 defect confirmed by replay.");
+  expect(view.headline).toBe("1 defect confirmed.");
   expect(view.goalsTotal).toBe(2);
 });
 
@@ -65,14 +65,14 @@ test("a run stopped at the cap says so, and skipped stages are marked", () => {
   expect(view.stages.map((s) => s.state)).toEqual(["done", "skipped", "skipped", "done"]);
   expect(view.personas[1]!.state).toBe("cancelled");
   expect(view.report.notJudged[0]!.reason).toMatch(/ended before/);
-  expect(view.headline).toBe("Stopped at the cap. None of the reported defects was confirmed.");
+  expect(view.headline).toBe("Stopped at the spending limit. None of the reported defects was confirmed.");
 });
 
 test("a capped run's API result counts defects that were never replayed and is not worded as clean", () => {
   const result = runResultOf(summary({ status: "stopped_budget", jobs: [job("role_session", "succeeded", { persona_key: "ana" })], findings: [finding("ana:f1", "ana"), finding("ana:f2", "ana")] }), "https://app.test");
   expect(result).toMatchObject({ status: "stopped_budget", finished: true, unverified: 2, defects: { confirmed: 0 } });
   expect(result.commentMarkdown).toContain("### Trawler ran out of its budget before it finished testing this change");
-  expect(result.commentMarkdown).toContain("2 reported defects were not replayed or judged");
+  expect(result.commentMarkdown).toContain("2 reported defects were not checked by a second try");
   expect(result.commentMarkdown).not.toContain("found no confirmed defects");
 });
 
@@ -99,7 +99,7 @@ test("a finished run keeps refreshing while a session or judge is still out, or 
 
 test("a stopped run says why it stopped, and never that the person reading it stopped it", () => {
   const headline = (cancelReason: RunSummary["cancelReason"]) => runView(summary({ status: "cancelled", cancelReason })).headline;
-  expect([headline("stopped"), headline("key_removed"), headline(null)]).toEqual(["Someone stopped this run.", "Stopped when the model key was removed.", "Someone stopped this run."]);
+  expect([headline("stopped"), headline("key_removed"), headline(null)]).toEqual(["Someone stopped this run.", "Stopped when the AI key was removed.", "Someone stopped this run."]);
 });
 
 test("replays that were all cancelled by the cap count as skipped, not done", () => {
@@ -181,23 +181,23 @@ test("a judge stopped by the proxy or the cap says why, and offers judging again
   const recordedBeforeKeyRefusalsFailed = finished({ jobs: [judged("succeeded", { stopped_by: "budget", error: "the provider account behind the workspace key is out of credits" })], findings: [finding("ana:f1", "ana", replayed)] });
   expect(recordedBeforeKeyRefusalsFailed.report.couldNotJudge).toEqual([expect.objectContaining({ reason: "Stopped: the provider account behind the workspace key is out of credits", action: "judge_again" })]);
   const capped = finished({ status: "stopped_budget", costUsd: 2.01, jobs: [judged("succeeded", { stopped_by: "budget" })], findings: [finding("ana:f1", "ana", replayed)] });
-  expect(capped.report.couldNotJudge).toEqual([expect.objectContaining({ reason: "The run's cap ran out before the judge answered.", action: "cap_spent" })]);
+  expect(capped.report.couldNotJudge).toEqual([expect.objectContaining({ reason: "The spending limit ran out before the two tries were compared.", action: "cap_spent" })]);
   const stopped = (cancelReason: RunSummary["cancelReason"]) =>
     finished({ status: "cancelled", cancelReason, jobs: [judged("succeeded", { stopped_by: "budget", error: "the run is no longer active" })], findings: [finding("ana:f1", "ana", replayed)] }).report.couldNotJudge.map((f) => f.reason);
   expect([stopped("stopped"), stopped("key_removed"), stopped(null)]).toEqual([
-    ["The run was stopped before the judge answered."],
-    ["The model key was removed before the judge answered."],
-    ["The run was stopped before the judge answered."],
+    ["The run was stopped before the two tries were compared."],
+    ["The AI key was removed before the two tries were compared."],
+    ["The run was stopped before the two tries were compared."],
   ]);
   const spent = finished({ status: "stopped_budget", costUsd: 2, jobs: [judged("succeeded", { stopped_by: "budget", error: "the run has spent its budget" })], findings: [finding("ana:f1", "ana", replayed)] });
-  expect(spent.report.couldNotJudge.map((f) => f.reason)).toEqual(["The run's cap ran out before the judge answered."]);
+  expect(spent.report.couldNotJudge.map((f) => f.reason)).toEqual(["The spending limit ran out before the two tries were compared."]);
 });
 
 test("a judge stopped without a recorded reason does not claim the cap ran out while it has room", () => {
   const legacy = finished({ costUsd: 0.3, jobs: [judged("succeeded", { stopped_by: "budget" })], findings: [finding("ana:f1", "ana", { ...replayed, verdict: "inconclusive" })] });
-  expect(legacy.report.couldNotJudge.map((f) => [f.reason, f.action])).toEqual([["The model call was refused before the judge answered.", "judge_again"]]);
+  expect(legacy.report.couldNotJudge.map((f) => [f.reason, f.action])).toEqual([["The model call was refused before the two tries were compared.", "judge_again"]]);
   const again = finished({ status: "cancelled", jobs: [judged("failed", modelError), judged("succeeded", { stopped_by: "budget", requested: true })], findings: [finding("ana:f1", "ana", replayed)] });
-  expect(again.report.couldNotJudge.map((f) => f.reason)).toEqual(["The model call was refused before the judge answered."]);
+  expect(again.report.couldNotJudge.map((f) => f.reason)).toEqual(["The model call was refused before the two tries were compared."]);
 });
 
 test("judging again is not offered once the run's cap is spent", () => {
@@ -225,7 +225,7 @@ test("a defect being judged again says so while it waits and while it runs, and 
     const view = finished({ jobs: [judged("failed", modelError), judged(status, { requested: true })], findings: [finding("ana:f1", "ana", replayed)] });
     expect(view.live).toBe(false);
     expect(view.rejudging).toBe(true);
-    expect(view.report.couldNotJudge).toEqual([expect.objectContaining({ key: "ana:f1", reason: "Judging again…", action: "judging" })]);
+    expect(view.report.couldNotJudge).toEqual([expect.objectContaining({ key: "ana:f1", reason: "Comparing again…", action: "judging" })]);
     expect(view.stages.find((st) => st.label === "Judge")!.state).toBe("active");
   }
 });
@@ -234,7 +234,7 @@ test("a judge that was still running when the run stopped is not shown as judgin
   const view = runView(summary({ status: "cancelled", jobs: [job("replay", "succeeded"), judged("leased")], findings: [finding("ana:f1", "ana", replayed)] }));
   expect(view.rejudging).toBe(false);
   expect(view.report.couldNotJudge).toEqual([]);
-  expect(view.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before it was judged."]);
+  expect(view.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before the two tries were compared."]);
 });
 
 test("a finished run left with less than one output token of its cap counts as spent, so its unjudged defects are not offered Judge again", () => {
@@ -259,14 +259,14 @@ test("a defect judged again takes its new verdict", () => {
   expect(view.report.confirmed.map((f) => [f.key, f.severity])).toEqual([["ana:f1", "high"]]);
   expect(view.report.couldNotJudge).toEqual([]);
   expect(view.rejudging).toBe(false);
-  expect(view.headline).toBe("1 defect confirmed by replay.");
+  expect(view.headline).toBe("1 defect confirmed.");
 });
 
 test("a defect that was replayed but never judged is not said to be unreplayed", () => {
   const ended = runView(summary({ status: "stopped_budget", jobs: [job("replay", "succeeded"), judged("cancelled")], findings: [finding("ana:f1", "ana", replayed)] }));
-  expect(ended.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before it was judged."]);
+  expect(ended.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before the two tries were compared."]);
   const live = runView(summary({ jobs: [job("replay", "succeeded"), judged("queued")], findings: [finding("ana:f1", "ana", replayed)] }));
-  expect(live.report.notJudged.map((f) => f.reason)).toEqual(["Waiting for the judge."]);
+  expect(live.report.notJudged.map((f) => f.reason)).toEqual(["Waiting for the two tries to be compared."]);
 });
 
 test("in a team session a person between turns waits for their next one, and is counted over all their turns", () => {
@@ -312,9 +312,9 @@ test("a defect whose replay job failed says so under Not judged, with the job's 
     ],
   }));
   expect(view.report.notJudged.map((f) => [f.key, f.reason])).toEqual([
-    ["ana:f1", "The replay failed: the browser failed 3 times in a row"],
-    ["ana:f2", "The replay hit a model error: the model's replies kept being cut off"],
-    ["ana:f3", "The fresh agent could not follow the steps far enough to report."],
+    ["ana:f1", "The second try failed: the browser failed 3 times in a row"],
+    ["ana:f2", "The second try hit a model error: the model's replies kept being cut off"],
+    ["ana:f3", "The second try could not follow the steps far enough to tell."],
   ]);
   expect(view.headline).toBe("None of the reported defects was confirmed.");
 });
@@ -322,19 +322,19 @@ test("a defect whose replay job failed says so under Not judged, with the job's 
 test("a run whose every defect went unchecked because its replay failed does not read as if they were checked", () => {
   const failed = (key: string) => job("replay", "failed", { finding_key: key, error: "the provider refused the key" });
   const all = runView(summary({ status: "succeeded", jobs: [job("role_session", "succeeded", { persona_key: "ana" }), failed("ana:f1"), failed("ana:f2")], findings: [finding("ana:f1", "ana"), finding("ana:f2", "ana")] }));
-  expect(all.headline).toBe("None of the reported defects could be checked: every replay failed.");
+  expect(all.headline).toBe("None of the reported defects could be checked: every second try failed.");
   const capped = runView(summary({ status: "stopped_budget", jobs: [job("role_session", "succeeded", { persona_key: "ana" }), failed("ana:f1")], findings: [finding("ana:f1", "ana")] }));
-  expect(capped.headline).toBe("Stopped at the cap. None of the reported defects could be checked: every replay failed.");
+  expect(capped.headline).toBe("Stopped at the spending limit. None of the reported defects could be checked: every second try failed.");
 });
 
 test("a replay marked failed that still reported and went to the judge reads as judged, not as unchecked", () => {
   const replayed = { replay: { completed: true, observed: "Submit did nothing.", blockedAt: null } };
   const reported = job("replay", "failed", { finding_key: "ana:f1", stopped_by: "error", error: "the runner could not report events: timeout" });
   const capped = runView(summary({ status: "stopped_budget", jobs: [job("role_session", "succeeded", { persona_key: "ana" }), reported, job("judge", "cancelled", { finding_key: "ana:f1" })], findings: [finding("ana:f1", "ana", replayed)] }));
-  expect(capped.headline).toBe("Stopped at the cap. None of the reported defects was confirmed.");
-  expect(capped.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before it was judged."]);
+  expect(capped.headline).toBe("Stopped at the spending limit. None of the reported defects was confirmed.");
+  expect(capped.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before the two tries were compared."]);
   const waiting = runView(summary({ jobs: [job("role_session", "succeeded", { persona_key: "ana" }), reported, job("judge", "queued", { finding_key: "ana:f1" })], findings: [finding("ana:f1", "ana", replayed)] }));
-  expect(waiting.report.notJudged.map((f) => f.reason)).toEqual(["Waiting for the judge."]);
+  expect(waiting.report.notJudged.map((f) => f.reason)).toEqual(["Waiting for the two tries to be compared."]);
 });
 
 test("defects that were the same as another count once, under the first report, which carries who else found it and how, and the worst severity any of them gave", () => {
@@ -354,7 +354,7 @@ test("defects that were the same as another count once, under the first report, 
     expect.objectContaining({ key: "lee:f2", personaName: "Lee" }),
   ]);
   expect(view.report.notJudged).toEqual([]);
-  expect(view.headline).toBe("1 defect confirmed by replay.");
+  expect(view.headline).toBe("1 defect confirmed.");
   expect(view.personas.map((p) => p.defects)).toEqual([1, 2]);
 });
 
@@ -366,13 +366,13 @@ test("while the defects are being grouped the replay stage is already under way,
 
 test("while a run's only defect is checked against the findings marked not a bug, it says so, and friction to replay as a defect waits for its replay", () => {
   const view = runView(summary({ jobs: [job("role_session", "succeeded", { persona_key: "ana" }), job("group", "leased")], findings: [finding("ana:f1", "ana"), finding("ana:f2", "ana", { kind: "defect", filedAs: "friction" })] }));
-  expect(view.report.notJudged.map((f) => f.reason)).toEqual(["Checking it against the findings marked not a bug.", "Waiting for its replay."]);
+  expect(view.report.notJudged.map((f) => f.reason)).toEqual(["Checking it against the reports marked not a bug.", "Waiting for its second try."]);
 });
 
 test("a run stopped while or right after the defects were grouped, before any replay, shows the replay stage as skipped", () => {
   const view = runView(summary({ status: "cancelled", jobs: [job("role_session", "succeeded", { persona_key: "ana" }), job("role_session", "succeeded", { persona_key: "lee" }), job("group", "succeeded")], findings: [finding("ana:f1", "ana"), finding("lee:f1", "lee")] }));
   expect(view.stages.map((s) => s.state)).toEqual(["done", "skipped", "skipped", "done"]);
-  expect(view.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before it was replayed.", "The run ended before it was replayed."]);
+  expect(view.report.notJudged.map((f) => f.reason)).toEqual(["The run ended before its second try.", "The run ended before its second try."]);
 });
 
 test("a finding's page reads as its path and query on the product, and names the host only on another origin", () => {

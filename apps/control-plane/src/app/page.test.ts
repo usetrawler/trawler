@@ -61,7 +61,7 @@ test("a workspace with projects lands on its overview, named after the workspace
   state.projects = [project];
   const html = renderToStaticMarkup(await Home());
   expect(html).toContain(">Acme workspace</span>");
-  expect(html).toContain(">No runs yet.</h1>");
+  expect(html).toContain(">No runs yet</h1>");
   expect(html).toContain('<ul aria-label="Projects"');
   expect(html).toMatch(/<a href="\/"[^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*Overview/);
   expect(state.askedFor).toEqual(["withOrg:org-1", "projects:org-1", "runs:org-1:5", "findings:org-1", "runs:org-1:active", "shell:org-1"]);

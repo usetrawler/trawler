@@ -42,7 +42,7 @@ async function workspace(persons = 2) {
 const left = (org: string) => withOrg(t.db, org, (tx) => firstRunOnUsLeft(tx, org));
 const runRow = (id: string) => sql<{ paid_by: string; status: string }>`select paid_by, status from runs where id = ${id}`.execute(t.db).then((r) => r.rows[0]!);
 
-test("a workspace without a model key starts one run on Trawler, and the second is refused without leaving a run behind", async () => {
+test("a workspace without an AI key starts one run on Trawler, and the second is refused without leaving a run behind", async () => {
   const w = await workspace();
   expect(await left(w.org)).toBe(true);
   const first = await w.start(await w.project());

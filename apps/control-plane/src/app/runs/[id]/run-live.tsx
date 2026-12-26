@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { display, lead, secondaryButton, sectionTitle, tab, tabRow, warnNote } from "../../../components/controls.ts";
-import type { StageState } from "../../../runs/report.ts";
+import { display, lead, secondaryButton, tab, tabRow, warnNote } from "../../../components/controls.ts";
 import type { RunSummary } from "../../../runs/runs.ts";
 import { runStatusLabel } from "../../../runs/status.ts";
 import { RunBreadcrumb } from "../../../components/run-breadcrumb.tsx";
+import { LiveStage } from "./live-stage.tsx";
 import { ConversationChat } from "./conversation-chat.tsx";
 import { Group, part } from "./finding-row.tsx";
 import { PeopleColumn, stepsOf } from "./people-column.tsx";
@@ -22,8 +22,6 @@ import { verdictOf } from "./verdict.ts";
 
 const POLL_MS = 2000;
 
-const STAGE_LABEL: Record<StageState, string> = { waiting: "Waiting", active: "In progress", done: "Done", skipped: "Skipped" };
-
 function judgedText(report: View["report"], key: string): string {
   const sections: Array<[string, Array<{ key: string; title: string }>]> = [
     ["confirmed", report.confirmed], ["ruled out", report.refuted], ["not settled", [...report.inconclusive, ...report.couldNotJudge, ...report.notJudged]], ["kept as a rough edge", report.friction], ["marked not a bug", report.dismissed],
@@ -33,22 +31,6 @@ function judgedText(report: View["report"], key: string): string {
     if (found) return `${found.title}: ${label}.`;
   }
   return "";
-}
-
-function Stages({ stages }: { stages: View["stages"] }) {
-  return (
-    <ol aria-label="Stages" className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-      {stages.map((s, i) => (
-        <li key={s.label} className={`flex items-center gap-2 ${s.state === "active" ? "font-medium text-ink" : s.state === "done" ? "text-ink" : "text-muted"}`}>
-          {i > 0 && <span aria-hidden className="mr-1 h-px w-5 bg-line" />}
-          {s.state === "done" && <span aria-hidden>✓</span>}
-          {s.state === "active" && <span aria-hidden className="size-2 rounded-full bg-ok motion-safe:animate-pulse" />}
-          <span className={s.state === "skipped" ? "line-through" : undefined}>{s.label}</span>
-          <span className="sr-only">: {STAGE_LABEL[s.state]}</span>
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 function stableNow(run: RunSummary): number {
@@ -112,6 +94,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
   const startPanel: Panel = initial.view.live ? "timeline" : "findings";
   const [panel, setPanel] = useState<Panel>(startPanel);
   const [storyFilter, setStoryFilter] = useState<StoryFilter>("everyone");
+  const [everyStep, setEveryStep] = useState(false);
   const [now, setNow] = useState(() => stableNow(initial.run));
   const focused = useCallback(() => setFocusKey(null), []);
   const again = useRunAgain();
@@ -142,6 +125,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
       const hash = window.location.hash;
       const next = panelForHash(hash, startPanel);
       if (next !== panel) return setPanel(next);
+      if (/^#(?:trail-|message-|conversation$|activity$)/.test(hash) && !everyStep) return setEveryStep(true);
       if (hash.startsWith("#trail-")) {
         try {
           setStoryFilter({ person: decodeURIComponent(hash.slice("#trail-".length)) });
@@ -162,7 +146,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
       window.removeEventListener("hashchange", syncPanel);
       window.removeEventListener("popstate", syncPanel);
     };
-  }, [panel, startPanel]);
+  }, [panel, startPanel, everyStep]);
   const openPanel = (next: Panel) => {
     if (next === panel) return;
     window.history.pushState(window.history.state, "", `#${next}`);
@@ -179,6 +163,7 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
   const failedEmpty = run.status === "failed" && totalFindings === 0;
   const showPerson = (person: string) => {
     openPanel("timeline");
+    setEveryStep(true);
     setStoryFilter({ person });
     requestAnimationFrame(() => document.getElementById("story")?.scrollIntoView({ block: "start" }));
   };
@@ -246,26 +231,19 @@ export function RunLive({ initial, closedBeta, project, ciOnly = false, startedB
         )}
       </div>
       <div id="run-timeline" hidden={skipped || panel !== "timeline"} className="pt-7">
+        {view.live && <div className="mb-10"><LiveStage run={run} view={view} now={now} /></div>}
         {!skipped && <PullRequestPlan run={run} live={view.live} />}
-        {view.live && <Stages stages={view.stages} />}
-        <TimelineLanes run={run} live={view.live} now={now} />
-        <div className={`mt-10 grid gap-12 ${run.conversation ? "lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14" : ""}`}>
-          {run.conversation && <ConversationChat run={run} live={view.live} now={now} />}
-          <div className="flex min-w-0 flex-col gap-9">
-            <PeopleColumn view={view} steps={stepsOf(run)} title={view.live ? "Right now" : "Who did what"} onShow={showPerson} wide={!run.conversation} />
-            {view.live && run.activity.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <h2 className={sectionTitle}>Latest activity</h2>
-                <ul className="grid gap-1">
-                  {run.activity.map((a) => (
-                    <li key={a.id} className="wrap-anywhere"><span className="text-muted">{run.personas.find((p) => p.id === a.personaKey)?.name ?? "Second try"}: </span>{a.text}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
+        {!view.live && <TimelineLanes run={run} live={false} now={now} />}
+        <div className={`${view.live ? "" : "mt-10"} grid gap-12 ${run.conversation && !view.live ? "lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14" : ""}`}>
+          {run.conversation && !view.live && <ConversationChat run={run} live={false} now={now} />}
+          <PeopleColumn view={view} steps={stepsOf(run)} title={view.live ? "Goals so far" : "Who did what"} onShow={showPerson} wide={view.live || !run.conversation} />
         </div>
-        <div className="mt-12"><Story run={run} live={view.live} pulse={data} active={panel === "timeline"} filter={storyFilter} onFilter={setStoryFilter} /></div>
+        {view.live && <button type="button" aria-expanded={everyStep} aria-controls="every-step" onClick={() => setEveryStep(!everyStep)} className={`mt-10 ${secondaryButton}`}>{everyStep ? "Hide the steps" : "Show every step"}</button>}
+        <div id="every-step" hidden={view.live && !everyStep} className="mt-12 flex flex-col gap-12">
+          {view.live && <TimelineLanes run={run} live now={now} />}
+          {view.live && run.conversation && <ConversationChat run={run} live now={now} />}
+          <Story run={run} live={view.live} pulse={data} active={panel === "timeline" && (!view.live || everyStep)} filter={storyFilter} onFilter={setStoryFilter} />
+        </div>
       </div>
       <div id="run-details" hidden={!skipped && panel !== "details"} className="pt-7">
         <RunDetails run={run} live={view.live} startedBy={startedBy} />

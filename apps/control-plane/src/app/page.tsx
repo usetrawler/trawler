@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "../components/app-shell.tsx";
 import { withOrg } from "../db/tenancy.ts";
 import { workspaceProjects, workspaceRuns } from "../projects/overview.ts";
-import { openFindings } from "../projects/project-home.ts";
+import { goingRuns, openFindings } from "../projects/project-home.ts";
 import { signedInMember } from "../server/auth.ts";
 import { getDb } from "../server/db.ts";
 import { shellFor } from "../server/shell.ts";
@@ -17,12 +17,12 @@ export default async function Home() {
   const member = await signedInMember(await headers());
   if (!member) redirect("/sign-in");
   const { orgId } = member;
-  const [projects, recent, findings, going] = await withOrg(getDb(), orgId, (tx) => Promise.all([workspaceProjects(tx, orgId), workspaceRuns(tx, orgId, { size: 5 }), openFindings(tx, orgId), workspaceRuns(tx, orgId, { active: true, size: 10 })]));
+  const [projects, recent, findings, going] = await withOrg(getDb(), orgId, (tx) => Promise.all([workspaceProjects(tx, orgId), workspaceRuns(tx, orgId, { size: 5 }), openFindings(tx, orgId), goingRuns(tx, orgId)]));
   if (projects.length === 0) redirect("/new");
   const shell = await shellFor(member);
   return (
     <AppShell shell={shell} current="overview">
-      <Overview projects={projects} recent={recent.runs} findings={findings} going={going.runs} />
+      <Overview projects={projects} recent={recent.runs} findings={findings} going={going} />
     </AppShell>
   );
 }

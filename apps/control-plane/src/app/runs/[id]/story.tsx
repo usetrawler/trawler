@@ -141,20 +141,20 @@ function useTrails(runId: string, people: Array<{ id: string; name: string }>, a
 
 function Row({ row, people }: { row: StoryRow; people: Person[] }) {
   const [open, setOpen] = useState(false);
-  const cell = "grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-3 border-b border-line py-2 text-sm";
+  const cell = "grid grid-cols-[3.25rem_minmax(0,1fr)_auto] gap-3 border-b border-line py-2";
   if (row.kind === "steps") {
     const first = row.entries[0]!;
-    const what = row.count === 1 ? <>Step {first.step} · {first.tool ? TOOL_LABEL[first.tool] ?? first.tool : "No tool"}</> : <>{row.count} steps</>;
+    const what = row.count === 1 ? <>{first.tool ? TOOL_LABEL[first.tool] ?? first.tool : "Thought it over"}</> : <>{row.count} steps</>;
     return (
       <li>
         <div className={`${cell} text-muted`}>
-          <span className="pt-0.5 font-mono text-xs"><ClockTime iso={row.at} /></span>
+          <span className="tabular-nums"><ClockTime iso={row.at} /></span>
           <span className="min-w-0 break-words">{what}{row.page && <> on <span className="font-mono text-xs">{row.page}</span></>}</span>
-          {row.count > 1 ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-xs underline-offset-4 hover:text-ink hover:underline">{open ? "Hide" : "Show"}</button> : <span className="text-xs">step</span>}
+          {row.count > 1 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-my-2 py-2 font-medium text-ink underline underline-offset-4 hover:text-muted">{open ? "Hide" : "Show"}</button>}
         </div>
         {open && (
-          <ol className="border-b border-line py-1 pl-[4.25rem] text-xs text-muted">
-            {row.entries.map((e) => <li key={e.id} className="py-0.5"><span className="font-mono text-xs">Step {e.step}</span> {e.tool ? TOOL_LABEL[e.tool] ?? e.tool : "No tool"}</li>)}
+          <ol className="border-b border-line py-1.5 pl-16 text-muted">
+            {row.entries.map((e) => <li key={e.id} className="py-0.5">Step {e.step}: {e.tool ? TOOL_LABEL[e.tool] ?? e.tool : "Thought it over"}</li>)}
           </ol>
         )}
       </li>
@@ -162,20 +162,18 @@ function Row({ row, people }: { row: StoryRow; people: Person[] }) {
   }
   const e = row.entry;
   const tone = people.find((p) => p.id === e.personaKey)?.tone;
-  const kindLabel = e.kind === "message" ? "said" : e.kind === "note" ? "note" : e.kind === "finding" ? "open" : "";
   return (
-    <li className={`${cell} ${e.kind === "goal" || e.kind === "finding" ? "text-sm" : ""}`}>
-      <span className="pt-0.5 font-mono text-xs text-muted"><ClockTime iso={e.at} /></span>
+    <li className={cell}>
+      <span className="tabular-nums text-muted"><ClockTime iso={e.at} /></span>
       <span className="min-w-0 break-words">
         {e.kind === "message" && <><span aria-hidden className="font-semibold" style={{ color: tone?.text }}>“</span>{e.text}<span aria-hidden className="font-semibold" style={{ color: tone?.text }}>”</span></>}
-        {e.kind === "note" && <span className="text-muted">Noted: {e.text}</span>}
-        {e.kind === "goal" && <span className={`font-medium ${e.status === "reached" ? "text-ok" : e.status === "failed" ? "text-bad" : "text-muted"}`}>{e.status === "reached" ? "✓ Reached: " : e.status === "failed" ? "✕ Did not reach: " : "· Left without an answer: "}{e.goal}{e.note && <span className="font-normal text-muted"> — {e.note}</span>}</span>}
-        {e.kind === "finding" && <a href={`#${findingAnchor(e.findingKey)}`} className="font-medium hover:underline hover:underline-offset-4">{e.findingKind === "defect" ? "Reported: " : "Noted friction: "}{e.title}</a>}
+        {e.kind === "note" && e.text}
+        {e.kind === "goal" && <><b className={`font-semibold ${e.status === "reached" ? "text-ok" : e.status === "failed" ? "text-bad" : "text-muted"}`}>{e.status === "reached" ? "Worked: " : e.status === "failed" ? "Did not work: " : "Left without an answer: "}</b>{e.goal}{e.note && <span className="block text-muted">{e.note}</span>}</>}
+        {e.kind === "finding" && <a href={`#${findingAnchor(e.findingKey)}`} className="font-semibold underline underline-offset-4 hover:text-muted">{e.findingKind === "defect" ? "Reported a problem: " : "Noted a rough edge: "}{e.title}</a>}
         {e.kind === "blocked" && !e.cause && <span className="text-muted">Trawler blocked a request to {e.address}, outside the product.</span>}
         {e.kind === "blocked" && e.cause && <span className="text-warn">The browser could not load {e.address}: <span className="font-mono break-all">{e.cause}</span>.</span>}
         {e.kind === "bot_protection" && <span className="text-warn">{e.captcha ? <>{e.vendor} held back the form{e.page ? ` at ${e.page}` : ""}.</> : <>{e.vendor}&apos;s bot protection stopped the browser{e.page ? ` at ${e.page}` : ""}.</>}</span>}
       </span>
-      <span className="text-xs text-muted">{kindLabel}</span>
     </li>
   );
 }
@@ -197,13 +195,13 @@ export function StoryList({ groups, people, ref }: { groups: StoryGroup[]; peopl
           <li key={g.key} className="relative pb-5 pl-[42px]">
             <span aria-hidden className="absolute top-[34px] bottom-0 left-[14px] w-0.5 rounded" style={{ background: who?.tone.tint }} />
             <span aria-hidden className="absolute top-1 left-1.5"><Cursor tone={who?.tone} className="size-[18px]" /></span>
-            <p className="pt-1 text-sm text-muted">
-              <b className="font-medium text-ink">{who?.name ?? "Someone"}</b>
-              {g.turn && several && <> · turn {g.turn.number}</>} · <ClockTime iso={g.from} />{g.to !== g.from && <>–<ClockTime iso={g.to} /></>}
-              {steps > 0 && <> · {steps} {steps === 1 ? "step" : "steps"}</>}
+            <p className="text-muted">
+              <b className="font-semibold text-ink">{who?.name ?? "Someone"}</b>
+              {g.turn && several && <>, turn {g.turn.number}</>}, <ClockTime iso={g.from} />{g.to !== g.from && <>–<ClockTime iso={g.to} /></>}
+              {steps > 0 && <>, {steps} {steps === 1 ? "step" : "steps"}</>}
             </p>
             <ol className="mt-1">{g.rows.map((r) => <Row key={r.key} row={r} people={people} />)}</ol>
-            {g.turn && lastOfTurn.get(g.turn.id) === g.key && <p className={`mt-1.5 text-xs ${endTone(g.turn)}`}>{turnEnd(g.turn)}</p>}
+            {g.turn && lastOfTurn.get(g.turn.id) === g.key && <p className={`mt-2 ${endTone(g.turn)}`}>{turnEnd(g.turn)}</p>}
           </li>
         );
       })}
@@ -235,17 +233,17 @@ export function Story({ run, live, pulse, active, filter, onFilter }: { run: Run
           </button>
         ))}
         {run.conversation && <button type="button" aria-pressed={filter === "conversation"} onClick={() => onFilter("conversation")} className={chip(filter === "conversation")}>Only the conversation</button>}
-        <button type="button" aria-pressed={filter === "milestones"} onClick={() => onFilter("milestones")} className={chip(filter === "milestones")}>Only goals and findings</button>
+        <button type="button" aria-pressed={filter === "milestones"} onClick={() => onFilter("milestones")} className={chip(filter === "milestones")}>Only goals and problems</button>
       </div>
       {failed.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
           <span role="alert" className="text-bad">What {failed.map((id) => people.find((p) => p.id === id)?.name ?? id).join(" and ")} did could not be loaded.</span>
           <button type="button" onClick={() => { list.current?.focus(); void load(); }} className={secondaryButton}>Try again</button>
         </div>
       )}
       {earlierFailed && <p role="alert" className="text-sm text-bad">Earlier steps could not be loaded. Choose Show earlier to try again.</p>}
       {earlier && (
-        <button type="button" aria-disabled={loadingEarlier || undefined} onClick={() => { if (!loadingEarlier) void earlierThenFocus(); }} className="h-10 w-max rounded-md border border-line bg-panel px-4 text-sm hover:border-muted aria-disabled:cursor-wait aria-disabled:opacity-60">
+        <button type="button" aria-disabled={loadingEarlier || undefined} onClick={() => { if (!loadingEarlier) void earlierThenFocus(); }} className={`w-max aria-disabled:cursor-wait aria-disabled:opacity-60 ${secondaryButton}`}>
           {loadingEarlier ? "Loading…" : "Show earlier"}
         </button>
       )}

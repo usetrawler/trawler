@@ -114,14 +114,14 @@ test("a run stopped while a session is still out keeps being fetched, so that pe
 
 test("Judge again starts the judge for that defect, then refreshes the page, and shows a refusal", async () => {
   const refreshed = vi.fn(async () => {});
-  actions.judgeAgainAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "This run has spent its cap, so it cannot be judged again." });
+  actions.judgeAgainAction.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "This run has reached its spending limit, so it cannot be checked again." });
   press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: refreshed }), /^Check again$/));
   await settle();
   expect(actions.judgeAgainAction).toHaveBeenCalledWith("run-1", "ana:f1");
   expect(refreshed).toHaveBeenCalledOnce();
   press(button(JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: refreshed }), /^Check again$/));
   await settle();
-  expect(react.setters.at(-1)).toHaveBeenLastCalledWith("This run has spent its cap, so it cannot be judged again.");
+  expect(react.setters.at(-1)).toHaveBeenLastCalledWith("This run has reached its spending limit, so it cannot be checked again.");
 });
 
 test("Judge again does nothing while the judge is already at work", async () => {
@@ -193,9 +193,9 @@ test("when a judge answers, the page says where the defect went, and moves focus
 });
 
 test("a judge that could not start, or a run that could not be stopped, says so in an alert", () => {
-  react.values = ["It is already being judged again."];
+  react.values = ["It is already being checked again."];
   const judging = JudgeAgainButton({ runId: "run-1", findingKey: "ana:f1", judging: false, onDone: async () => {} });
-  expect(nodes(judging).filter((node) => node.props?.role === "alert").map(text)).toEqual(["It is already being judged again."]);
+  expect(nodes(judging).filter((node) => node.props?.role === "alert").map(text)).toEqual(["It is already being checked again."]);
   react.values = [true, "Trawler has been updated since this page opened. Reload the page to stop the run."];
   const stopping = CancelButton({ runId: "run-1", onDone: () => {} });
   expect(nodes(stopping).filter((node) => node.props?.role === "alert").map(text)).toEqual(["Trawler has been updated since this page opened. Reload the page to stop the run."]);
@@ -231,7 +231,7 @@ test("after Trawler was updated, Stop and Judge again ask for a reload, since tr
 });
 
 test("a Run again refusal sits on its own line under the head, so the buttons stay where they were", () => {
-  react.again = { error: "The workspace has no model key any more. An owner or admin can add one in Settings." };
+  react.again = { error: "The workspace has no AI key any more. An owner or admin can add one in Settings." };
   const tree = draw(data("succeeded")) as unknown as Node;
   const [, headRow, errorLine] = tree.props!.children as Node[];
   expect(nodes(headRow).some((node) => node.type === RunAgainError)).toBe(false);
@@ -485,7 +485,7 @@ test("Undo takes the mark off that finding and hands it on to be shown where it 
   expect(actions.undoDismissalAction).toHaveBeenCalledWith("run-1", "ana:f1");
   expect(moved).toHaveBeenCalledWith("ana:f1", "Saving fails: no longer marked not a bug.");
   const outcomes: Array<[() => void, string]> = [
-    [() => actions.undoDismissalAction.mockResolvedValueOnce({ error: "This finding was not found.", why: "other" }), "This finding was not found."],
+    [() => actions.undoDismissalAction.mockResolvedValueOnce({ error: "This report was not found.", why: "other" }), "This report was not found."],
     [() => actions.undoDismissalAction.mockRejectedValueOnce(new UnrecognizedActionError("Server action not found.")), "Trawler has been updated since this page opened. Reload the page to undo it."],
     [() => actions.undoDismissalAction.mockRejectedValueOnce(new Error("offline")), "It could not be undone. Try again."],
   ];

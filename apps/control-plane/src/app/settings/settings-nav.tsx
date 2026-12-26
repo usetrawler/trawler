@@ -1,10 +1,11 @@
 import { phoneEdgeFade, tab, tabRow } from "../../components/controls.ts";
+import { CurrentTab } from "./current-tab.tsx";
 
 export const SECTIONS = [
   { key: "general", label: "General" },
   { key: "members", label: "Members" },
-  { key: "model", label: "Model & budget" },
-  { key: "tokens", label: "API tokens & MCP" },
+  { key: "model", label: "AI key and budget" },
+  { key: "tokens", label: "Connections" },
   { key: "billing", label: "Billing" },
 ] as const;
 
@@ -16,13 +17,11 @@ export const settingsHref = (section: Section) => (section === "general" ? "/set
 
 export function SettingsNav({ current }: { current: Section }) {
   return (
-    <nav aria-label="Settings" className="mt-6 mb-8 min-w-0">
+    <nav aria-label="Settings" className="mt-6 mb-10 min-w-0">
       <ul className={`${tabRow} overflow-x-auto overflow-y-hidden ${phoneEdgeFade}`}>
         {SECTIONS.map((s) => (
           <li key={s.key} className="shrink-0">
-            <a href={settingsHref(s.key)} aria-current={s.key === current ? "page" : undefined} className={tab(s.key === current)}>
-              {s.label}
-            </a>
+            {s.key === current ? <CurrentTab href={settingsHref(s.key)} className={tab(true)}>{s.label}</CurrentTab> : <a href={settingsHref(s.key)} className={tab(false)}>{s.label}</a>}
           </li>
         ))}
       </ul>

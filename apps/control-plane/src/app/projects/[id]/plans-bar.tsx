@@ -18,8 +18,7 @@ export function PlansBar({ projectId, plans, current, canAdd }: { projectId: str
               aria-current={p.id === current ? "page" : undefined}
               className={p.id === current ? chipOn : chipOff}
             >
-              {p.name}
-              <span>· {p.people} {p.people === 1 ? "person" : "people"}</span>
+              {`${p.name}, ${p.people} ${p.people === 1 ? "person" : "people"}`}
             </Link>
           </li>
         ))}

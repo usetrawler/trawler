@@ -66,7 +66,7 @@ class Replayed extends Error {
 class FirstRunFromApp extends Error {}
 class NoModelKey extends RunRefused {
   constructor() {
-    super("Add a model key in Settings to start runs.");
+    super("Add an AI key in Settings to start runs.");
   }
 }
 
@@ -183,7 +183,7 @@ function refusalOf(err: unknown, principal: RunPrincipal): Outcome<never> | null
   if (err instanceof TooManyOwnRuns) return refuse(429, err.message);
   if (err instanceof NoModelKey || err instanceof FirstRunOnUsUsed) return refuse(422, err.message, "model_key");
   if (err instanceof RunRefused) return refuse(422, err.message);
-  if (err instanceof KeyGone) return refuse(409, "The workspace's model key was removed or changed while the run was starting. Try again.");
+  if (err instanceof KeyGone) return refuse(409, "The workspace's AI key was removed or changed while the run was starting. Try again.");
   return null;
 }
 

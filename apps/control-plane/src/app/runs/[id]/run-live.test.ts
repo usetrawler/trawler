@@ -7,6 +7,7 @@ import type { RunSummary } from "../../../runs/runs.ts";
 vi.mock("./actions.ts", () => ({ cancelRunAction: async () => true, judgeAgainAction: async () => ({}), runAgainAction: async () => ({}), dismissFindingAction: async () => ({}), undoDismissalAction: async () => ({}) }));
 
 const { RunLive } = await import("./run-live.tsx");
+const { scenesOf } = await import("./live-stage.tsx");
 const { verdictOf } = await import("./verdict.ts");
 const { personLine } = await import("./people-column.tsx");
 
@@ -138,12 +139,15 @@ test("What they did lists each person with their score and every goal with its n
   expect(people).toContain("Lee Park 1 of 2 goals worked. Worked: Get an account. Did not work: Send an invoice. The product stopped them. The invoice form never saved.");
 });
 
-test("a live run says who is using the product, what was spent, the stages and each person's progress, and can be stopped", () => {
+test("a live run says who is using the product, what was spent, what happens right now and each person's progress, and can be stopped", () => {
   const html = render(live);
   expect(text(head(html))).toBe("Lee Park is using app.acme.test You can close this page. The run keeps going, and the report will be here. Stop run Goals 2 of 4 worked so far Spent $0.84 of $2.00 Started 2026-09-25 19:40 UTC Where app.acme.test Live. Lee Park is using app.acme.test.");
   expect(html).toContain('id="run-findings" hidden=""');
-  expect(text(html)).toContain("Use : In progress");
-  expect(text(html)).toContain("Right now Ana Both goals worked.");
+  expect(text(html)).toContain("Lee Park Just went in Trying: Get an account.");
+  expect(text(html)).toContain("Ana Done, 2 of 2 worked Lee Park Now, 0 of 2 worked");
+  expect(text(html)).toContain("Goals so far Ana Both goals worked.");
+  expect(html).toMatch(/<button type="button" aria-expanded="false" aria-controls="every-step"[^>]*>Show every step</);
+  expect(html).toContain('<div id="every-step" hidden=""');
   expect(text(html)).toContain("Lee Park Working now. 0 of 2 worked so far. Not finished: Get an account.");
   expect(html).not.toContain("Run again");
   expect(text(render(summary({ ...live, status: "queued", jobs: [] })))).toContain("Waiting for a runner Most runs start within a minute.");
@@ -230,16 +234,32 @@ test("every defect counts as reported whatever the replay made of it, friction d
   expect(unjudged).toMatch(/<button type="button"[^>]*>Check again<\/button>/);
 });
 
-test("while a run is live, the latest things that happened are listed under the people", () => {
-  const html = render(summary({
-    ...live,
-    activity: [
-      { id: "2", at: new Date(), personaKey: "lee", kind: "role_session", text: "Opened the invoices page" },
-      { id: "1", at: new Date(), personaKey: null, kind: "judge", text: "Confirmed: Saving an invoice fails" },
-    ] as RunSummary["activity"],
-  }));
-  expect(text(html)).toContain("Latest activity Lee Park: Opened the invoices page Second try: Confirmed: Saving an invoice fails");
-  expect(html.indexOf("Working now.")).toBeLessThan(html.indexOf(">Latest activity</h2>"));
+const did = (id: string, personaKey: string | null, text: string, kind = "role_session") => ({ id, at: new Date("2026-09-25T19:41:00Z"), personaKey, kind, text });
+
+test("while a run is live, each person inside shows their latest action, what they are trying and what came before", () => {
+  const both = summary({
+    ...live, goals: [],
+    jobs: [job("role_session", "leased", { persona_key: "ana" }), job("role_session", "leased", { persona_key: "lee" })],
+    activity: [did("3", "ana", "Opened the invoices page."), did("2", "lee", "Chose a password."), did("1", "ana", "Signed up.")],
+  });
+  expect(scenesOf(both, runView(both)).map((s) => [s.name, s.line, s.aim, s.earlier.map((a) => a.text)])).toEqual([
+    ["Ana", "Opened the invoices page.", "Trying: Get an account.", ["Signed up."]],
+    ["Lee Park", "Chose a password.", "Trying: Get an account.", []],
+  ]);
+  const html = render(both);
+  expect(html).toMatch(/aria-label="Who to watch".*aria-pressed="true".*Ana.*aria-pressed="false".*Lee Park/);
+  expect(html).toContain(">Opened the invoices page</p>");
+});
+
+test("once the people are done, the second try and the comparison take their place, and before anyone starts the page says nobody is inside", () => {
+  const found = { ...live, findings: [finding("ana:f1", "ana", { title: "Save fails" })] };
+  const gone = [job("role_session", "succeeded", { persona_key: "ana" }), job("role_session", "succeeded", { persona_key: "lee" })];
+  const trying = summary({ ...found, jobs: [...gone, job("replay", "leased", { finding_key: "ana:f1" })], activity: [did("1", null, "Pressed Save.", "replay")] });
+  expect(scenesOf(trying, runView(trying))).toMatchObject([{ name: "Second try", line: "Pressed Save.", aim: "Checking: Save fails" }]);
+  expect(text(render(trying))).toContain("Second try 0 of 1 problem tried again");
+  const comparing = summary({ ...found, jobs: [...gone, job("replay", "succeeded", { finding_key: "ana:f1" }), job("judge", "leased", { finding_key: "ana:f1" })] });
+  expect(scenesOf(comparing, runView(comparing))).toMatchObject([{ name: "Second try", line: "Comparing what both tries saw", aim: "Checking: Save fails" }]);
+  expect(text(render(summary({ ...live, status: "queued", jobs: [], goals: [] })))).toContain("Nobody is inside your app right now");
 });
 
 test("what happened is cut at two lines until the finding opens, long words wrap, and the steps come before the buttons", () => {
@@ -271,9 +291,9 @@ test("the first confirmed defect opens as the stage with both captures, later on
 test("a person on standby shows as on standby while their job is leased, and not once it completes", () => {
   const standing = job("role_session", "leased", { persona_key: "ana", on_standby: true });
   const goals = live.goals;
-  const onStandby = render({ ...live, jobs: [standing, job("role_session", "leased", { persona_key: "lee" })], goals, activity: [{ id: "1", at: new Date(), personaKey: "ana", kind: "role_session", text: "Is on standby for the others" }] });
+  const onStandby = render({ ...live, jobs: [standing, job("role_session", "leased", { persona_key: "lee" })], goals, activity: [] });
   expect(text(onStandby)).toContain("Ana Done, and staying around in case the others need them.");
-  expect(text(onStandby)).toContain("Ana: Is on standby for the others");
+  expect(text(onStandby)).toContain("Ana Standing by, 2 of 2 worked");
   const after = render({ ...live, jobs: [{ ...standing, status: "succeeded", on_standby: false }, job("role_session", "leased", { persona_key: "lee" })], goals });
   expect(text(after)).not.toContain("staying around");
 });
@@ -282,8 +302,8 @@ test("a defect whose replay failed is not judged, its row gives the reason, and 
   const error = `the browser failed 3 times in a row; last error: ${"x".repeat(300)}`;
   const html = render(summary({ ...finished, jobs: [...finished.jobs, job("replay", "failed", { finding_key: "x:d1", error })], findings: [finding("x:d1", "ana", { title: "Export is empty" })] }));
   const [row] = rows(html, "Not settled");
-  expect(text(row!.split("</summary>")[0]!)).toBe(`Export is empty high severity Ana The replay failed: ${error}`);
-  expect(text(row!.split("</summary>")[1]!)).toContain(`Why it is not settled: The replay failed: ${error}`);
+  expect(text(row!.split("</summary>")[0]!)).toBe(`Export is empty high severity Ana The second try failed: ${error}`);
+  expect(text(row!.split("</summary>")[1]!)).toContain(`Why it is not settled: The second try failed: ${error}`);
 });
 
 test("a finding shows the page it was reported on and the person's own words, and one reported before either existed shows neither", () => {
@@ -351,7 +371,7 @@ test("a run stopped by bot protection says which check blocked Trawler and where
   }
   expect(text(render(finished))).not.toContain("Bot protection");
   const captcha = text(render(summary({ ...finished, botProtection: { vendor: "reCAPTCHA", url: "https://app.acme.test/join", kind: "captcha" } })));
-  expect(captcha).toContain("A captcha stopped a replay reCAPTCHA guards a form at /join . Trawler's browser does not load captchas, so a replay that sent the form could not check its report, and that report is not confirmed.");
+  expect(captcha).toContain("A captcha stopped a second try reCAPTCHA guards a form at /join . Trawler's browser does not load captchas, so the second try could not send the form or check its report, and that report is not confirmed.");
   expect(captcha).toContain("turn the captcha off for this staging copy");
 });
 
@@ -487,14 +507,14 @@ test("a run from a pull request names the change under the verdict and keeps PR 
   const html = render(summary({ ...finished, pullRequest: pr }));
   const top = head(html);
   expect(text(top)).toContain("feat: a Free organisation holds ten members");
-  expect(text(activity(html))).toContain("acme/shop · bp-948/free-member-cap · a1b2c3d");
+  expect(text(activity(html))).toContain("acme/shop, bp-948/free-member-cap, a1b2c3d");
   expect(activity(html)).toContain('href="https://github.com/acme/shop/pull/593"');
   expect(top).not.toContain("PR #593");
 });
 
 test("the pull request subject links only to web addresses and is absent for other runs", () => {
   const unsafe = activity(render(summary({ ...finished, pullRequest: { number: 5, title: "t", url: "javascript:alert(1)", repository: null, branch: null, commit: null } })));
-  expect(text(unsafe)).toContain("PR #5 · t");
+  expect(text(unsafe)).toContain("PR #5 t");
   expect(unsafe).not.toMatch(/href="javascript:/);
   expect(unsafe).not.toContain("alert(1)");
   expect(text(head(render(finished)))).not.toContain("PR #");
@@ -529,12 +549,12 @@ test("a run skipped because nothing in the change shows in the UI says so in a s
   expect(html).toContain('id="run-findings" hidden=""');
   expect(html).toContain('id="run-timeline" hidden=""');
   expect(html).toMatch(/id="run-details" class="pt-7"/);
-  expect(text(activity(html))).toContain("Pull request PR #13 · chore: store amounts as grosze");
+  expect(text(activity(html))).toContain("Pull request PR #13 chore: store amounts as grosze");
 });
 
 test("the details list the cost, models, times, who started the run and how long it took", () => {
   const html = text(activity(render(summary({ ...finished, judgeModel: "anthropic/claude-sonnet-5.5", execution: "own" }))));
-  expect(html).toContain("Spent $0.35 of $2.00 Model deepseek/deepseek-v4.1-flash Judge model anthropic/claude-sonnet-5.5 Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes Started by Your CI job");
+  expect(html).toContain("Spent $0.35 of $2.00 Model deepseek/deepseek-v4.1-flash Model that compares the tries anthropic/claude-sonnet-5.5 Started 2026-09-25 19:40 UTC Finished 2026-09-25 19:59 UTC Took 19 minutes Started by Your CI job");
   expect(text(activity(render(live)))).not.toContain("Finished");
 });
 

@@ -1,6 +1,6 @@
 import type { OpenFinding } from "./project-home.ts";
 
-const listed = (items: string[]) => (items.length <= 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+export const listed = (items: string[]) => (items.length <= 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 
 export function homeHeadline(findings: OpenFinding[], runs: number, finished: number): string {
   if (runs === 0) return "No runs yet.";
